@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "b73c0032172ebc7e59ff48b9ecbb53be443a48122c90b209344959daeacce331",
+      "sha256": "16de6194fbf5cc922571cea9d06dc69b960a39bbade2037512ff20fb03a284c4",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "32ed2325ecc9aaae51d3019d475a54ffe304108a01d4c3619d6ab68e3183d87e",
+      "sha256": "2b8f8facc5c935768c4668d19ae8c3106b5e1abdc45dcaa52b4f26397b23b6b4",
       "executable": false
     },
     "DEMO.md": {
@@ -3273,7 +3273,7 @@
       "executable": false
     },
     "src/plinth/agent-closeout-tracking.ts": {
-      "sha256": "ba30848363a483d0e833545fa3ad92ffed736c586d85f73712ae3d90cf9d1ea1",
+      "sha256": "28aa6f43974ec6c798191df2ee6e0b4364c63e641d9da17712e9bce36186c560",
       "executable": false
     },
     "src/plinth/agent-closeout.ts": {
@@ -5677,7 +5677,7 @@
       "executable": false
     },
     "tests/plinth/domain.test.mjs": {
-      "sha256": "5ac581dab4b9135fa2f2ac059927574ec65011e95610d0bef72b85b17e237d90",
+      "sha256": "f5145d904ef511286a03ae84a7f5e1fd146f833961198240ff45d7887427c36b",
       "executable": false
     },
     "tests/plinth/drawing-review-support.mjs": {

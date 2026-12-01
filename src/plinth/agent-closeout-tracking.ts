@@ -92,8 +92,14 @@ function trackingRow(job: Job, packet: CloseoutPacket, draft: CloseoutDraft, sou
  const ready = requirements.every(row => row.evidence.length && row.reviewed_by)
   && punch.length === punchIds.size && punch.every(row => row.status === 'accepted' && row.attempts.at(-1)?.review?.decision === 'accepted')
   && service.length === serviceIds.size && service.every(row => row.status === 'closed')
+ // Older assignments retained the to-do and review stamps before completion IDs were recorded.
+ const legacyBoundary = followUp && !followUp.earlier_completions && todo
+  ? [todo.created_by.at, ...followUp.reviewed_evidence.map(review => review.by.at)].sort().at(-1)
+  : undefined
  const packages = ready && followUp ? handoverState(job).packages.filter(row =>
-  !followUp.earlier_completions?.includes(row.id)
+  (!row.completion || (followUp.earlier_completions
+   ? !followUp.earlier_completions.includes(row.id)
+   : !!legacyBoundary && row.completion.by.at > legacyBoundary))
   && documents.every(source => row.documents.some(document => document.id === source.record_id && document.source.id === source.revision_id))
   && selections.every(source => row.selection_references.some(selection => selection.id === source.id && selection.revision === source.revision))
   && warranties.every(source => row.warranty_references.some(warranty => warranty.id === source.record_id))

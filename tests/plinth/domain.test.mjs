@@ -105,6 +105,47 @@ test('Closeout packets retain exact private evidence and unsent history; stale, 
   assert.equal((await fresh('plinth.closeout.followup',{job_id:c.job.id,record_id:next.id,input:c.draft(next)})).result,undefined,'Captured packets cannot resurrect erased jobs')
  }finally{await f.close()}
 })
+test('Closeout tracking keeps older assignments open until a package is released after evidence review',async()=>{
+ const f=await createFixture({now:Date.parse('2026-10-27T15:00:00Z')});try{
+  const clientEmail=closeoutAddress('legacy-client'),client=await f.invite(clientEmail)
+  const job=await createActiveJob(f,'Synthetic older closeout assignment',clientEmail),root='/api/plinth/jobs/'+job.id
+  const action=async(path,body,cookie=f.owner)=>{
+   const {value:{job:current}}=await f.json(root,{cookie:f.owner})
+   const response=await f.json(root+path,{method:'POST',cookie,body:{expected_version:current.version,...body}})
+   assert.equal(response.status,200,JSON.stringify(response.value))
+   return response.value.record
+  }
+  const {handoverDocument}=await import('../fixtures/handover-document.mjs')
+  const manual=await action('/handover/documents',{title:'Window manual',kind:'manual',reference:'Window manual revision 1',file:{name:'synthetic-plinth-manual.pdf',mime:'application/pdf',base64:handoverDocument('manual',1).toString('base64')}})
+  const revision=manual.revisions[0]
+  const packet=await action('/agent-closeout',{title:'Window closeout',source_keys:[],requirements:[{id:'manual',kind:'manual',title:'Window manual',source_keys:[],proposed_owner:'Builder',reason:'Manual required for client handover'}]})
+  const path='/agent-closeout/'+packet.id,digest=packet.digest
+  await action(path+'/review',{digest,confirm:true,statement:'Review closeout and consent to a follow-up draft'})
+  const draft=await action(path+'/drafts',{digest,request_id:'older-closeout-draft',kind:'request',requirement_ids:['manual'],proposed_owner:'Builder',message:'Review the exact window manual.'})
+  const followUp=path+'/'+draft.id
+  await action(followUp+'/assign',{digest,assignee_email:'builder@example.com',due_at:'2026-12-04T15:00'})
+  const release=async title=>{
+   const row=await action('/handover/packages',{title,documents:[{document_id:manual.id,revision_id:revision.id}]})
+   const packagePath='/handover/packages/'+row.id
+   await action(packagePath+'/complete',{digest:row.digest,confirm:true,client_safe:true,statement:'Builder released the exact package'})
+   await action(packagePath+'/accept',{digest:row.digest,confirm:true,exception_ids:[],statement:'Client acknowledged the package'},client)
+   return row.id
+  }
+  f.setNow(Date.parse('2026-10-27T16:00:00Z'))
+  await release('Release before the manual review')
+  f.setNow(Date.parse('2026-10-27T17:00:00Z'))
+  await action(followUp+'/review-evidence',{digest,requirement_id:'manual',source_key:'document:'+revision.id,source_revision_id:revision.id,confirm:true})
+  // Load the shape persisted by the first version of the feature.
+  await f.db.prepare("UPDATE pl_jobs SET data=json_remove(data,'$.agent_closeout[0].follow_ups[0].earlier_completions') WHERE id=?").bind(job.id).run()
+  const tracking=async()=> (await f.json(root+'/agent-closeout/tracking',{cookie:f.owner})).value.follow_ups[0]
+  assert.equal((await tracking()).closed,false,'A release before the recorded review cannot close an older follow-up')
+  f.setNow(Date.parse('2026-10-27T18:00:00Z'))
+  const finalId=await release('Release after the manual review')
+  const closed=await tracking()
+  assert.equal(closed.closed,true)
+  assert.equal(closed.handover.id,finalId)
+ }finally{await f.close()}
+})
 // Six public business flows share one real Worker to keep local resource use small.
 test('Plinth residential job lifecycle through authenticated HTTP',async t=>{
  const f=await createFixture();try{
