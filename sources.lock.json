@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "0a6e3a6d581b1c69c3fe8cf527eafa5069b1c906afb9e6e4374934427eba86ba",
+      "sha256": "333ac4b56d9f8cb9befa66c6321d4c7085fea48739fa947ce422c9dfcb356233",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e5fac34ec51e20f062caa9f841b5051ab0707cdebcc540cbd481bc7cc9dbf654",
+      "sha256": "b3cd54efb26ffc30e37de778989b43594af23c0f4c0ff9c85d92ae57535df05b",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "1dd727eb8d9efe118b4cf5330018b56882b8e7d77628b95381e0bb82ec30dc36",
+      "sha256": "972c6b5667c80dafa31735455df3d32acc326bece0157e693405a6606bc34b29",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
