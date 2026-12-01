@@ -61,6 +61,8 @@ test('AGENT-002 — compare late-delivery recoveries and publish one confirmed, 
   const conflictJob = await createActiveJob(f, 'Other site')
   const conflict = await c.api(`/jobs/${conflictJob.id}/schedules`, { expected_version: conflictJob.version, trade: 'Cabinetry', description: 'Crew at other site', start: instant('09', '08'), end: instant('09', '10'), resources: [{ resource_id: crew.id, units: 1 }] })
   assert.equal(conflict.status, 200)
+  const foreign = await c.api(`/jobs/${conflictJob.id}${preview}`, { ...input, expected_version: conflict.value.job.version })
+  assert.equal(foreign.value.error, 'recovery_delivery', 'A purchase order from another job cannot be used')
   const blocked = await c.ok(preview, input)
   assert.deepEqual(blocked.comparison.options[0].plan.conflicts, [])
   assert.equal(blocked.comparison.options[1].plan.conflicts[0].reason, 'capacity')
