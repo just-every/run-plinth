@@ -36,7 +36,10 @@ export async function lienAction(db: D1Database, job: Job, actor: Actor, path: s
  const draw = find(sub.draws ?? [], drawId)
  if (path.length === 4 && action === 'waivers') { const row = requestWaiver(sub, draw, input, actor, await waiverTemplates(db), job.id); audit('request', row, row.id); return { record: row, writes: [] } }
  if (path.length === 4 && action === 'exception') { const row = recordException(draw, input, actor); audit('exception', { draw_id: draw.id, ...row }, draw.id); return { record: row, writes: [] } }
- if (path.length === 4 && action === 'payment') { const row = recordPayment(sub, draw, input, actor); audit('payment', { draw_id: draw.id, ...row }, draw.id); return { record: row, writes: [] } }
+ if (path.length === 4 && action === 'payment') {
+  need(!job.cost_records?.supplier_payments?.some(p => p.instruction.draw_id === draw.id), 'Use the payment handoff to record settlement for this draw', 409, 'payment_handoff')
+  const row = recordPayment(sub, draw, input, actor); audit('payment', { draw_id: draw.id, ...row }, draw.id); return { record: row, writes: [] }
+ }
  need(path.length === 6 && action === 'waivers' && waiverId, 'Unknown lien waiver action', 404, 'not_found')
  const waiver = find(draw.waivers, waiverId)
  if (step === 'accept') { acceptWaiver(waiver, input, actor); audit('accept', waiver, waiver.id); return { record: waiver, writes: [] } }

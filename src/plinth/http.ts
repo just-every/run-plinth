@@ -108,6 +108,7 @@ import { currencyTotals } from './currency-report'
 import { vendorsResponse } from './vendors'
 import { awardSubcontract, releaseSubcontract, subcontractAccess } from './subcontracts'
 import { rulesResponse, today } from './compliance'
+import { supplierPaymentRead, supplierPaymentWrite } from './supplier-payments'
 import { lienAction, packetResponse, releaseFile, templatesResponse } from './lien-waivers'
 const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-robots-tag':'noindex, nofollow'}
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers})
@@ -180,6 +181,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  if(parts.length===1){if(method==='GET'){const all=await jobs(env.DB),allowed=actor.role==='member'?await Promise.all(all.map(job=>clientAccess(env.DB,job,actor.email))):all.map(job=>assignedJob(actor,job));const shown=all.filter((job,i)=>allowed[i]);return json({role:role(actor),...(actor.permissions?{role_name:actor.permissions.name}:{}),jobs:(await named(env.DB,shown)).map(job=>display(job,actor)),...(actor.role==='member'||isTeamRole(actor.role)&&actor.role!=='project_manager'||actor.permissions&&!actor.permissions.financial?{}:{currency_totals:currencyTotals(shown)})})}if(method==='POST'){requireManager(actor);const input=await body(request),clock=await readClock(env.DB),job=emptyJob(input,actor,(await company(env.DB))?.time_zone);if(input.customer_id)await linkCustomer(env.DB,job,actor,input);await insertJob(env.DB,actor,job,clock);return json({job,role:role(actor)},201)}return json({error:'method_not_allowed'},405)}
  // Observe the installation clock before reading any cross-job schedule state.
  const clock=await readClock(env.DB),previous=await jobOf(env.DB,actor,parts[1])
+ if(parts[2]==='subcontracts'&&parts[4]==='payables'&&method==='GET')return supplierPaymentRead(env.DB,previous,actor,parts.slice(3))
  if(parts[2]==='recovery-evidence')return json(await recoveryEvidenceResponse(env.DB,previous,actor,parts,method,method==='POST'?await body(request):undefined))
  if(actor.role==='member'){const feature=clientRouteFeature(parts[2]);if(feature)requirePortalFeature(previous,'client',feature)}
  if(parts[2]==='room-boards'&&method==='GET'){
@@ -311,6 +313,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  else if(category==='schedule-constraints'&&(parts.length===3||parts.length===4)){const result=await constraintAction(env.DB,job,actor,input,id);record=result.record;writes=result.writes}
  else if(parts.length===4&&category==='schedule'&&id==='publish'){record=await publishSchedule(job,actor,input,await jobs(env.DB));recordRevision(job,actor,input)}
  else if(parts.length===4&&category==='schedule-template'&&id==='apply'){record=await applyScheduleTemplate(job,actor,input,await getScheduleTemplate(env.DB,String(input.template_id)),await jobs(env.DB));await applyJobTemplateTodos(env.DB,job,actor)}
+ else if(category==='subcontracts'&&action==='payables')record=await supplierPaymentWrite(env.DB,job,actor,parts.slice(3),input)
  else if(category==='subcontracts'&&parts.length===5&&action==='access')record=await subcontractAccess(env.DB,job,actor,id!,input)
  else if(category==='subcontracts'&&parts.length===5&&action==='retainage')record=configureSupplierRetainage(job,actor,id!,input)
  else if(category==='subcontracts'&&parts.length===6&&action==='retainage'&&parts[5]==='release')record=releaseSupplierRetainage(job,actor,id!,input)
