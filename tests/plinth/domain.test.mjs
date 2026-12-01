@@ -11,7 +11,10 @@ import { createActiveJob, createFixture, createReleasedScope } from './helpers.m
 test('Closeout packets retain exact private evidence and unsent history; stale, cross-job, revoked and erased MCP requests cannot act',async()=>{
  const f=await createFixture();try{
   const client=await f.invite(closeoutAddress('client')),admin=await f.invite(closeoutAddress('admin'),'Closeout administrator','admin')
-  const c=await closeoutFixture(f),token=await f.agent(),mcp=await closeoutMcp(f,token),packet=await c.capture()
+  const tradeEmail=closeoutAddress('trade'),trade=await f.invite(tradeEmail)
+  const c=await closeoutFixture(f),token=await f.agent(),mcp=await closeoutMcp(f,token)
+  const {scope}=await createReleasedScope(f,c.job,tradeEmail,'Windows')
+  const packet=await c.capture()
   const args={job_id:c.job.id,record_id:packet.id}
   assert.equal((await mcp('plinth.closeout.read',args)).result,undefined,'Unreviewed private evidence is unavailable to agents')
   for(const cookie of [client,admin])assert.equal((await f.json(c.root+'/agent-closeout',{cookie})).status,403)
@@ -47,6 +50,22 @@ test('Closeout packets retain exact private evidence and unsent history; stale, 
   assert.equal(replay.status,200)
   assert.equal(assigned.version,after.version+1,'Only one simultaneous conversion writes')
   assert.deepEqual(assigned.todos.map(todo=>todo.id),[replay.value.record.todo_id])
+  const todo=assigned.todos[0],todoPath=c.root+'/todos/'+todo.id
+  const people=(await f.json(c.root+'/todos/people',{cookie:f.owner})).value.people.map(p=>p.assignee)
+  for(const [cookie,assignee] of [
+   [client,{kind:'client',email:closeoutAddress('client')}],
+   [trade,{kind:'sub',email:tradeEmail,subcontract_id:scope.id}],
+  ]) {
+   assert.ok(people.some(person=>person.kind===assignee.kind&&person.email===assignee.email),'The external contact is eligible for ordinary to-dos')
+   const edit=await f.json(todoPath+'/edit',{cookie:admin,method:'POST',body:{expected_revision:todo.revision,operation_id:crypto.randomUUID(),assignments:[{item_id:todo.items[0].id,assignee}]}})
+   assert.equal(edit.status,403,'A closeout checklist stays office-only after assignment')
+   assert.equal((await f.json(todoPath,{cookie})).status,404)
+   assert.deepEqual((await f.json('/api/plinth/todos',{cookie})).value.todos,[])
+  }
+  assert.deepEqual((await c.read()).todos[0],todo,'Refused reassignments write nothing')
+  assert.ok(!(await f.json(c.root,{token})).value.job.todos?.some(row=>row.id===todo.id),'Bearer job reads omit private closeout to-dos')
+  const agentJob=(await mcp('plinth.jobs.get',{job_id:c.job.id})).result.job
+  assert.ok(!agentJob.todos?.some(row=>row.id===todo.id),'MCP job reads omit private closeout to-dos')
   assert.equal((await mcp('plinth.closeout.read',args)).result.record.follow_ups,undefined,'Draft agent reads omit office assignment history')
   const history=(await c.list()).value.packets[0]
   assert.equal(f.messages.length,messages,'Drafting and assigning make no provider calls')

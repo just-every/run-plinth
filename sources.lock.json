@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "4c35d07cd73cf9b434e1c27adee20797331bec460e0b6811ea48ba9aace158fe",
+      "sha256": "b73c0032172ebc7e59ff48b9ecbb53be443a48122c90b209344959daeacce331",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "27bd061721313fdb8e1a3373225518ca4a6dc42b1471c45a0d946df03f7110e0",
+      "sha256": "32ed2325ecc9aaae51d3019d475a54ffe304108a01d4c3619d6ab68e3183d87e",
       "executable": false
     },
     "DEMO.md": {
@@ -169,7 +169,7 @@
       "executable": false
     },
     "docs/AGENT-DOOR.md": {
-      "sha256": "7c2fae865bb003c54066fdc4280204e1b0c6d2111b8fdaf07ff542af74ec5590",
+      "sha256": "72c71abd6ce28f2833f3bd38dbc0065f7b7c39e8ec689ff082d3464d78d88dd1",
       "executable": false
     },
     "docs/AGENT-LEARNING.md": {
@@ -3693,7 +3693,7 @@
       "executable": false
     },
     "src/plinth/http.ts": {
-      "sha256": "b88d1e7ec07da9a27078b9a6db6bc5dceef64387deaad5160d34a63ff9c3a9a8",
+      "sha256": "60f5e7e548dd68fe9400fd8ac113116ab677dfedcbf96d223dc8a67edd64e3be",
       "executable": false
     },
     "src/plinth/import-context.ts": {
@@ -4241,11 +4241,11 @@
       "executable": false
     },
     "src/plinth/todo-access.ts": {
-      "sha256": "508ef766da54ae6ece1ff011fbe9e416aeb6c1177006aafe3ab8d46dc190b55c",
+      "sha256": "114e1ef05936dc232d75584bd07b68007013ed44d7dcc65f1d2b2c9677942b0c",
       "executable": false
     },
     "src/plinth/todo-actions.ts": {
-      "sha256": "ebadaa7e354adf5ff9c47bc3499a04b013d5c9eddfcf3fe8c4d37b9c429faabf",
+      "sha256": "fe4373745313b1381f7e857a9feda091288ff458163d605ba68ac49b8b112d8a",
       "executable": false
     },
     "src/plinth/todo-job-template.ts": {
@@ -4257,7 +4257,7 @@
       "executable": false
     },
     "src/plinth/todo-notices.ts": {
-      "sha256": "1a49860b0f37393fbaae1b4725044ba7e998ebcdcf6f3649fb833b6faa8be67e",
+      "sha256": "574da0dd4347760b9b139552a3fe3a26a93703cb16651e844586f39ce90d296f",
       "executable": false
     },
     "src/plinth/todo-store.ts": {
@@ -5677,7 +5677,7 @@
       "executable": false
     },
     "tests/plinth/domain.test.mjs": {
-      "sha256": "6f7269bcbc36212d6107f303bcd9653c4d95f5e21cd0bb944dd8a0d19d07545c",
+      "sha256": "5ac581dab4b9135fa2f2ac059927574ec65011e95610d0bef72b85b17e237d90",
       "executable": false
     },
     "tests/plinth/drawing-review-support.mjs": {

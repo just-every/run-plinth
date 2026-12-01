@@ -1,9 +1,12 @@
 import { need, object, text, type Actor, type Input, type Job } from './model'
-import { todoGrant, todoManager, ownItems } from './todo-access'
+import { isCloseoutTodo, todoGrant, todoManager, ownItems } from './todo-access'
 import { createTodo, event, prepareNotice, type Todo, type TodoItem, type TodoTemplate } from './todo-model'
 import { todoFiles } from './todo-store'
 import { nextDate, wallClock } from './time-zone'
-export async function validateAssignees(db:D1Database,todo:Todo,job?:Job){for(const item of todo.items)need(await todoGrant(db,job,item.assignee),'Each assignee must be active and currently assigned to this job, or an office manager for a company to-do',403,'assignee_grant')}
+export async function validateAssignees(db:D1Database,todo:Todo,job?:Job){
+ if(isCloseoutTodo(job,todo.id))need(todo.items.every(item=>item.assignee.kind==='office'),'Handover follow-ups can only be assigned to office staff',403,'assignee_grant')
+ for(const item of todo.items)need(await todoGrant(db,job,item.assignee),'Each assignee must be active and currently assigned to this job, or an office manager for a company to-do',403,'assignee_grant')
+}
 export async function prepareTodo(db:D1Database,input:Input,actor:Actor,job?:Job){need(todoManager(actor,job),'Manager access required',403,'forbidden');const todo=createTodo(input,actor,job);await validateAssignees(db,todo,job);if(input.attachments)todo.attachments=await todoFiles(input.attachments);prepareNotice(todo,'assignment','created',todo.items);return todo}
 /** Offline operations retain their original revision and key. A replay is acknowledged only for the same person/action/items. */
 export async function actTodo(db:D1Database,todo:Todo,actor:Actor,input:Input,action:string,job?:Job){

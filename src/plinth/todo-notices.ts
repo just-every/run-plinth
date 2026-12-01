@@ -2,7 +2,7 @@ import type { Bindings } from '../auth.server'
 import { operatorMail } from '../mail.server.mjs'
 import { requireOwner } from './auth'
 import { need, stamp, type Actor, type Input } from './model'
-import { todoGrant } from './todo-access'
+import { isCloseoutTodo, todoGrant } from './todo-access'
 import { library, loadTodo, readClock, saveLibrary, saveTodo, type TodoContext } from './todo-store'
 import { wallClock, timeZone } from './time-zone'
 import type { TodoNotice } from './todo-model'
@@ -17,7 +17,8 @@ export async function savePreferences(db:D1Database,actor:Actor,input:Input,cloc
  const value:TodoPreferences={operator_id:actor.id,revision:(previous?.data.revision??0)+1,assignment:input.assignment as 'email'|'off',comment:input.comment as 'email'|'off',reminder:input.reminder as 'email'|'off',...(quiet?{quiet}:{})};await saveLibrary(db,actor,{id:'preference:'+actor.id,kind:'preference',version:1,data:value},clock,previous);return value}
 async function recipient(db:D1Database,context:TodoContext,notice:TodoNotice){
  const person=await db.prepare("SELECT id,email,version FROM oa_operators WHERE lower(email)=? AND status='active'").bind(notice.email).first<{id:string;email:string;version:number}>();if(!person)return null
- const items=[];for(const item of context.todo.items)if(notice.item_ids.includes(item.id)&&item.assignee.email===notice.email&&await todoGrant(db,context.job,item.assignee)&&!(notice.event==='reminder'&&item.completed))items.push(item)
+ const officeOnly=isCloseoutTodo(context.job,context.todo.id),items=[]
+ for(const item of context.todo.items)if((!officeOnly||item.assignee.kind==='office')&&notice.item_ids.includes(item.id)&&item.assignee.email===notice.email&&await todoGrant(db,context.job,item.assignee)&&!(notice.event==='reminder'&&item.completed))items.push(item)
  if(!items.length)return null
  const pref=await preferences(db,person.id);if(!pref||pref.data[notice.event]!=='email')return null
  const quiet=pref.data.quiet;if(quiet){const w=wallClock(Date.now(),quiet.time_zone),minute=w.hour*60+w.minute;if(quiet.start===quiet.end||quiet.start<quiet.end&&minute>=quiet.start&&minute<quiet.end||quiet.start>quiet.end&&(minute>=quiet.start||minute<quiet.end))return null}
