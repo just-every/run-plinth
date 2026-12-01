@@ -11,6 +11,8 @@
 .invoice-breakdown h4 { margin: 0 0 12px; }
 .invoice-breakdown p { margin: 10px 0; }
 .invoice-workspace details > summary { cursor: pointer; overflow-wrap: anywhere; }
+.workspace .receivables-panel label:has(input[type=checkbox]) { display: flex; align-items: baseline; }
+.workspace .receivables-panel legend { font-weight: 600; }
 @media(max-width:700px) { .invoice-breakdown { grid-template-columns:1fr; } .invoice-workspace { min-width:0; } }
 
 .workspace .cost-billing-form { margin-bottom: 24px; overflow-wrap: anywhere; }

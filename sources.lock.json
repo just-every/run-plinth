@@ -4909,11 +4909,11 @@
       "executable": false
     },
     "src/ui/invoices.css": {
-      "sha256": "eab74bc63497c28f43fdf38f6b437155a818a45a03915a8151e5ec4a9f2f43a2",
+      "sha256": "794377b8b9924741b62a68f61676ed489bebc3d3e8b8a2804e31b7200958a40f",
       "executable": false
     },
     "src/ui/invoices.tsx": {
-      "sha256": "5b8ddfb409b96a4cc6d70b1d5930e0bece357ba7ec40cb19f276a4929128e592",
+      "sha256": "b414002428402a0ca4da2e911866e22198ff089e365261d47bc5c5454a4e69d7",
       "executable": false
     },
     "src/ui/job-customer.tsx": {
@@ -5006,6 +5006,10 @@
     },
     "src/ui/quote-acceptance.tsx": {
       "sha256": "dd3bc90ebe9f7961612f6a00af05237b6454166bc17754f51d32fc1f7f981d2c",
+      "executable": false
+    },
+    "src/ui/receivables.tsx": {
+      "sha256": "90e2c60d3a1a85b905b8ba155edd548e73ae3434f5c1435e4e9969f57a7657f9",
       "executable": false
     },
     "src/ui/report-schedules.tsx": {
@@ -5441,7 +5445,7 @@
       "executable": false
     },
     "tests/journeys/invoices.mjs": {
-      "sha256": "91280bc216a1915e1d81a9c42ca47d8694e526211b1df8a29e82e8504ec9eeb4",
+      "sha256": "9d9581ef89e93d42ca2280fa5492ae28a511b5117cf1e1af3c35de0c9e8bd9a5",
       "executable": false
     },
     "tests/journeys/legacy-attachment-search.mjs": {
