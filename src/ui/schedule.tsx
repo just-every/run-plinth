@@ -15,6 +15,7 @@ import { DecisionStrip } from './decisions'
 import { CalendarEditor, TaskEditor, type TaskInput } from './schedule-editor'
 import { jobZone, ScheduleCalendar, ScheduleList, scheduleDate, scheduleInstant, TaskDetails } from './schedule-views'
 import { ScheduleReview } from './schedule-review'
+import { ScheduleRecovery } from './schedule-recovery'
 import type { JobProps } from './job'
 import { limited } from './authority'
 
@@ -75,6 +76,7 @@ export function Schedule(props: JobProps) {
       {manager && job.status === 'active' && <ScheduleConstraints job={job} mutate={mutate} />}
       <ScheduleCapacity {...props}/>
       <ScheduleBaselines job={job} mutate={mutate} manager={manager} forecast={preview?.tasks} />
+      {props.role === 'owner' && job.status === 'active' && <ScheduleRecovery key={job.id} {...props} />}
       <JobLog job={job} go={go} limit={4} />
       {!limited(props.role) && <CalendarSubscription mutate={mutate} />}
     </div>

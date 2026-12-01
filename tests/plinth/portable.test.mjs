@@ -292,8 +292,20 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     const roomCreated=await f.json('/api/plinth/jobs/'+job.id+'/room-boards',{method:'POST',cookie:f.owner,body:{expected_version:job.version,...roomInput(),walkthrough:{title:'Authorized archived tour',url:'https://example.com/synthetic-plinth-tour',confirm_authorized:true},products:[{product_id:supplierProduct.id,revision_id:supplierProduct.revisions[0].id}]}})
     assert.equal(roomCreated.status,200);job=roomCreated.value.job
     const archivedRoom=structuredClone(job.room_boards[0])
-    const {recoveryEvidenceFixture}=await import('./recovery-evidence-support.mjs'),recoveryArchive=await recoveryEvidenceFixture(f)
-    await recoveryArchive.assess();const archivedRecovery=structuredClone(recoveryArchive.recovery)
+    const {recordRecoveryActuals,recoveryEvidenceFixture}=await import('./recovery-evidence-support.mjs'),recoveryArchive=await recoveryEvidenceFixture(f)
+    await recoveryArchive.assess()
+    await recordRecoveryActuals(recoveryArchive)
+    for(const [period,amount_cents] of [['2026-10',50000],['2026-11',20000]]){
+      await recoveryArchive.c.ok('/costs/reconcile',{period,balances:[{cost_code:'06-100',amount_cents}],reference:'Reviewed native balances for the recovery archive'})
+    }
+    await recoveryArchive.forecast()
+    await recoveryArchive.refresh()
+    const recoveryCase='/recovery-evidence/'+recoveryArchive.recovery.id
+    const recoveryPath='/jobs/'+recoveryArchive.c.job.id+recoveryCase
+    const recoveryReview=(await recoveryArchive.c.api(recoveryPath+'/owner-review')).value
+    assert.deepEqual(recoveryReview.snapshot.blockers,[])
+    const archivedSignOff=(await recoveryArchive.c.ok(recoveryCase+'/sign-off',{digest:recoveryReview.digest,confirm:true,reason:'Signed the promised finish and reconciled margin'})).record
+    const archivedRecovery=(await recoveryArchive.c.api(recoveryPath)).value.case
     const archivedExtraction=await captureExtraction(f,job)
     await extractionApi(f,archivedExtraction).action((await extractionApi(f,archivedExtraction).read()).value.extraction,'continue')
     const archivedExport=await archiveExportWork(f,job)
@@ -395,6 +407,9 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
       await finishExtraction(recoveredSearch,archivedExtraction,receivingCookie)
 
       const recoveryRoot='/api/plinth/jobs/'+recoveryArchive.c.job.id+'/recovery-evidence',history=await recoveredSearch.json(recoveryRoot+'/'+archivedRecovery.id,{cookie:receivingCookie});assert.equal(history.status,200);assert.deepEqual(history.value.case,archivedRecovery)
+      const restoredSignOff=await recoveredSearch.json(recoveryRoot+'/'+archivedRecovery.id+'/sign-offs/'+archivedSignOff.id,{cookie:receivingCookie})
+      assert.equal(restoredSignOff.status,200)
+      assert.deepEqual(restoredSignOff.value.sign_off,archivedSignOff,'Restored owner can read the exact signed evidence')
       const recoveredVersion=history.value.version,recoveredObservation={...recoveryArchive.observation(),expected_version:recoveredVersion}
       assert.equal((await recoveredSearch.json(recoveryRoot+'/'+archivedRecovery.id+'/assess',{method:'POST',cookie:receivingCookie,body:recoveredObservation})).value.error,'recovery_review_required','An archive restores history but never its source review grant')
       const evidenceReview=await recoveredSearch.json(recoveryRoot+'/preview',{method:'POST',cookie:receivingCookie,body:{case_id:archivedRecovery.id,expected_version:recoveredVersion}});assert.equal(evidenceReview.status,200)

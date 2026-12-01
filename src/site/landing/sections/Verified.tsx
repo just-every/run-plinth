@@ -26,7 +26,7 @@ export function Verified() {
       <p className="residual"><i className="dot dot-amber" aria-hidden="true" /><Segs>{['Residual risk', 'tile delivery Mon Nov 23', 'owner Rosa Delgado']}</Segs></p>
     </div>
     <div className="verified-copy">
-      <Copy eyebrow="Verified · Mon Nov 2, 4:30 pm" title={<>Checked <br />until it held.</>}>After Rosa approved the recovery, the agent followed each promise to the record that proves it, then closed the case.</Copy>
+      <Copy eyebrow="Verified · Mon Nov 2, 4:30 pm" title={<>Checked <br />until it held.</>}>Plinth compared the promised dates and margin with trade confirmations, deliveries, installed work and job costs. Rosa reviewed the evidence and signed off.</Copy>
       <Picture className="prop prop-window" name="window" widths={[320]} sizes="300px" width={320} height={407} alt="Chalk-line drawing of a double-hung window unit with its delivery tag." />
     </div>
   </Section>

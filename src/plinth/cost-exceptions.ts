@@ -3,6 +3,14 @@ import { costs, costCode, period, type CostException } from './cost-model'
 import { actualEntries, costLedger } from './cost-ledger'
 import { localDate } from './remittances'
 const sourceKey=(job:Job)=>JSON.stringify({entries:actualEntries(job).map(e=>[e.id,e.amount_cents,e.cost_code,e.period]),orders:job.orders.map(o=>[o.id,o.status,o.amount_cents,o.receipts.map(r=>[r.id,r.amount_cents]),o.returns])})
+export function reconciliationDifferences(entries:ReturnType<typeof actualEntries>, review:ReturnType<typeof costs>['reconciliations'][number]){
+ const periodEntries=entries.filter(entry=>entry.period===review.period)
+ return [...new Set([...review.balances.map(row=>row.cost_code),...periodEntries.map(entry=>entry.cost_code)])].flatMap(code=>{
+  const actual=sum(periodEntries.filter(entry=>entry.cost_code===code).map(entry=>entry.amount_cents))
+  const reviewed=review.balances.find(row=>row.cost_code===code)?.amount_cents??0
+  return actual===reviewed?[]:[{code,actual,reviewed}]
+ })
+}
 export function discrepancies(job:Job){
  const state=costs(job),ledger=costLedger(job),policy=state.policy,items:{key:string;kind:string;amount_cents:number;evidence:string}[]=[]
  for(const r of ledger.rows){
@@ -16,7 +24,7 @@ export function discrepancies(job:Job){
  if(actualEntries(job).length&&!rec)items.push({key:'ledger:missing',kind:'stale',amount_cents:sum(actualEntries(job).map(e=>e.amount_cents)),evidence:'No reviewed accounting reconciliation is recorded'})
  if(rec&&rec.source_key!==sourceKey(job))items.push({key:'ledger:stale',kind:'stale',amount_cents:0,evidence:'Cost/procurement sources changed since the latest accounting reconciliation'})
  for(const s of state.sources.filter(s=>!s.approved_by))items.push({key:'source:'+s.id,kind:'unapproved',amount_cents:s.amount_cents,evidence:'Unapproved '+s.kind+' source '+s.reference})
- if(rec){const entries=actualEntries(job).filter(e=>e.period===rec.period);for(const code of new Set([...rec.balances.map(r=>r.cost_code),...entries.map(e=>e.cost_code)])){const local=sum(entries.filter(e=>e.cost_code===code).map(e=>e.amount_cents)),external=rec.balances.find(r=>r.cost_code===code)?.amount_cents??0;if(local!==external)items.push({key:'ledger:'+rec.period+':'+code,kind:'ledger',amount_cents:local-external,evidence:`${code} ${rec.period}: Plinth ${local}, reviewed accounting source ${external}; ${rec.reference}`})}}
+ if(rec)for(const {code,actual,reviewed} of reconciliationDifferences(actualEntries(job),rec))items.push({key:'ledger:'+rec.period+':'+code,kind:'ledger',amount_cents:actual-reviewed,evidence:`${code} ${rec.period}: Plinth ${actual}, reviewed accounting source ${reviewed}; ${rec.reference}`})
  for(const b of state.bills.filter(b=>b.status==='draft'))items.push({key:'unposted:'+b.id,kind:'unmatched',amount_cents:b.amount_cents,evidence:`Unposted original ${b.reference}: ${b.flags.join('; ')||'approval pending'}`})
  return items
 }

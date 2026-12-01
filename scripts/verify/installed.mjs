@@ -11,7 +11,7 @@ import { nativeSignIn } from './native-signin.mjs'
 import { requireStatus } from './diagnostics.mjs'
 
 const name = process.argv[2]
-assert.ok(['collection-reviews', 'invoice-corrections', 'cost-billing', 'actuals-refresh', 'settlements', 'meetings', 'meeting-delegation', 'portfolio', 'report-packets', 'bid-follow-up', 'satisfaction', 'estimate-performance', 'plans', 'drawing-review', 'followup-rules', 'signed-changes', 'room-boards', 'office', 'background-work', 'import-coverage', 'workbook-import', 'file-extraction'].includes(name), 'Choose an installed product journey')
+assert.ok(['collection-reviews', 'invoice-corrections', 'cost-billing', 'actuals-refresh', 'settlements', 'meetings', 'meeting-delegation', 'portfolio', 'report-packets', 'bid-follow-up', 'satisfaction', 'estimate-performance', 'plans', 'drawing-review', 'followup-rules', 'signed-changes', 'room-boards', 'office', 'background-work', 'import-coverage', 'workbook-import', 'file-extraction', 'recovery-evidence'].includes(name), 'Choose an installed product journey')
 assert.equal(process.env.HOME, userInfo().homedir, 'Browser-driving Node uses the real account HOME')
 const shots = resolve(process.env.PLINTH_SCREENSHOTS_ROOT ?? 'artifacts/installed', name)
 await mkdir(shots, { recursive: true })
@@ -22,7 +22,7 @@ const stop = () => signal('SIGTERM')
 process.once('SIGTERM', stop); process.once('SIGINT', stop)
 try {
  provider = await providerEdge()
- worker = await installedWorker(provider.outboundService, ['collection-reviews','actuals-refresh','settlements','portfolio','report-packets','bid-follow-up','estimate-performance','followup-rules', 'signed-changes', 'room-boards', 'office', 'background-work', 'import-coverage', 'workbook-import', 'file-extraction'].includes(name) ? {now: Date.parse('2026-10-27T15:00:00Z')} : {})
+ worker = await installedWorker(provider.outboundService, ['collection-reviews','actuals-refresh','settlements','portfolio','report-packets','bid-follow-up','estimate-performance','followup-rules', 'signed-changes', 'room-boards', 'office', 'background-work', 'import-coverage', 'workbook-import', 'file-extraction'].includes(name) ? {now: Date.parse('2026-10-27T15:00:00Z')} : name==='recovery-evidence' ? {now: Date.parse('2026-11-07T12:00:00Z')} : {})
  if (name === 'office') {
   const root = resolve('./dist/site')
   site = createServer(async (request, response) => {
