@@ -14,7 +14,7 @@ import { JobLog } from './history'
 import { DecisionStrip } from './decisions'
 import { CalendarEditor, TaskEditor, type TaskInput } from './schedule-editor'
 import { jobZone, ScheduleCalendar, ScheduleList, scheduleDate, scheduleInstant, TaskDetails } from './schedule-views'
-import { ScheduleReview } from './schedule-review'
+import { ScheduleRecoveryReview, ScheduleReview } from './schedule-review'
 import type { JobProps } from './job'
 import { limited } from './authority'
 
@@ -62,6 +62,7 @@ export function Schedule(props: JobProps) {
           : <ScheduleList zone={zone} tasks={shown} critical={critical} select={pick} />}
       </section>
       {manager && job.status === 'active' && <>
+        {(props.role === 'owner' || props.role === 'admin') && !dirty && !preview && <ScheduleRecoveryReview key={job.id + ':' + job.version} job={job} mutate={mutate} />}
         <section className="card"><h3>Plan tasks and milestones</h3>
           <p>Assign responsible people, connect predecessors and review the effect on the client’s completion date. Working times and lag use the job time zone, {zone}.</p>
           {dirty && !preview && <p role="status">Unreviewed changes are staged. The views above still show the published schedule.</p>}

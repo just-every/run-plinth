@@ -27,3 +27,21 @@ export async function forecastAction(job:Job,actor:Actor,input:Input):Promise<Co
 
 /** Shared source identity keeps diagnostics honest without treating their own history as a cost change. */
 export const forecastSourceDigest=(job:Job)=>digest({budgets:job.budgets,orders:job.orders,entries:actualEntries(job),sources:costs(job).sources,subcontracts:job.subcontracts,bid_cost_adjustments:job.bid_cost_adjustments,variations:job.variations,schedule_actuals:job.schedule_actuals})
+
+export async function recoveryCostBasis(job: Job, remainingEstimate: unknown) {
+ if (remainingEstimate === undefined) {
+  const forecast = job.cost_records?.forecasts.findLast(row => (row.assumptions as {scenario?: string} | null)?.scenario === 'approved')
+  need(forecast && forecast.source_digest === await forecastSourceDigest(job), 'Enter a remaining uncommitted cost estimate or use a current approved-scope cost forecast', 409, 'cost_forecast_stale')
+  return { kind: 'forecast' as const, id: forecast.id, as_of: forecast.as_of, final_cents: forecast.final_cents, margin_cents: forecast.margin_cents }
+ }
+ const uncommitted_cents = cents(remainingEstimate, 'Remaining uncommitted costs')
+ const { rows } = costLedger(job)
+ need(rows.every(row => row.open_commitment_cents >= 0), 'Reconcile the open commitments before estimating recovery costs', 409, 'cost_forecast_stale')
+ const actual_cents = sum(rows.map(row => row.posted_actual_cents))
+ const open_commitment_cents = sum(rows.map(row => row.open_commitment_cents))
+ const final_cents = sum([actual_cents, open_commitment_cents, uncommitted_cents])
+ const quote = job.quotes.find(row => row.status === 'accepted')
+ need(quote, 'An accepted quote is required to project margin', 409, 'cost_forecast_stale')
+ const revenue = sum([quote.total_cents, ...job.variations.filter(row => row.status === 'approved').map(row => row.amount_cents)])
+ return { kind: 'estimate' as const, actual_cents, open_commitment_cents, uncommitted_cents, final_cents, margin_cents: sum([revenue, -final_cents]) }
+}

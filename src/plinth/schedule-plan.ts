@@ -11,13 +11,14 @@ import type { SchedulePreview, TaskDependency } from './schedule-model'
 const state = (s: Schedule) => ({ start: s.start, end: s.end, status: s.status })
 const finish = (tasks: Schedule[]) => tasks.filter(s => s.status !== 'cancelled').reduce<string | null>((end, s) => !end || s.end > end ? s.end : end, null)
 function integer(value: unknown, name: string, max = 525600): number { need(Number.isSafeInteger(value) && Number(value) >= 0 && Number(value) <= max, `${name} must be whole working minutes from 0 to ${max}`); return Number(value) }
-function normalize(job: Job, actor: Actor, input: Input): Schedule[] {
+function normalize(job: Job, actor: Actor, input: Input, movable?: ReadonlySet<string>): Schedule[] {
  need(Array.isArray(input.tasks) && input.tasks.length <= 200, 'Supply up to 200 schedule tasks')
  const seen = new Set<string>()
  const tasks = input.tasks.map(value => {
   const raw = object(value), id = text(raw.id, 'Task id', 80)
   need(/^[a-zA-Z0-9_-]+$/.test(id) && !seen.has(id), 'Task ids must be unique letters, digits, dashes or underscores'); seen.add(id)
   const old = job.schedules.find(s => s.id === id)
+  if (old && movable && (!movable.has(id) || latestActual(job, id))) return structuredClone(old)
   const start = scheduleTime(raw, 'start')
   const milestone = raw.milestone === true
   const duration = raw.duration_minutes === undefined && old ? Math.round((Date.parse(old.end) - Date.parse(old.start)) / 60000) : integer(raw.duration_minutes, 'Duration')
@@ -36,7 +37,7 @@ function normalize(job: Job, actor: Actor, input: Input): Schedule[] {
  for (const task of tasks) {
   const old = job.schedules.find(s => s.id === task.id)
   need(old?.status !== 'cancelled' || task.status === 'cancelled', 'Cancelled tasks remain cancelled')
-  need(task.predecessors.every(d => d.id !== task.id && seen.has(d.id)), 'A task requires existing, different predecessors', 409, 'dependency_cycle')
+  need((task.predecessors ?? []).every(d => d.id !== task.id && seen.has(d.id)), 'A task requires existing, different predecessors', 409, 'dependency_cycle')
  }
  return tasks
 }
@@ -51,28 +52,32 @@ function ordered(tasks: Schedule[]): Schedule[] {
  }
  tasks.forEach(visit); return result
 }
-export async function previewSchedule(job: Job, actor: Actor, input: Input, all: Job[]): Promise<SchedulePreview> {
+export async function previewSchedule(job: Job, actor: Actor, input: Input, all: Job[], movable?: ReadonlySet<string>): Promise<SchedulePreview> {
  requireJobManager(actor, true); active(job)
- const calendar = workingCalendar(input.calendar ?? job.schedule_calendar, job.time_zone), tasks = normalize(job, actor, input), sorted = ordered(tasks), byId = new Map(tasks.map(s => [s.id, s]))
+ const calendar = workingCalendar(input.calendar ?? job.schedule_calendar, job.time_zone), tasks = normalize(job, actor, input, movable), sorted = ordered(tasks).filter(task => task.status === 'booked'), byId = new Map(tasks.map(s => [s.id, s]))
  need(!all.some(other => other.id !== job.id && other.schedules.some(task => byId.has(task.id))), 'Task identities must be unique across jobs', 409, 'schedule_identity')
  for (const task of sorted) {
-  if (task.status === 'cancelled') continue
-  let start = nextWork(Date.parse(task.start), calendar)
+  if (movable && !movable.has(task.id)) continue
+  const actual = taskActualDates(job, task)
+  let start = movable && actual ? Date.parse(actual.actual_start) : nextWork(Date.parse(task.start), calendar)
   for (const d of task.predecessors ?? []) {
    const previous = byId.get(d.id)!
-   need(previous.status !== 'cancelled', 'Remove or replace a cancelled predecessor before publishing its dependent', 409, 'cancelled_predecessor')
+   need(previous.status === 'booked', 'Remove or replace a cancelled predecessor before publishing its dependent', 409, 'cancelled_predecessor')
    start = Math.max(start, addWork(Date.parse(previous.end), d.lag_minutes, calendar))
   }
-  const actual = taskActualDates(job, task)
+  if (movable && actual) {
+   need(Date.parse(actual.actual_start) >= start, 'The proposed delay conflicts with a task that already started', 409, 'recovery_actual')
+   continue
+  }
   task.start = actual?.actual_start ?? new Date(nextWork(start, calendar)).toISOString()
   task.end = actual?.actual_finish ?? new Date(task.milestone ? Date.parse(task.start) : addWork(Date.parse(task.start), task.duration_minutes!, calendar)).toISOString()
  }
- const completion = finish(tasks), latest = new Map<string, number>(), critical: string[] = []
+ const completion = finish(sorted), latest = new Map<string, number>(), critical: string[] = []
  for (const task of [...sorted].reverse()) {
-  if (task.status === 'cancelled') continue
   let end = Date.parse(completion!)
-  for (const successor of tasks.filter(s => s.status !== 'cancelled')) for (const d of successor.predecessors ?? []) if (d.id === task.id) end = Math.min(end, subtractWork(latest.get(successor.id)!, d.lag_minutes, calendar))
-  const start = subtractWork(end, task.duration_minutes!, calendar); latest.set(task.id, start)
+  for (const successor of sorted) for (const d of successor.predecessors ?? []) if (d.id === task.id) end = Math.min(end, subtractWork(latest.get(successor.id)!, d.lag_minutes, calendar))
+  const duration = task.duration_minutes ?? workingMinutes(Date.parse(task.start), Date.parse(task.end), calendar)
+  const start = subtractWork(end, duration, calendar); latest.set(task.id, start)
   if (workingMinutes(Date.parse(task.start), start, calendar) <= 0) critical.push(task.id)
  }
  const conflicts: SchedulePreview['conflicts'] = []
@@ -82,11 +87,11 @@ export async function previewSchedule(job: Job, actor: Actor, input: Input, all:
  // Bind publication to the exact semantic proposal; preparer timestamps do not affect dates or review.
  const canonical = { calendar, tasks: tasks.map(({ prepared_by, revision, updated_at, ...task }) => task), version: job.version }
  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(canonical)))), b => b.toString(16).padStart(2, '0')).join('')
- return { blockers: scheduleBlockers(job, tasks), tasks, calendar, changes, conflicts, completion_before: finish(job.schedules), completion_after: completion, critical_path: critical.reverse(), digest }
+ return { blockers: scheduleBlockers(job, tasks), tasks, calendar, changes, conflicts, completion_before: finish(movable ? job.schedules.filter(task => task.status === 'booked') : job.schedules), completion_after: completion, critical_path: critical.reverse(), digest }
 }
-export async function publishSchedule(job: Job, actor: Actor, input: Input, all: Job[]) {
+export async function publishSchedule(job: Job, actor: Actor, input: Input, all: Job[], movable?: ReadonlySet<string>) {
  requireJobManager(actor)
- const preview = await previewSchedule(job, actor, input, all)
+ const preview = await previewSchedule(job, actor, input, all, movable)
  need(input.digest === preview.digest, 'Preview these exact dates before publishing', 409, 'schedule_review')
  need(!preview.conflicts.length, 'Resolve the reviewed trade conflicts before publishing', 409, 'schedule_conflict', { conflicts: preview.conflicts })
  requireScheduleClearance(job, preview.tasks)

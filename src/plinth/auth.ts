@@ -39,6 +39,11 @@ export async function personActor(db:D1Database,o:{id:string;email:string;displa
 export function requireManager(actor:Actor,allowAgent=false){need(actor.role==='owner'||actor.role==='admin'||allowAgent&&actor.role==='agent','Builder manager access required',403,'forbidden')}
 /** ROLE-001: job work is open to project managers too; jobOf has already refused jobs outside their assignments. */
 export function requireJobManager(actor:Actor,allowAgent=false){need(actor.role==='project_manager'||actor.role==='owner'||actor.role==='admin'||allowAgent&&actor.role==='agent','Builder manager access required',403,'forbidden')}
+export function canReviewRecovery(actor: Actor | undefined) {
+ if (!actor?.session_id || actor.agent_door || !['owner', 'admin'].includes(actor.role)) return false
+ const grants = actor.permissions
+ return !grants || grants.financial && grants.matrix.schedule.view && grants.matrix.orders.view && grants.matrix.budgets.view
+}
 export function requireOwner(actor:Actor){need(actor.role==='owner','Only the owner may do this',403,'forbidden')}
 /** ROLE-002: estimators prepare estimates, takeoff, bids and proposals; they never accept for a client or touch money records. */
 export function requireEstimating(actor:Actor,allowAgent=false){need(actor.role==='estimator'||actor.role==='project_manager'||actor.role==='owner'||actor.role==='admin'||allowAgent&&actor.role==='agent','Estimating access required',403,'forbidden')}

@@ -39,6 +39,7 @@ export function requirement(method: string, relative: string): Requirement | 'co
  if (method === 'GET' && job && parts[2] === 'costs' && parts[3] === 'access' && parts.length === 4) return 'common'
  const cost = costRequirement(method, relative); if (job && parts[2] === 'costs') return cost
  if(job&&parts[2]==='signed-changes')return {feature:'changes',action:method==='GET'?'view':parts.length===3?'create':'approve',financial:true}
+ if(job&&parts[2]==='schedule-recovery')return {feature:'schedule',action:parts[3]==='publish'?'approve':'view',financial:true}
  if(job&&parts[2]==='submittals')return {feature:'documents',action:method==='GET'?'view':['review','release','notify'].includes(parts[4]??'')?'approve':parts.length===3?'create':'edit',financial:true}
  const rest = job ? parts.slice(2) : parts, category = rest[0] ?? '', area = Object.hasOwn(feature, category) ? feature[category] : undefined
  if (!area) return null

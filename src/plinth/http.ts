@@ -83,7 +83,7 @@ import { auditExport, auditResponse } from './audit-http'
 import { holdsResponse } from './holds'
 import { searchJobs } from './search'
 import { siteContacts } from './site-contacts'
-import { assignedJob, authenticated, authorize, isFieldRole, isTeamRole, requireJobManager, requireManager, requireOwner } from './auth'
+import { assignedJob, authenticated, authorize, canReviewRecovery, isFieldRole, isTeamRole, requireJobManager, requireManager, requireOwner } from './auth'
 import { permissionView, roleJobView } from './role-view'
 import { rolesResponse } from './roles'
 import { teamResponse } from './team'
@@ -101,6 +101,7 @@ import { clientAccess, linkCustomer } from './job-customers'
 import { calendarFeed, manageCalendar } from './calendar'
 import { changeSchedule } from './schedule-changes'
 import { previewSchedule, publishSchedule } from './schedule-plan'
+import { previewRecovery, publishRecovery } from './schedule-recovery'
 import { templateResponse, getScheduleTemplate, previewScheduleTemplate, applyScheduleTemplate, scheduleBaselineAction, recordRevision } from './schedule-baselines'
 import { approveClaim, exportClaim, prepareClaim } from './claims'
 import { company, companyResponse } from './company'
@@ -118,6 +119,9 @@ async function resourcePreview(db:D1Database,job:Job,actor:Actor,preview:import(
 async function named(db:D1Database,list:Job[]):Promise<Job[]>{const rows=await db.prepare("SELECT lower(email) AS email,display_name FROM oa_operators WHERE role='member'").all<{email:string;display_name:string}>();const names=new Map(rows.results.map(r=>[r.email,r.display_name]));return list.map(job=>names.has(job.client_email)?{...job,client_name:names.get(job.client_email)}:job)}
 function display(job:Job,actor:Actor):any {
  job={...job,collection_reviews:undefined,agent_forecasts:undefined,recovery_evidence:undefined,agent_closeout:undefined,agent_answers:undefined,room_boards:actor.role==='owner'&&!actor.agent_door?job.room_boards:undefined,signed_changes:undefined,approvals:job.approvals.filter(a=>!a.kind.startsWith('signed-change.'))}
+ if(!canReviewRecovery(actor)) {
+  job.approvals=job.approvals.filter(a=>a.kind!=='schedule.recovery')
+ }
  if(actor.agent_native_role) {
   const native=display(job,{...actor,role:actor.agent_native_role,agent_door:undefined,agent_native_role:undefined})
   return {...native,meetings:undefined,meeting_shares:undefined,meeting_office_access:false,bids:undefined,bid_comparisons:undefined,bid_cost_adjustments:undefined,bid_comparison_awards:undefined,portal_submissions:undefined,warranties:native.warranties?warrantyAgentProjection(native):undefined}
@@ -273,6 +277,10 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  if(parts.length===4&&parts[2]==='estimate-template'&&parts[3]==='preview')return json({preview:await catalogPreview(env.DB,previous,actor,input)})
  if(parts.length===4&&parts[2]==='schedule-template'&&parts[3]==='preview')return json({preview:await resourcePreview(env.DB,previous,actor,await previewScheduleTemplate(previous,actor,input,await getScheduleTemplate(env.DB,String(input.template_id)),await jobs(env.DB)))})
  if(parts.length===4&&parts[2]==='schedule'&&parts[3]==='preview')return json({preview:await resourcePreview(env.DB,previous,actor,await previewSchedule(previous,actor,input,await jobs(env.DB)))})
+ if(parts.length===4&&parts[2]==='schedule-recovery'&&parts[3]==='preview'){
+  const {comparison}=await previewRecovery(previous,actor,input,await jobs(env.DB),await resources(env.DB))
+  return json({comparison})
+ }
  if(parts.length===5&&parts[2]==='invoices'&&parts[4]==='send'){const sent=await sendInvoice(env,previous,actor,parts[3]!,input,clock);return json({job:display(sent,actor),role:role(actor)})}
  if(parts.length===5&&parts[2]==='meeting-shares'&&parts[4]==='send-email'){const sent=await sendMeetingEmail(env,previous as MeetingSharingJob,actor,input,parts[3]!,clock);return json({job:display(sent,actor),role:role(actor)})}
  if(parts.length===5&&parts[2]==='orders'&&parts[4]==='send'){const sent=await sendOrder(env,previous,actor,parts[3]!,input,clock);return json({job:display((await named(env.DB,[sent]))[0]!,actor),record:sent.orders.find(o=>o.id===parts[3]),role:role(actor)})}
@@ -310,6 +318,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  else if(category==='estimate-template'&&id==='apply'&&parts.length===4)record=await applyCatalog(env.DB,job,actor,input)
  else if(category==='schedule-constraints'&&(parts.length===3||parts.length===4)){const result=await constraintAction(env.DB,job,actor,input,id);record=result.record;writes=result.writes}
  else if(parts.length===4&&category==='schedule'&&id==='publish'){record=await publishSchedule(job,actor,input,await jobs(env.DB));recordRevision(job,actor,input)}
+ else if(parts.length===4&&category==='schedule-recovery'&&id==='publish')record=await publishRecovery(job,actor,input,await jobs(env.DB),await resources(env.DB))
  else if(parts.length===4&&category==='schedule-template'&&id==='apply'){record=await applyScheduleTemplate(job,actor,input,await getScheduleTemplate(env.DB,String(input.template_id)),await jobs(env.DB));await applyJobTemplateTodos(env.DB,job,actor)}
  else if(category==='subcontracts'&&parts.length===5&&action==='access')record=await subcontractAccess(env.DB,job,actor,id!,input)
  else if(category==='subcontracts'&&parts.length===5&&action==='retainage')record=configureSupplierRetainage(job,actor,id!,input)
