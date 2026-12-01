@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import type { TimeRevision, TimeSheet } from '../plinth/field-time-model'
 import type { JobProps } from './job'
-import { Action, api, Badge, cents, Field, FieldError, Form, money, ReadState } from './shared'
+import { Action, api, ApiError, Badge, cents, Field, FieldError, Form, money, ReadState } from './shared'
 
 type SaveTime = (path: string, body: Record<string, unknown>) => Promise<unknown>
 
@@ -56,24 +56,42 @@ function ReviewedRate({ employees, save }: { employees: NonNullable<TimeSheet['o
  </details>
 }
 
-export function FieldTime({ job, mutate, today }: Pick<JobProps, 'job' | 'mutate'> & { today: string }) {
+export function FieldTime({ job, refresh, today }: Pick<JobProps, 'job' | 'refresh'> & { today: string }) {
  const [sheet, setSheet] = useState<TimeSheet>(), [error, setError] = useState(''), [retry, setRetry] = useState(0)
+ const [reading, setReading] = useState(true), [denied, setDenied] = useState(false)
  const [editing, setEditing] = useState<string>()
  const path = `/jobs/${job.id}/time`
  useEffect(() => {
   let current = true
-  api(path).then(result => {
-   if (current) { setSheet(result); setError('') }
+  setReading(true)
+  api(path).then((result: TimeSheet) => {
+   if (current) { setSheet(result); setDenied(false); setError('') }
   }).catch(cause => {
-   if (current) { setSheet(undefined); setError(cause.message) }
-  })
+   if (!current) return
+   if (cause instanceof ApiError && [401, 403, 404].includes(cause.status)) {
+    setSheet(undefined)
+    setDenied(cause.status === 403)
+   }
+   setError(cause.message)
+  }).finally(() => { if (current) setReading(false) })
   return () => { current = false }
  }, [path, job.version, retry])
 
- const save: SaveTime = (suffix, body) => mutate('/time' + suffix, body, sheet?.version)
+ const reload = () => { setReading(true); setError(''); setRetry(n => n + 1) }
+ const save: SaveTime = async (suffix, body) => {
+  if (!sheet || reading || error) throw new Error('Refresh job time before saving.')
+  try {
+   return await api(path + suffix, { ...body, expected_version: sheet.version })
+  } finally {
+   reload()
+   void refresh().catch(() => {})
+  }
+ }
+ if (denied) return null
  return <section aria-labelledby="field-time-heading">
   <h3 id="field-time-heading">{sheet?.office ? 'Crew time' : 'Time on this job'}</h3>
-  {!sheet && <ReadState label="Reading time" loading={!error} error={error} retry={async () => { setError(''); setRetry(n => n + 1) }}/>}
+  {(reading || error) && <ReadState label="Reading time" loading={reading} error={error} retry={async () => reload()}/>}
+  <fieldset aria-label="Job time entries" disabled={reading || !!error} aria-busy={reading}>
   {sheet?.can_enter && (sheet.cost_codes.length
    ? <details className="record"><summary>Enter a shift</summary><ShiftForm codes={sheet.cost_codes} today={today} save={body => save('', body)}/></details>
    : <p>Time entry needs a cost code from the accepted job budget.</p>)}
@@ -107,5 +125,6 @@ export function FieldTime({ job, mutate, today }: Pick<JobProps, 'job' | 'mutate
      : <button type="button" className="secondary" onClick={() => setEditing(row.id)}>Correct shift</button>)}
    </article>
   })}
+  </fieldset>
  </section>
 }

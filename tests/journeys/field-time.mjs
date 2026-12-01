@@ -39,6 +39,13 @@ try {
  assert.equal((await json('/api/plinth/team/' + worker.id, {
   method: 'PUT', body: { expected_version: 0, role: 'crew', job_ids: [jobId], po_limit_cents: 0 },
  })).status, 200)
+ const jobPath = `/api/plinth/jobs/${jobId}`
+ const { job } = (await json(jobPath)).value
+ const checklist = await json(jobPath + '/todos', { method: 'POST', body: {
+  expected_version: job.version, title: 'Framing checklist', due_at: '2026-10-23T17:00',
+  items: [{ title: 'Check stud layout', assignee: { kind: 'office', email: crewEmail } }],
+ } })
+ assert.equal(checklist.status, 201, checklist.value.message)
 
  await ownerPage.goto(today)
  await ownerPage.getByText('Set a reviewed pay rate', { exact: true }).click()
@@ -60,10 +67,19 @@ try {
  await entry.getByLabel('Unpaid break (minutes)', { exact: true }).fill('30')
  await entry.getByLabel('Activity', { exact: true }).fill('Frame the kitchen')
  await entry.getByLabel('Entry reason', { exact: true }).fill('Recorded at the end of the shift')
+ const abortJobRefresh = route => route.request().method() === 'GET' ? route.abort() : route.continue()
+ await crew.page.route(`${base}/api/plinth/jobs/${jobId}`, abortJobRefresh)
  await entry.getByRole('button', { name: 'Save shift', exact: true }).click()
+ await expect(entry.getByText('Saved.', { exact: true })).toBeVisible()
+ await expect(crew.page.getByRole('region', { name: 'Refreshing job' }).getByRole('alert')).toBeVisible()
+ await crew.page.unroute(`${base}/api/plinth/jobs/${jobId}`, abortJobRefresh)
+ await crew.page.getByRole('button', { name: 'Retry refreshing job', exact: true }).click()
 
  const shift = own.getByRole('article').filter({ has: crew.page.getByRole('heading', { name: 'Frame the kitchen', exact: true }) })
  await expect(shift.getByText('270 min paid', { exact: false })).toBeVisible()
+ await supervisor.page.goto(today)
+ const review = supervisor.page.getByRole('region', { name: 'Crew time', exact: true })
+ await expect(review.getByText('270 min paid', { exact: false })).toBeVisible()
  await shift.getByRole('button', { name: 'Correct shift', exact: true }).click()
  const correction = shift.getByRole('form', { name: 'Save correction', exact: true })
  await expect(correction.getByLabel('Shift length (minutes)', { exact: true })).toHaveValue('300')
@@ -83,8 +99,9 @@ try {
  const shiftId = pending.entries[0].id, approvePath = timePath + '/' + shiftId + '/approve'
  assert.equal((await request(crew.context, approvePath, { method: 'POST', body: { expected_version: pending.version } })).status(), 403)
 
- await supervisor.page.goto(today)
- const review = supervisor.page.getByRole('region', { name: 'Crew time', exact: true })
+ await review.getByRole('button', { name: 'Approve shift', exact: true }).click()
+ await expect(review.getByRole('alert')).toContainText('Job changed; reload before writing time')
+ assert.equal((await fixture.ledger()).totals.posted_actual_cents, 0, 'A stale supervisor review posts nothing')
  await expect(review.getByText('Synthetic carpenter', { exact: true })).toBeVisible()
  await expect(review.getByText('06-100 · regular', { exact: false })).toBeVisible()
  await expect(review.getByText('240 min paid', { exact: false })).toBeVisible()
@@ -114,9 +131,26 @@ try {
   assert.ok(!JSON.stringify(ownData).includes(JSON.stringify(field)), `Crew response omits ${field}`)
  }
  assert.equal((await request(crew.context, payrollPath)).status(), 403)
+
+ const location = async (context, suffix, body) => {
+  const current = await (await request(context, timePath)).json()
+  const response = await request(context, timePath + suffix, { method: 'POST', body: { expected_version: current.version, ...body } })
+  assert.equal(response.status(), 200, suffix)
+  return (await response.json()).record
+ }
+ await location(owner, '/site', { label: 'Synthetic site', latitude: 44, longitude: -73, radius_meters: 100 })
+ await location(crew.context, '/consent', { consent: true })
+ assert.equal((await location(crew.context, '/location', { latitude: 44.0001, longitude: -73.0001 })).reminder.kind, 'clock_in')
+ assert.equal((await location(crew.context, '/location', { latitude: 44.1, longitude: -73.1 })).reminder.kind, 'clock_out')
+ assert.deepEqual((await (await request(crew.context, timePath)).json()).entries, ownData.entries, 'Site reminders leave shift history intact')
+
  await ownerPage.goto(`${base}/app?job=${jobId}&tab=History`)
  await expect(ownerPage.getByRole('heading', { name: 'Approval history', exact: true })).toBeVisible()
  await expect(ownerPage.getByText('time.approve', { exact: false }).first()).toBeVisible()
+ await crew.page.reload()
+ await expect(crew.page.getByRole('heading', { name: 'My job day', exact: true })).toBeVisible()
+ await crew.page.getByRole('button', { name: 'Mark “Check stud layout” done', exact: true }).click()
+ await expect(crew.page.getByText('No open checklist items assigned to you on this job.', { exact: true })).toBeVisible()
  for (const [name, page] of [['crew', crew.page], ['supervisor', supervisor.page], ['history', ownerPage]]) {
   for (const width of [390, 1440]) {
    await page.setViewportSize({ width, height: 1000 })
@@ -124,7 +158,21 @@ try {
    await page.screenshot({ path: `${shots}/FIELD-002-${name}-${width}.png`, fullPage: true, animations: 'disabled' })
   }
  }
- console.log('FIELD-002 PASS: phone-width entry, append-only correction, independent approval, exact once-only job cost, payroll download and crew pay privacy')
+ await ownerPage.setViewportSize(phone)
+ await ownerPage.evaluate(() => scrollTo(0, 0))
+ await ownerPage.bringToFront()
+ const menu = ownerPage.getByRole('button', { name: 'Open menu', exact: true })
+ await menu.hover()
+ const opacity = () => menu.evaluate(el => getComputedStyle(el, '::after').opacity)
+ assert.equal(await opacity(), '0')
+ await expect.poll(opacity).toBe('1')
+ await ownerPage.mouse.move(250, 500)
+ await menu.focus()
+ await ownerPage.keyboard.press('Shift+Tab')
+ await ownerPage.keyboard.press('Tab')
+ assert.equal(await opacity(), '1')
+ await ownerPage.screenshot({ path: `${shots}/FIELD-002-history-tooltip-390.png`, animations: 'disabled' })
+ console.log('FIELD-002 PASS: phone entry and save recovery, append-only correction, stale-review refusal, exact once-only cost, payroll privacy, geofence reminders and History tooltips')
 } finally {
  await browser.close()
 }

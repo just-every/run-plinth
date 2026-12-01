@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "3b95a0f2f519e245b96ca101ccfb310433dac3f674c679fea7cee98d5868c1a0",
+      "sha256": "e7977cd67b5fa3194a02dd5f7389b786715108e92a883e56446a157c11435a1e",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "ad3334d13e1a20b67552b589e47307631556e06aaa014076236b3ed85fdcb5cb",
+      "sha256": "95881c509da2e295dcd7373290b7c5fda3a3a0d32d2c80af00be55841dfb668f",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "29196296cffdb69be08587083fd2563f8155ee5add37d838beb34e5b17b0c8c7",
+      "sha256": "28f2a7ba29cdd91bf31d95388e75e02cd44ec4945a65f397ce44f4374299c760",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -4825,7 +4825,7 @@
       "executable": false
     },
     "src/ui/daily-work.tsx": {
-      "sha256": "3aa7746ff047b273bd7247ee285742ce5751daa514828cec0c5d6957170ee380",
+      "sha256": "c80c719b9ee3fa10e1e6c88b1642b2974f0b11ed7c334582e1723446586a765c",
       "executable": false
     },
     "src/ui/decision-search.tsx": {
@@ -4861,7 +4861,7 @@
       "executable": false
     },
     "src/ui/field-time.tsx": {
-      "sha256": "e46584ac4e55187a24415344569fb895f6eaf6a349861eec71165694946d5b28",
+      "sha256": "5520378b00a62113ca4f8e6adef8fc841bf72f40d7b858615854b0c246e1fe8c",
       "executable": false
     },
     "src/ui/file-extraction-progress.tsx": {
@@ -4929,7 +4929,7 @@
       "executable": false
     },
     "src/ui/job.tsx": {
-      "sha256": "b9570f60d1ca1d67960f4d943c62819a10deeaa4aed7613a3c466af03501e4b2",
+      "sha256": "36dc002473f3337414f66a76702ad5bc8035af66c14a0265576a817714f0105b",
       "executable": false
     },
     "src/ui/jobs.tsx": {
@@ -5101,7 +5101,7 @@
       "executable": false
     },
     "src/ui/shared.tsx": {
-      "sha256": "b7fb93c1299694a0b14e2e817b4455b0c641dcbb26e66b7eb9db42477a0408f9",
+      "sha256": "8f1d3c313ccbf25d3e3ef467333a3a97068a5f55c57e98be3b654ea96fdf6b64",
       "executable": false
     },
     "src/ui/shell.tsx": {
@@ -5409,7 +5409,7 @@
       "executable": false
     },
     "tests/journeys/field-time.mjs": {
-      "sha256": "ea5fd25fce736f5a4d5c7df5ccd4c68a0008c76d9f256aa3b7887b0957a05c56",
+      "sha256": "215c3fc4bc0700a7ace757e307724d4d6e97f7c770b7ba19f9a2a615d6a36966",
       "executable": false
     },
     "tests/journeys/file-extraction.mjs": {
