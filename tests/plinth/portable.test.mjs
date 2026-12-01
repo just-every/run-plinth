@@ -42,6 +42,8 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     execFileSync(process.execPath,[join(root,'node_modules/wrangler/bin/wrangler.js'),'d1','migrations','apply','DB','--local','--persist-to',join(source,'.wrangler/state'),'--config',join(source,'wrangler.jsonc')],{env,stdio:'pipe'})
     const processor=stripeEdge()
     f=await createFixture({persistTo:source,stripeEdge:processor.handler,webhookReceiver:async()=>new Response(null,{status:202})}); let job=await createActiveJob(f,'Ashgrove kitchen','client@example.com',4_800_000)
+    const language=await f.json('/api/plinth/my-language',{method:'POST',cookie:f.owner,body:{language:'es'}})
+    assert.equal(language.status,200)
     let customer=await f.json('/api/plinth/customers',{method:'POST',cookie:f.owner,body:{name:'Chen household archive',kind:'household',contacts:[{id:'archive-client',name:'Client Chen',email:'client@example.com'}],properties:[{id:'archive-home',label:'Home',address:'148 Maple Street, Portland, OR 97205'}],owner_contact_ids:['archive-client'],billing_contact_ids:['archive-client']}});assert.equal(customer.status,201)
     let linked=await f.json(`/api/plinth/jobs/${job.id}/customer`,{method:'POST',cookie:f.owner,body:{expected_version:job.version,customer_id:customer.value.customer.id,property_id:'archive-home',client_contact_ids:['archive-client']}});assert.equal(linked.status,200);job=linked.value.job
     const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII='
@@ -318,6 +320,7 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     const original=await archive(before), restored=await archive(roundtrip)
     const rows = records => records.filter(r=>r.kind==='part').flatMap(r=>r.items)
     for(const exported of [original,restored]){
+      assert.equal(rows(exported).find(item=>item.table==='pl_person_language')?.row.language,'es','OPS-003 personal language survives CLI recovery')
       const bytes=JSON.stringify(exported)
       for(const coordinate of ['44.000123','73.000123','44.123456','73.123456'])assert.ok(!bytes.includes(coordinate),'FIELD-002 worker coordinates are absent from every CLI archive record')
       const field=JSON.parse(rows(exported).find(r=>r.table==='pl_jobs'&&r.row.id===costJobId).row.data).field_time

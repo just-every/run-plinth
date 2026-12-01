@@ -17,6 +17,7 @@ const zone = 'America/Los_Angeles'
 const instant = new Date('2026-10-27T15:00:00Z')
 const start = '2026-10-27T14:00:00.000Z', end = '2026-10-27T19:00:00.000Z'
 const due = '2026-10-26T23:00:00.000Z'
+const delivery = '2026-10-28'
 const viewport = { width: 390, height: 900 }
 
 try {
@@ -44,6 +45,9 @@ try {
  await act('/quotes', { lines: [{ description: 'Accepted framing work', quantity: 1, unit_cents: 10000 }] })
  await act(`/quotes/${job.quotes[0].id}/accept`, { method: 'email', evidence: 'Synthetic acceptance', schedule_choice: { kind: 'none', reason: 'Published separately' } })
  await act('/schedules', { trade: 'Framing', description: taskTitle, start, end })
+ const order = (await act('/orders', { supplier: 'Synthetic lumber yard', description: 'Lumber for the entry', amount_cents: 250000 })).record
+ await act(`/orders/${order.id}/issue`)
+ await act(`/orders/${order.id}/promise`, { promised_on: delivery, reason: 'Confirmed by the supplier' })
  const person = (await call('/team')).team.find(p => p.email === email)
  await call('/team/' + person.id, 'PUT', { expected_version: 0, role: 'superintendent', job_ids: [job.id] })
  const today = base + `/app?job=${job.id}&tab=Today`
@@ -61,6 +65,9 @@ try {
  await expect(todayPanel.locator('time[datetime="2026-10-27"]')).toHaveText(calendar.format(instant))
  const timestamp = new Intl.DateTimeFormat('es-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone })
  await expect(todayPanel.getByText(`Vence el ${timestamp.format(new Date(due))} · Vencida`, { exact: true })).toBeVisible()
+ const deliveryDate = new Date(delivery + 'T00:00:00Z')
+ const deliveryIn = locale => new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(deliveryDate)
+ await expect(todayPanel.getByText(`Entrega prevista para el ${deliveryIn('es-US')}`, { exact: true })).toBeVisible()
  await expect(todayPanel.getByText('Sin iniciar', { exact: true })).toBeVisible()
  await expect(todayPanel.getByRole('link', { name: title, exact: true })).toBeVisible()
  await expect(todayPanel.getByText(itemTitle, { exact: true })).toBeVisible()
@@ -75,6 +82,7 @@ try {
  await expect(phone.getByRole('button', { name: 'Save language', exact: true })).toBeEnabled()
  await phone.getByRole('button', { name: 'Close menu', exact: true }).click()
  await expect(phone.getByRole('heading', { name: 'My job day', exact: true })).toBeVisible()
+ await expect(todayPanel.getByText(`Promised ${deliveryIn('en-US')}`, { exact: true })).toBeVisible()
  await phone.getByRole('button', { name: 'Open menu', exact: true }).click()
  await language.selectOption('es')
  await phone.getByRole('button', { name: 'Save language', exact: true }).click()

@@ -5589,7 +5589,7 @@
       "executable": false
     },
     "tests/journeys/today-language.mjs": {
-      "sha256": "9971ffcb02c6a3edf2ad66e5cdb1445a2a960c3b84ff3228aedf426dc8e4572b",
+      "sha256": "3814d8b2f1dc791114bd8bc7ffd12d98b7617d6b9deb7b1d422517d54690c046",
       "executable": false
     },
     "tests/journeys/todos.mjs": {
@@ -5741,7 +5741,7 @@
       "executable": false
     },
     "tests/plinth/portable.test.mjs": {
-      "sha256": "36c0343742d7931713da9d957890ef70787d0681078112b88a4d499da6714728",
+      "sha256": "86037278e4ec5f7e6b2dade29eb89d4af4dc11b05f59599256e26c924b3498dc",
       "executable": false
     },
     "tests/plinth/portfolio-support.mjs": {
