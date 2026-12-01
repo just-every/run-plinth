@@ -121,7 +121,7 @@ export async function closeoutResponse(request: Request, env: Bindings, actor: A
    record = await assignFollowUp(env.DB, job, actor, packet, draft, input)
   } else {
    need(followUp, 'Assign this follow-up first', 409, 'closeout_assignment')
-   reviewFollowUpEvidence(actor, packet, draft, followUp, inventory(job), input)
+   reviewFollowUpEvidence(job, actor, packet, draft, followUp, inventory(job), input)
    record = followUp
   }
   await saveJob(env.DB, actor, previous, job, [], clock)

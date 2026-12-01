@@ -31,9 +31,25 @@ test('Closeout packets retain exact private evidence and unsent history; stale, 
   r=await mcp('plinth.closeout.followup',{...args,input:body});assert.equal(r.result.record.id,first.id,'Identical replay returns the one retained draft')
   assert.equal((await c.act('/agent-closeout/'+packet.id+'/drafts',{...body,message:'Changed terms under the same request id'})).status,409)
   await c.ok('/agent-closeout/'+packet.id+'/drafts',{...body,request_id:'synthetic-plinth-request-2',kind:'request',message:'Alternative unsent request; preserve the first proposal'})
-  const history=(await c.list()).value.packets[0];assert.equal(history.drafts.length,2);assert.deepEqual(history.drafts[0],first)
+  const drafts=(await c.list()).value.packets[0].drafts;assert.equal(drafts.length,2);assert.deepEqual(drafts[0],first)
   const after=await c.read();for(const key of ['punch','warranties','schedules','orders','claims','handover'])assert.deepEqual(after[key],before[key],key)
-  assert.equal(f.messages.length,messages,'Packet reads and drafts make no provider calls')
+  const assignPath=c.root+'/agent-closeout/'+packet.id+'/'+first.id+'/assign'
+  const assignment={expected_version:after.version,digest:packet.digest,assignee_email:'builder@example.com',due_at:'2026-12-04T15:00'}
+  for(const credentials of [{cookie:client},{cookie:admin},{token}]) {
+   assert.equal((await f.json(c.root+'/agent-closeout/tracking',credentials)).status,403)
+   assert.equal((await f.json(assignPath,{...credentials,method:'POST',body:assignment})).status,403)
+  }
+  const assign=()=>f.json(assignPath,{cookie:f.owner,method:'POST',body:assignment})
+  const assignments=await Promise.all([assign(),assign()])
+  assert.ok(assignments.some(result=>result.status===200))
+  assert.ok(assignments.every(result=>[200,409].includes(result.status)))
+  const replay=await assign(),assigned=await c.read()
+  assert.equal(replay.status,200)
+  assert.equal(assigned.version,after.version+1,'Only one simultaneous conversion writes')
+  assert.deepEqual(assigned.todos.map(todo=>todo.id),[replay.value.record.todo_id])
+  assert.equal((await mcp('plinth.closeout.read',args)).result.record.follow_ups,undefined,'Draft agent reads omit office assignment history')
+  const history=(await c.list()).value.packets[0]
+  assert.equal(f.messages.length,messages,'Drafting and assigning make no provider calls')
   assert.equal((await mcp('plinth.closeout.read',{...args,job_id:(await createActiveJob(f,'Other closeout job')).id})).result,undefined)
   assert.equal((await c.act('/agent-closeout',{title:'Foreign source',source_keys:['document:foreign'],requirements:c.requirements})).status,404)
   const heldPolicy={schema:'rer-agent-policy/1',catalogue:'rer-agent-classes/1',rules:[{id:'all',class:'*',do:'approval',approver:['sponsor'],wait:'PT1H'}],spend:{none:true}}

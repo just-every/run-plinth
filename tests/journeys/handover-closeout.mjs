@@ -140,11 +140,12 @@ try {
  await expect(manualDue).toBeVisible()
  await action(draftPath + '/review-evidence', { digest: packet.digest, requirement_id: 'manual', source_key: 'document:' + spec.revisions[0].id, confirm: true }, 'owner', 404)
  const manual = (await fixture.json(root + '/handover')).value.documents.find(document => document.kind === 'manual')
- await review.getByLabel('Exact evidence for Window operating manual').selectOption('document:' + manual.revisions[0].id)
- await review.getByRole('checkbox').check()
- await review.getByRole('button').click()
- await expect(followUp.getByText(/Window operating manual · Evidence reviewed by/)).toBeVisible()
- await expect(open).toBeVisible()
+ const original = manual.revisions[0], manualKey = 'document:' + original.id
+ await action(draftPath + '/review-evidence', { digest: packet.digest, requirement_id: 'manual', source_key: manualKey, source_revision_id: 'different-revision', confirm: true }, 'owner', 409)
+ const laterManual = await action('/handover/documents/' + manual.id, {
+  reference: original.reference,
+  file: { name: 'synthetic-plinth-manual-2.pdf', mime: 'application/pdf', base64: handoverDocument('manual', 2).toString('base64') },
+ })
 
  const repaired = await submitRepair('Replaced failed window seal')
  await page.reload()
@@ -155,6 +156,38 @@ try {
  await expect(followUp.getByText('Leaking kitchen window · Repair accepted by builder', { exact: true })).toBeVisible()
  await expect(clientDue).toBeVisible()
  await expect(open).toBeVisible()
+
+ const packageBody = (title, revision) => ({ title, documents: [{ document_id: manual.id, revision_id: revision.id }] })
+ const completeAndAcknowledge = async (title, revision) => {
+  const row = await action('/handover/packages', packageBody(title, revision))
+  await action(`/handover/packages/${row.id}/complete`, { digest: row.digest, confirm: true, client_safe: true, statement: 'Builder released the window package' })
+  await action(`/handover/packages/${row.id}/accept`, { digest: row.digest, confirm: true, exception_ids: [], statement: 'Client received the window package' }, 'client')
+ }
+ await completeAndAcknowledge('Package released before evidence review', original)
+ await page.reload()
+ await expect(manualDue).toBeVisible()
+ const evidencePicker = review.getByLabel('Exact evidence for Window operating manual')
+ await evidencePicker.selectOption({ label: `Window operating manual · revision 1 · ${original.reference}` })
+ const download = await review.getByRole('link', { name: 'Open original evidence' }).getAttribute('href')
+ assert.equal(download, root + '/handover/files/' + original.file.id)
+ const fileResponse = await owner.request.get(base + download)
+ assert.equal(fileResponse.status(), 200)
+ assert.deepEqual(await fileResponse.body(), handoverDocument('manual', 1))
+ await review.getByRole('checkbox').check()
+ await evidencePicker.selectOption('document:' + laterManual.revisions[1].id)
+ await expect(review.getByRole('checkbox')).not.toBeChecked()
+ await evidencePicker.selectOption(manualKey)
+ await review.getByRole('checkbox').check()
+ await review.getByRole('button').click()
+ await expect(followUp.getByText(/Window operating manual · Evidence reviewed by/)).toBeVisible()
+ await expect(open).toBeVisible()
+ assert.equal((await tracking()).closed, false, 'A package already released at evidence review cannot close the follow-up')
+
+ await completeAndAcknowledge('Package with a different manual revision', laterManual.revisions[1])
+ await page.reload()
+ await expect(open).toBeVisible()
+ await expect(clientDue).toBeVisible()
+ assert.equal((await tracking()).closed, false, 'Client acknowledgment of a mismatched manual revision cannot close the follow-up')
 
  await page.getByText('Prepare an exact handover package', { exact: true }).click()
  const prepare = page.getByRole('form', { name: 'Prepare handover package', exact: true })

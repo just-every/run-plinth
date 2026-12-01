@@ -301,10 +301,18 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     const retainedAnswer=await archivedQuestion.ok('/agent-answers/'+archivedQuestion.packet.id+'/answers',{packet_digest:archivedQuestion.packet.digest,analysis:archivedQuestion.analysis})
     const linkedAnswer=await archivedQuestion.ok('/agent-answers/'+archivedQuestion.packet.id+'/prepare',{packet_digest:archivedQuestion.packet.digest,answer_id:retainedAnswer.record.id,input:{kind:'diary',date:'2026-10-28',note:'Retained unresolved completion review'}})
     const savedQuestion=(await f.json(archivedQuestion.root+'/agent-answers/'+archivedQuestion.packet.id,{cookie:f.owner})).value.record
-    const closeout=await closeoutFixture(f,job),closeoutPacket=await closeout.capture()
+    const closeout=await closeoutFixture(f,job)
+    const manual=await closeout.document('manual','Archived window operating manual'),manualRevision=manual.revisions[0]
+    const closeoutPacket=await closeout.capture()
     await closeout.review(closeoutPacket)
     const closeoutDraft=await closeout.ok('/agent-closeout/'+closeoutPacket.id+'/drafts',closeout.draft(closeoutPacket))
+    const followUpPath='/agent-closeout/'+closeoutPacket.id+'/'+closeoutDraft.id
+    const linkedTodo=await closeout.ok(followUpPath+'/assign',{digest:closeoutPacket.digest,assignee_email:'builder@example.com',due_at:'2031-01-04T17:00:00Z'})
+    const reviewedFollowUp=await closeout.ok(followUpPath+'/review-evidence',{digest:closeoutPacket.digest,requirement_id:'manual',source_key:'document:'+manualRevision.id,source_revision_id:manualRevision.id,confirm:true})
     const archivedCloseout=(await closeout.list()).value.packets;job=await closeout.read()
+    const archivedCloseoutTodo=job.todos.find(todo=>todo.id===linkedTodo.todo_id)
+    assert.ok(archivedCloseoutTodo)
+    assert.equal(reviewedFollowUp.reviewed_evidence[0].source.revision_id,manualRevision.id)
     const archivedRun=await approvedRun(f,job,{diary_ids:[job.diary[0].id],steps:[{tool:'plinth.jobs.get'},{tool:'plinth.diary.prepare',input:{date:'2026-10-29',note:'Recovered private review draft; no sending authority'}}]})
     runRecord(await runMcp(f,connectorToken,'plinth.runs.continue',{run_id:archivedRun.run.id,sequence:0}))
     const archivedRunState=(await runApi(f,'/'+archivedRun.run.id)).value.record
@@ -374,6 +382,7 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     assert.equal(recoveredQuestion.diary.find(d=>d.id===linkedAnswer.record.draft.id).status,'draft','Recovery cannot publish a question-derived log')
     const recoveredPortalJob=JSON.parse(recoveredJob.row.data)
     assert.deepEqual(recoveredPortalJob.agent_closeout,archivedCloseout,'Exact closeout packets, original source references, review attribution and unsent history survive CLI recovery')
+    assert.deepEqual(recoveredPortalJob.todos.find(todo=>todo.id===linkedTodo.todo_id),archivedCloseoutTodo,'Assigned closeout to-do and its packet link survive CLI recovery')
     assert.deepEqual(recoveredPortalJob.room_boards,[archivedRoom],'Room measurements, immutable revisions and pinned product snapshots survive CLI recovery')
     for(const original of roomFiles()){
       const file=archivedRoom.revisions[0].files.find(f=>f.name===original.name),beforeFile=originalRows.find(r=>r.table==='pl_attachments'&&r.row.id===file.id),afterFile=restoredRows.find(r=>r.table==='pl_attachments'&&r.row.id===file.id)
