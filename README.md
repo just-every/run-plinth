@@ -47,6 +47,8 @@ Archives contain jobs, approvals, diary photo bytes, import source custody and j
 
 The owner can permanently erase a job in **History → Erase this job**. This also retires its import custody and photo bytes. Keep an archive made **after** erasure as the later journal. Copy that later archive into the destination checkout as private `after-erasure.rer` (the pinned CLI requires a checkout-relative journal path). On a fresh destination, `rer import --input old.rer --journal after-erasure.rer --yes` refuses an old archive that predates the erasure. An offline old backup cannot know about erasure without that later journal; securely remove obsolete backups under your retention policy.
 
+Use the [recovery checklist](docs/BACKUP-RESTORE.md) to verify a backup. When taking a newer seed release into an adapted copy, [rehearse the upgrade](docs/UPGRADING.md) with restored data first.
+
 ## Deploy to your Cloudflare account
 
 Use the RunEditRun account for fleet work. Your own fork can use your own account. The shared owner-account deploy kit provisions the Worker and D1, applies every migration and checks health and assets:

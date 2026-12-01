@@ -22,3 +22,7 @@ rer-package/
 delivery-artifact/
 artifacts/installed/
 .rer/
+
+# Private installation backups and later erasure journals.
+/exports/
+*.rer

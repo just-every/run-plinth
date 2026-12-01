@@ -1,6 +1,6 @@
 # Backup and restore
 
-Export a private archive before moving installations or removing local state. It carries your jobs, approval records, daily-log photos and retained import history.
+Export a private installation archive before moving installations or removing local state. A report CSV is a filtered handoff for another tool. The installation archive is the recovery copy, including supported records, original file bytes and history.
 
 ## Make a local backup
 
@@ -8,7 +8,7 @@ Run from your Plinth checkout and stop the app before transferring data:
 
 ```sh
 rer dev --stop
-rer export --output exports/plinth.rer
+rer export --output exports/plinth.rer --json
 ```
 
 If you are running a preview server, stop it with `rer preview --stop` as well. Keep the archive in the checkout's private `exports` folder or at an absolute path outside the checkout. Do not put archives in public assets or build output.
@@ -18,25 +18,30 @@ The archive contains:
 - Jobs, quotes, change orders, schedules, daily logs, purchase orders, receipts, pay apps and approval snapshots.
 - Daily-log photo bytes.
 - Import original-byte custody, plans and journals, including erasure history.
-- Durable account metadata.
+- Customers, vendors, company settings, custom field definitions and values, saved views, and durable accounts, role definitions and job assignments.
 
-It excludes sessions, credentials, private settings and local outbox messages. Protect the archive as confidential building and client records. Copy it to your own secure storage before relying on it as your backup. You can restart the app with `rer dev` after export.
+Read the final JSON result for the table names and counts, integrity hashes, exclusions and configuration names. Export verifies the archive before publishing the file and refuses to overwrite a previous archive. Pick a new filename for each backup.
+
+The archive excludes sessions, credentials, private settings, local outbox messages and live delivery authority. Local development personas are suspended in archives. Keep the exact source commit, including your company changes and dependency lockfile, alongside the backup reference. Retain any installation settings needed for recovery in private storage. Store archives and receipts with restricted access, outside public assets and Git. You can restart the app with `rer dev` after export.
 
 ## Restore into an empty installation
 
-Use a fresh checkout of the same application version. An import restores into an empty destination; it does not merge with existing jobs.
+Rehearse recovery in a separate checkout of the **exact source commit** first. Install its locked dependencies. Import before running setup or starting the destination. The destination must be empty and an import does not merge jobs. Keep the original installation and archive until the drill passes.
 
 From the destination checkout, run:
 
 ```sh
-rer import --input /private/path/plinth.rer --yes
+rer install
+rer import --input /private/path/plinth.rer --yes --json
 rer setup
 rer dev
 ```
 
-Replace `/private/path/plinth.rer` with the archive's actual private path. Enter the destination owner's email privately during setup. Configure its mail and private settings again; the archive does not carry them. Open the newly printed private sign-in link and complete the setup screen if prompted.
+Replace `/private/path/plinth.rer` with the archive's actual private path. Use the archived owner's current email for the recovery drill. Re-enter private configuration, including mail settings if used. Open the new private sign-in link and complete setup if prompted.
 
-Check **Jobs**, accepted quotes, approvals and downloaded daily-log photos. Open **Move in → Import journal** to inspect retained imports. Use the destination's new owner session to manage retained imports.
+Check **Jobs**, accepted quotes, approvals and downloaded daily-log photos. Open **Move in → Import journal** to inspect retained imports. Run a saved view and export a sample, then sign in separately as a scoped teammate and check which jobs they can read and which writes are refused. For a local dev persona, re-establish access explicitly in the receiving installation. Compare record counts and representative file checksums against the source. A whole-file hash can change on re-export because the new archive has its own metadata and the restored installation has a new authentication generation.
+
+If importing directly into newer code produces a migration refusal or reports skipped tables, stop and inspect the receipt. Restore into the exact archived source first and then rehearse the [source upgrade](UPGRADING.md) against the restored copy.
 
 ## Reconnect native receivers
 

@@ -113,7 +113,7 @@
       "executable": false
     },
     ".gitignore": {
-      "sha256": "5029871c851f24c3e976f60d548654c34ec608a9e90bdcf11395cd46cf415be7",
+      "sha256": "31baa403fe3c2171a34a34bf61205e50d04017b43acb598d3cb95242f4656f2c",
       "executable": false
     },
     ".node-version": {
@@ -181,7 +181,7 @@
       "executable": false
     },
     "docs/BACKUP-RESTORE.md": {
-      "sha256": "4724ee119bd73e1b892cf3d0fb75d1efb9c27497f5bd454ef7cdaf6692d50fab",
+      "sha256": "250632bbb97da2f38530a0b1e581a989bae22991441208be652bf8e9b389786d",
       "executable": false
     },
     "docs/CLAIMS.md": {
@@ -294,6 +294,10 @@
     },
     "docs/SUBMITTALS.md": {
       "sha256": "cdf44d20d55c1fe4c452e6f0c856a64bfac78a2e5663616d9f12e34ac05df5b7",
+      "executable": false
+    },
+    "docs/UPGRADING.md": {
+      "sha256": "07061aac5b5ff0fd8a4ca8fa52a35ddb35f7837b8da4df89b59289b7954137c5",
       "executable": false
     },
     "docs/WARRANTY-SERVICE.md": {
@@ -829,7 +833,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "419f63afec8270e6cd7c471519489fa9c46d9e608f2df525e5d5b6f1575fdd30",
+      "sha256": "5cff7ba62623bcaefe75705d1e802cebf7a9b0d9deacba0aa635c068eadba9c0",
       "executable": false
     },
     "RELEASE.json": {
