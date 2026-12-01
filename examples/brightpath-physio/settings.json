@@ -1,0 +1,40 @@
+{
+  "clinics": ["Headingley", "Chapel Allerton", "Horsforth", "Leeds City Centre"],
+  "field": {
+    "id": "brightpath.clinic",
+    "record_scope": "job",
+    "name": "Responsible clinic",
+    "type": "text",
+    "required_at_stages": ["active"]
+  },
+  "view": {
+    "id": "brightpath.headingley",
+    "name": "Headingley work",
+    "sharing": "shared",
+    "scope": { "record_scope": "job", "record_ids": null },
+    "selected_columns": ["brightpath.clinic", "native.stage"],
+    "filters": [{ "column_id": "brightpath.clinic", "operator": "eq", "value": "Headingley" }]
+  },
+  "role": {
+    "name": "Clinic coordinator",
+    "copy_of": "project_manager",
+    "financial_visible": false,
+    "po_limit_cents": 0,
+    "permissions": {
+      "leads": { "view": false, "create": false, "edit": false, "delete": false, "approve": false },
+      "estimates": { "view": false, "create": false, "edit": false, "delete": false, "approve": false },
+      "budgets": { "view": false, "create": false, "edit": false, "delete": false, "approve": false },
+      "bills": { "view": false },
+      "orders": { "view": false, "create": false, "edit": false, "delete": false, "approve": false },
+      "changes": { "view": false, "create": false, "edit": false, "delete": false, "approve": false },
+      "selections": { "view": false, "create": false, "edit": false, "delete": false, "approve": false },
+      "schedule": { "create": false, "edit": false, "delete": false, "approve": false },
+      "logs": { "view": false, "create": false, "edit": false, "delete": false, "approve": false },
+      "time": { "view": false, "create": false, "edit": false, "delete": false, "approve": false },
+      "documents": { "view": false, "create": false, "edit": false, "delete": false, "approve": false },
+      "invoices": { "view": false, "create": false, "edit": false, "delete": false, "approve": false },
+      "reports": { "create": false },
+      "company": { "view": false }
+    }
+  }
+}

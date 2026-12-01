@@ -39,10 +39,9 @@ the machine can read that outbox and sign in as the owner. Private settings are
 kept in `.dev.vars` with mode 0600 and are not copied into build output.
 
 Local export creates a private archive with an integrity receipt and explicit
-exclusions. The foundation has no product-domain tables or background jobs; an
-edition's archive contains the supported domain tables and resources that its
-adapter declares. Owner and authentication, outbox, bookkeeping, private settings and
-transient runtime state are excluded. Import validates and restores atomically
+exclusions. Plinth archives its supported domain tables, original file bytes,
+durable accounts and role assignments. Sessions, credentials, outbox, private
+settings and transient runtime state are excluded. Import validates and restores atomically
 into an empty destination; confirmed reset preserves export archives. Run setup
 after restore to establish a fresh owner. Each first-party seed verifies local
 export, import and re-export equivalence across its supported resources. Remote transfer

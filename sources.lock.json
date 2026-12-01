@@ -181,7 +181,7 @@
       "executable": false
     },
     "docs/BACKUP-RESTORE.md": {
-      "sha256": "250632bbb97da2f38530a0b1e581a989bae22991441208be652bf8e9b389786d",
+      "sha256": "176ee360d318a8c66db5fe1c5678287c8a8ab77fc9060d21c3f9727b4fdbb2bf",
       "executable": false
     },
     "docs/CLAIMS.md": {
@@ -245,7 +245,7 @@
       "executable": false
     },
     "docs/README.md": {
-      "sha256": "15d7ebfea8df3db08d7a05495e6791da96e9ee29c74bffa085d2f8c66fa89f55",
+      "sha256": "26422dfcc631e278f2ccabd1b180d917f702aa736c74d031a83144cddedaa3ff",
       "executable": false
     },
     "docs/receipts/int-007-sandbox.json": {
@@ -296,6 +296,10 @@
       "sha256": "cdf44d20d55c1fe4c452e6f0c856a64bfac78a2e5663616d9f12e34ac05df5b7",
       "executable": false
     },
+    "docs/TEAM-ACCESS.md": {
+      "sha256": "53860f6ee08e17b8dcf66204c93b71a80c1952e68c031f90be7d604676d33844",
+      "executable": false
+    },
     "docs/UPGRADING.md": {
       "sha256": "07061aac5b5ff0fd8a4ca8fa52a35ddb35f7837b8da4df89b59289b7954137c5",
       "executable": false
@@ -306,6 +310,18 @@
     },
     "edition.json": {
       "sha256": "c54020915d100627e35a404deeb9feab33ff0a21687d8114aa97a92ce82ec74c",
+      "executable": false
+    },
+    "examples/brightpath-physio/branding.patch": {
+      "sha256": "329c6496f6471324ac1638d5d7ae6226e840d65a54fd033144baeff8017b828a",
+      "executable": false
+    },
+    "examples/brightpath-physio/README.md": {
+      "sha256": "56ee5d37c11174ba3e0f560f1c29004d7a5b57dd97645920eb99ad4d2a8e0abb",
+      "executable": false
+    },
+    "examples/brightpath-physio/settings.json": {
+      "sha256": "9f1e104a3bb6b526eb6c08e8f004f992e9860db21562961cb4b924a41dd69ea2",
       "executable": false
     },
     "LICENSE": {
@@ -565,7 +581,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "853437bcf4e49234b44e2c4fca4027f523cd1da43a13d62ae2654f50db30ca79",
+      "sha256": "0ced35f39cb27cf5b814fb54a056fe91b5aeb00e847046c6b7844357e09a56aa",
       "executable": false
     },
     "package.json": {
@@ -833,7 +849,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "5cff7ba62623bcaefe75705d1e802cebf7a9b0d9deacba0aa635c068eadba9c0",
+      "sha256": "a0ef7266bc22a5444873a22b8b2bb229e1c19feeb2b53635b0312a8027c91964",
       "executable": false
     },
     "RELEASE.json": {
@@ -1097,7 +1113,7 @@
       "executable": false
     },
     "src/auth.server.ts": {
-      "sha256": "943856557f96c51e962dc463a5d0c5db8db4341dd8f20ee9459b7bea4c9f583d",
+      "sha256": "af9e41b7dffd2441734e3bbd1ade585866ed8e7883d05d72ec921e25ded14765",
       "executable": false
     },
     "src/base/contract-filter.ts": {
@@ -3693,7 +3709,7 @@
       "executable": false
     },
     "src/plinth/http.ts": {
-      "sha256": "b88d1e7ec07da9a27078b9a6db6bc5dceef64387deaad5160d34a63ff9c3a9a8",
+      "sha256": "c537b2e3e778c6242882260130ac166f771d287082609ac90d1f2d165715170a",
       "executable": false
     },
     "src/plinth/import-context.ts": {
@@ -4233,7 +4249,7 @@
       "executable": false
     },
     "src/plinth/team.ts": {
-      "sha256": "7f45fce942ad42d179b29f4dfc0f8fa28869e71128e737a26a55427abe46d9b4",
+      "sha256": "215b69866ff4db5a199a54509c1e5df98e0dd9859317c16e76d71c978c2b1947",
       "executable": false
     },
     "src/plinth/time-zone.ts": {
@@ -5141,7 +5157,7 @@
       "executable": false
     },
     "src/ui/team.tsx": {
-      "sha256": "092c98772f3575f01d1a8be34601f63cf81ca022cb4c05250d8675f198837a94",
+      "sha256": "c28df52a68a8f7a26a66a9b020d18d2945f357d4d4c35dc00fa2e43db857d285",
       "executable": false
     },
     "src/ui/todo-compose.tsx": {
@@ -5213,7 +5229,7 @@
       "executable": false
     },
     "src/ui/workspace.tsx": {
-      "sha256": "980d97e1e2f6e9196bedab5b53f38aff6168322d134cf3e8ac56e1cc5c9e36bf",
+      "sha256": "71456636955e98445e101175813c7d26d9219e0dc746af6f70f31db0138997b5",
       "executable": false
     },
     "test-budget.json": {
@@ -5757,7 +5773,7 @@
       "executable": false
     },
     "tests/plinth/roles.test.mjs": {
-      "sha256": "d8765590a95d74100042cae8ea86fe90a86cc1520ad94316dce30ffef6e074bd",
+      "sha256": "f7cc90e386be49041e0282a71e63d9cb5b3d1e917c5066f75a2a8ddc2101cb92",
       "executable": false
     },
     "tests/plinth/satisfaction-support.mjs": {

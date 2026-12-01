@@ -13,6 +13,8 @@ rer export --output exports/plinth.rer --json
 
 If you are running a preview server, stop it with `rer preview --stop` as well. Keep the archive in the checkout's private `exports` folder or at an absolute path outside the checkout. Do not put archives in public assets or build output.
 
+If export says an active local operation owns the state, use the stop command named in the refusal. A listener can already be down while the runtime still holds the operation lock. If the CLI names an unmanaged PID, confirm it belongs to this checkout before stopping that process, then retry the export.
+
 The archive contains:
 
 - Jobs, quotes, change orders, schedules, daily logs, purchase orders, receipts, pay apps and approval snapshots.
@@ -21,6 +23,8 @@ The archive contains:
 - Customers, vendors, company settings, custom field definitions and values, saved views, and durable accounts, role definitions and job assignments.
 
 Read the final JSON result for the table names and counts, integrity hashes, exclusions and configuration names. Export verifies the archive before publishing the file and refuses to overwrite a previous archive. Pick a new filename for each backup.
+
+These commands use the local installation. Plinth's CLI does not implement a complete hosted export. For a hosted copy, keep a provider backup of its D1 database and any configured storage in addition to the exact source and private settings, and rehearse hosted recovery separately.
 
 The archive excludes sessions, credentials, private settings, local outbox messages and live delivery authority. Local development personas are suspended in archives. Keep the exact source commit, including your company changes and dependency lockfile, alongside the backup reference. Retain any installation settings needed for recovery in private storage. Store archives and receipts with restricted access, outside public assets and Git. You can restart the app with `rer dev` after export.
 

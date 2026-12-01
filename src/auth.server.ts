@@ -5,7 +5,7 @@ import { createDependencies } from './modules/dependencies/index.mjs'
 import { createIdpOwnerClaimHandler, createOwnerClaimHandler } from './modules/owner-claim/index.mjs'
 import { firstRunResponse } from './base/setup'
 import { fontDocumentResponse } from './base/font-response'
-import { createOperatorAuth, createAuthHandler, createSignInHandler, type AuthConfig } from './modules/operator-auth/index.mjs'
+import { createOperatorAuth, createAuthHandler, createSignInHandler, type AuthConfig, type AuthHooks } from './modules/operator-auth/index.mjs'
 import { operatorMail } from './mail.server.mjs'
 import branding from './branding.json'
 
@@ -68,8 +68,8 @@ function nativeAuth(env: Bindings) {
 export function businessSettings(env: Bindings) {
  return createBusinessSettings({ db: env.DB, trust: env.RER_BUSINESS_TRUST, business, team: nativeAuth(env).businessTeam })
 }
-export function operatorAuth(env: Bindings) {
- return createOperatorAuth({ db: env.DB, config: authConfig(env), mailSender: mailOff(env) ? undefined : operatorMail(env), businessSettings: businessSettings(env), clientIp: request => request.headers.get('CF-Connecting-IP') ?? '' })
+export function operatorAuth(env: Bindings, hooks?: AuthHooks) {
+ return createOperatorAuth({ db: env.DB, config: authConfig(env), mailSender: mailOff(env) ? undefined : operatorMail(env), businessSettings: businessSettings(env), clientIp: request => request.headers.get('CF-Connecting-IP') ?? '', hooks })
 }
 
 const privateHeaders = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' }

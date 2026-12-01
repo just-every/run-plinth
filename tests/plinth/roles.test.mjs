@@ -2,7 +2,74 @@ import { questionFixture } from './agent-answers-support.mjs'
 import { costFixture } from './cost-support.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { createActiveJob, createFixture } from './helpers.mjs'
+
+test('A scoped invite starts with the Brightpath coordinator role and can only export assigned report records', async () => {
+ const example = JSON.parse(await readFile(new URL('../../examples/brightpath-physio/settings.json', import.meta.url)))
+ const f = await createFixture()
+ try {
+  const api = (path, { method = 'GET', body, cookie = f.owner } = {}) => f.json('/api/plinth' + path, { method, body, cookie })
+  const post = (path, body, cookie) => api(path, { method: 'POST', body, cookie })
+  const field = await post('/reports/fields', { ...example.field, expected_version: 0 })
+  assert.equal(field.status, 201)
+  async function intake(name, clinic) {
+   const made = await post('/jobs', { name, client_email: 'facilities@example.test', time_zone: 'Europe/London' })
+   assert.equal(made.status, 201)
+   const job = made.value.job
+   const quote = await post(`/jobs/${job.id}/quotes`, { expected_version: job.version, lines: [{ description: 'Synthetic equipment work', quantity: 1, unit_cents: 10000 }] })
+   assert.equal(quote.status, 200)
+   const acceptPath = `/jobs/${job.id}/quotes/${quote.value.record.id}/accept`
+   const accept = { expected_version: quote.value.job.version, method: 'signed', evidence: 'Synthetic sign-off', schedule_choice: { kind: 'none', reason: 'Book separately' } }
+   assert.equal((await post(acceptPath, accept)).value.error, 'required_fields')
+   assert.equal((await api('/reports/values/job/' + job.id, { method: 'PUT', body: { expected_version: 0, values: { [example.field.id]: clinic } } })).status, 200)
+   assert.equal((await post(acceptPath, accept)).status, 200)
+   return job
+  }
+  const assigned = await intake('Headingley equipment service', 'Headingley')
+  const other = await intake('Headingley door service', 'Headingley')
+  await intake('Horsforth equipment service', 'Horsforth')
+  const view = await post('/reports/views', { ...example.view, expected_version: 0 })
+  assert.equal(view.status, 201)
+  const viewPath = '/reports/views/' + view.value.view.id
+  assert.deepEqual((await api(viewPath)).value.report.annotation.matched_record_ids.sort(), [assigned.id, other.id].sort())
+  const role = await post('/roles', example.role)
+  assert.equal(role.status, 201)
+  const email = 'coordinator@example.test'
+  const invite = { email, displayName: 'Clinic Coordinator', role: 'custom', role_id: role.value.role.id, job_ids: [assigned.id] }
+  const admin = await f.invite('office@example.test', 'Office', 'admin')
+  assert.equal((await post('/team/invite', invite, admin)).status, 403)
+  const before = f.messages.length
+  assert.equal((await post('/team/invite', { ...invite, job_ids: ['missing-job'] })).status, 404)
+  assert.equal(f.messages.length, before)
+  assert.equal((await post('/team/invite', invite)).status, 202)
+  const pending = (await api('/team')).value.team.find(member => member.email === email)
+  assert.equal(pending.status, 'invited')
+  assert.equal(pending.role_id, invite.role_id)
+  assert.deepEqual(pending.job_ids, [assigned.id])
+  const audit = (await api('/audit?kind=permission&q=' + pending.id)).value.events.find(event => event.action === 'team.invite')
+  assert.equal(audit?.subject_id, pending.id)
+  const link = f.messages.at(-1).text.match(/https?:\/\/[^\s<>]+/g).map(value => new URL(value)).find(url => url.pathname === '/auth/confirm')
+  const signed = await f.request('/auth/confirm', { method: 'POST', body: { token: link.searchParams.get('token') } })
+  assert.equal(signed.status, 303)
+  const cookie = signed.headers.get('set-cookie').split(';')[0]
+  const jobs = await api('/jobs', { cookie })
+  assert.equal(jobs.value.role_name, 'Clinic coordinator')
+  assert.deepEqual(jobs.value.jobs.map(job => job.id), [assigned.id])
+  assert.equal((await api('/jobs/' + other.id, { cookie })).status, 404)
+  assert.equal((await post('/jobs/' + assigned.id + '/quotes', {}, cookie)).status, 403)
+  assert.equal((await f.request('/auth/operators', { cookie })).status, 403)
+  const report = (await api(viewPath, { cookie })).value.report
+  assert.deepEqual(report.annotation.matched_record_ids, [assigned.id])
+  assert.equal(report.rows[0].values[example.field.id], 'Headingley')
+  const csv = await f.request('/api/plinth' + viewPath + '/export.csv', { cookie })
+  assert.equal(csv.status, 200)
+  const content = await csv.text()
+  assert.ok(content.includes(assigned.id) && content.includes('Headingley') && !content.includes(other.id))
+ } finally {
+  await f.close()
+ }
+})
 
 test('ROLE-001 — owner, administrator and assignment-scoped project manager with a PO limit; refusals write nothing and a role change applies on the next request', async () => {
  const f = await createFixture()

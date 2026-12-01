@@ -151,7 +151,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  const agentRuns=await agentRunsResponse(request,env.DB,actor,parts,body);if(agentRuns)return agentRuns
  const learning=await learningResponse(request,env.DB,actor,parts,body);if(learning)return learning
  const reports=await reportsResponse(request,env.DB,actor,parts,body);if(reports)return reports
- const team=await teamResponse(request,env.DB,actor,parts,body);if(team)return team
+ const team=await teamResponse(request,env,actor,parts,body);if(team)return team
  const history=await auditResponse(request,env.DB,actor,parts);if(history)return history
  const holds=await holdsResponse(request,env.DB,actor,parts,body);if(holds)return holds
  const roles=await rolesResponse(request,env.DB,actor,parts,body);if(roles)return roles

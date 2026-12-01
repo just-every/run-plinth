@@ -1,0 +1,60 @@
+diff --git a/src/branding.json b/src/branding.json
+index 64a4f4e..ac1ac86 100644
+--- a/src/branding.json
++++ b/src/branding.json
+@@ -1,4 +1,4 @@
+ {
+-  "name": "Plinth",
+-  "primaryColor": "#801030"
++  "name": "Brightpath Physio",
++  "primaryColor": "#17665d"
+ }
+diff --git a/src/identity.ts b/src/identity.ts
+index ac779fd..0f885b0 100644
+--- a/src/identity.ts
++++ b/src/identity.ts
+@@ -7,8 +7,8 @@ import branding from './branding.json'
+ export const identity: EditionIdentity = {
+   product: branding.name,
+   deployment: branding.name,
+-  purpose: '{deployment} keeps building jobs, site records and approved changes together.',
+-  tagline: 'From accepted quote to a reconciled progress-claim export.',
++  purpose: '{deployment} keeps clinic facilities work, site updates and approved changes together.',
++  tagline: 'For contractors and facilities contacts working across our Leeds clinics.',
+   signInPath: '/signin',
+   // The run site `rer deploy --site` publishes (deploy-site.json).
+   runSite: 'https://run-plinth.com',
+diff --git a/src/ui/shell.tsx b/src/ui/shell.tsx
+index 55c09fd..2053fe1 100644
+--- a/src/ui/shell.tsx
++++ b/src/ui/shell.tsx
+@@ -1,4 +1,5 @@
+ import type { ReactNode } from 'react'
++import branding from '../branding.json'
+ import { api, initials } from './shared'
+ import { Icon, type IconName } from './icons'
+
+@@ -13,7 +14,7 @@ export function Rail({ view, role, roleName, me, jobs, selected, open, onView, o
+   const manager = role === 'owner' || role === 'admin' || role === 'manager'
+   const item = (to: View, icon: IconName, label: string, badge?: number) => <li><button aria-current={view === to && (to !== 'jobs' || !selected) ? 'page' : undefined} className={view === to ? 'is-active' : undefined} onClick={() => onView(to)}><Icon name={icon} />{label}{badge !== undefined && <span className="rail-count">{badge}</span>}</button></li>
+   return <aside className={`rail${open ? ' is-open' : ''}`} aria-label="Workspace" role={open ? 'dialog' : undefined} aria-modal={open ? true : undefined}>
+-    <div className="rail-top"><a className="lockup" href="/app"><img src="/brand/mark.svg" alt="" /><span data-rer-name>Plinth</span></a><button className="icon-button rail-close" aria-label="Close menu" data-tip="Close menu" onClick={onClose}><Icon name="close" /></button></div>
++    <div className="rail-top"><a className="lockup" href="/app"><img src="/brand/mark.svg" alt="" /><span data-rer-name>{branding.name}</span></a><button className="icon-button rail-close" aria-label="Close menu" data-tip="Close menu" onClick={onClose}><Icon name="close" /></button></div>
+     <ul className="rail-nav">
+       {item('jobs', 'folder', 'Jobs', jobs.length)}
+       {item('todos','folder','My to-dos')}
+diff --git a/src/ui/workspace-base.css b/src/ui/workspace-base.css
+index 1c02495..a2ed14b 100644
+--- a/src/ui/workspace-base.css
++++ b/src/ui/workspace-base.css
+@@ -32,8 +32,8 @@ body:has(.workspace) { margin: 0; padding: 0; background: var(--paper); color: v
+ /* Buttons: oxblood for the one action, hairline white for the rest. */
+ .workspace button { font: inherit; color: inherit; cursor: pointer; }
+ .workspace button:disabled { cursor: progress; opacity: .7; }
+-.workspace form button[type=submit], .workspace .primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 20px; border: 0; border-radius: var(--radius); background: var(--ox); color: #fff; font-weight: 650; box-shadow: 0 1px 0 rgba(255, 255, 255, .14) inset, 0 10px 20px -14px rgba(128, 16, 48, .9); transition: background-color .15s; }
+-.workspace form button[type=submit]:hover, .workspace .primary:hover { background: var(--ox-hover); }
++.workspace form button[type=submit], .workspace .primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 20px; border: 0; border-radius: var(--radius); background: #17665d; color: #fff; font-weight: 650; box-shadow: 0 1px 0 rgba(255, 255, 255, .14) inset, 0 10px 20px -14px rgba(23, 102, 93, .9); transition: background-color .15s; }
++.workspace form button[type=submit]:hover, .workspace .primary:hover { background: #10534c; }
+ .workspace .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--rer-border); border-radius: var(--radius); background: var(--paper); color: var(--ink); font-weight: 600; }
+ .workspace .secondary:hover { border-color: var(--blue); color: var(--blue); }
+ .workspace .danger-button { min-height: 42px; padding: 0 18px; border: 1px solid var(--ox); border-radius: var(--radius); background: var(--paper); color: var(--ox); font-weight: 650; }

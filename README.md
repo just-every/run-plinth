@@ -30,6 +30,8 @@ For an installation using your real mailbox, run `npx -y @runeditrun/rer install
 
 The owner can use **Move in** to dry-run and approve an [Accepted jobs CSV](docs/IMPORT.md). Documented-shape fixtures live under `tests/fixtures/`. Imported acceptance evidence is kept, but native jobs remain drafts until a manager confirms acceptance. The import journal supports resume and undo; native edits survive undo.
 
+To adapt Plinth for a company and rehearse running it with a second teammate, follow the [Brightpath Physio example](examples/brightpath-physio/README.md) and the [team access guide](docs/TEAM-ACCESS.md).
+
 ## Keep, restore or erase your data
 
 Stop the app before command-line transfers:

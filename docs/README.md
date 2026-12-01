@@ -8,6 +8,8 @@ Take a building job from an accepted quote to a reconciled pay app. Your jobs, p
 - [Run a job](MAIN-FLOWS.md): quotes, the trade schedule, daily logs, change orders, purchasing and pay apps.
 - [Move in](MOVE-IN.md): review an Accepted jobs CSV and bring the jobs in as drafts.
 - [Backup and restore](BACKUP-RESTORE.md): keep a private archive, restore it and carry forward erasures.
+- [Upgrade an adapted checkout](UPGRADING.md): merge a release and rehearse migrations on restored data.
+- [Team access](TEAM-ACCESS.md): invite a teammate directly into a scoped role.
 
 ## Reference
 
