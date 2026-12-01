@@ -32,7 +32,21 @@ test('AGENT-004 — a booked tile installation moves the decision cutoff, and a 
    { name: 'Sea-glass zellige', supplier: 'Lakeland Tile Supply', specifications: 'Handmade 4 × 4 in wall tile', price_cents: 426_000 },
    { name: 'White subway', supplier: 'Lakeland Tile Supply', specifications: 'Glazed 3 × 6 in wall tile', price_cents: 352_000 },
   ]
-  const terms = { room: 'Primary bath', category: 'Wall tile', allowance_cents: 380_000, cost_code: '09-300', decision_on: '2026-10-30', lead_days: 21, options }
+  const capture = {
+   name: options[0].name, supplier: options[0].supplier, dimensions: options[0].specifications,
+   sku: 'TILE-01', source_url: 'https://supplier.example.com/tile', cost_quote_cents: 300_000, lead_days: 21,
+   captured_on: '2026-10-29', valid_until: '2026-12-01', discontinued: false, evidence: 'Private dated supplier quote',
+   image: { name: 'tile.png', mime: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=' },
+  }
+  const captures = []
+  for (const input of [capture, { ...capture, name: 'Discontinued ceramic', sku: 'TILE-02', discontinued: true }]) {
+   const product = (await save('/products', input)).record
+   const product_revision_id = product.revisions[0].id
+   await save(`/products/${product.id}/review`, { revision_id: product_revision_id, confirm: true })
+   captures.push({ product_id: product.id, product_revision_id })
+  }
+  const offered = [{ ...options[0], ...captures[0] }, { ...options[1], name: 'Discontinued ceramic', ...captures[1] }, options[1]]
+  const terms = { room: 'Primary bath', category: 'Wall tile', allowance_cents: 380_000, cost_code: '09-300', decision_on: '2026-11-20', lead_days: 14, options: offered }
   const selection = (await save('/selections', terms)).record
   const path = `/selections/${selection.id}`
   const current = () => job.selections[0].revisions.at(-1)
@@ -51,13 +65,34 @@ test('AGENT-004 — a booked tile installation moves the decision cutoff, and a 
   assert.deepEqual(tracked().deadline, { latest_safe_on: '2026-11-08', lead_days: 21 })
   assert.equal(tracked().status, 'open')
   assert.match(tracked().reminder.message, /by 2026-11-08/)
-  assert.deepEqual(tracked().reminder.substitute, { option_id: current().options[1].id, price_difference_cents: -74_000 })
+  assert.deepEqual(tracked().reminder.substitute, { option_id: current().options[2].id, price_difference_cents: -74_000 })
   assert.equal(current().decision_on, originalRevision.decision_on, 'The presented revision retains its recorded date')
   assert.equal((await read('', foreign)).status, 404)
   const clientView = () => read('', client).then(r => r.value.job.selections[0])
   let view = await clientView()
   assert.equal(view.installation_task_id, undefined)
   assert.deepEqual(view.revisions[0].schedule_case, { status: 'open', deadline: tracked().deadline })
+  await save('/portal-policy', { disabled: { client: ['schedule'], subcontractor: [] }, reason: 'Review client access to scheduled work' })
+  view = await clientView()
+  assert.equal(view.revisions[0].schedule_case, undefined)
+  const comment = await selectionAction('comment', { text: 'Reviewing the tile options' }, { cookie: client })
+  assert.equal(comment.record.revisions[0].schedule_case, undefined)
+  assert.equal(comment.record.revisions[0].options[0].product_source.cost_quote_cents, undefined)
+  await refresh()
+  await save('/portal-policy', { disabled: { client: [], subcontractor: [] }, reason: 'Restore client schedule access' })
+  const officeEmail = 'tile-coordinator@example.com'
+  const office = await f.invite(officeEmail, 'Tile coordinator', 'admin')
+  const team = await f.json('/api/plinth/team', { cookie: f.owner })
+  const officeId = team.value.team.find(person => person.email === officeEmail).id
+  const role = await f.json('/api/plinth/roles', { method: 'POST', cookie: f.owner, body: { copy_of: 'administrator', name: 'Selections without schedule', permissions: { schedule: { view: false }, orders: { view: false } } } })
+  assert.equal(role.status, 201)
+  const assignment = await f.json(`/api/plinth/team/${officeId}`, { method: 'PUT', cookie: f.owner, body: { expected_version: 0, role: 'custom', role_id: role.value.role.id, job_ids: [job.id] } })
+  assert.equal(assignment.status, 200)
+  assert.equal((await act(`${path}/installation`, link, { cookie: office })).status, 403)
+  const officeView = () => read('', office).then(response => response.value.job.selections[0])
+  const restrictedSelection = await officeView()
+  assert.equal(restrictedSelection.installation_task_id, undefined)
+  assert.equal(restrictedSelection.revisions[0].schedule_case, undefined)
 
   const followup = (await read('/followup-rules')).value
   const person = followup.recipients.find(p => p.email === email)
@@ -69,19 +104,26 @@ test('AGENT-004 — a booked tile installation moves the decision cutoff, and a 
   await refresh()
   const initial = await preview('2026-11-04')
   assert.equal(initial.due_on, '2026-11-01'); assert.equal(initial.status, 'eligible')
-  const calls = f.messages.length
+  const previewCalls = f.messages.length
   await save(`/schedules/${task.id}/move`, { start: '2026-12-04T01:00:00Z', end: '2026-12-04T03:00:00Z' })
   assert.equal(tracked().deadline.latest_safe_on, '2026-11-12')
   assert.match(tracked().reminder.message, /by 2026-11-12/)
   const moved = await preview('2026-11-04')
   assert.equal(moved.key, initial.key); assert.equal(moved.due_on, '2026-11-05'); assert.equal(moved.reason, 'Step not due')
   assert.equal((await preview('2026-11-06')).status, 'eligible')
-  assert.equal(f.messages.length, calls)
+  assert.equal(f.messages.length, previewCalls)
+  const request = await f.json(root + '/correspondence', { method: 'POST', cookie: f.owner, body: { kind: 'selection_request', selection_id: selection.id } })
+  assert.equal(request.status, 201)
+  assert.match(f.messages.at(-1).text, /Decision date: 2026-11-12/)
+  const calls = f.messages.length
 
-  await selectionAction('substitute', { ...terms, options: [options[1]], option_id: current().options[0].id, unavailable_reason: 'Supplier reports the sea-glass lot unavailable', previous_available_on: '2026-11-25', available_on: '2026-11-24', specification_comparison: 'Glazed rectangular tile instead of square handmade tile', date_impact_days: -1 })
+  await selectionAction('substitute', { ...terms, decision_on: '2026-11-02', options: [options[1]], option_id: current().options[0].id, unavailable_reason: 'Supplier reports the sea-glass lot unavailable', previous_available_on: '2026-11-25', available_on: '2026-11-24', specification_comparison: 'Glazed rectangular tile instead of square handmade tile', date_impact_days: -1 })
   assert.equal(current().status, 'draft'); assert.equal(current().options[0].price_cents, 352_000)
   assert.equal((await act(`${path}/present`, { revision_id: current().id })).value.error, 'substitution_review')
   await selectionAction('present', { confirm_substitution: true })
+  assert.deepEqual(tracked().deadline, { latest_safe_on: '2026-11-19', lead_days: 14 })
+  assert.match(tracked().reminder.message, /by 2026-11-02/)
+  assert.equal((await preview('2026-11-06')).due_on, '2026-11-02', 'Schedule-aware reminders keep an earlier requested date')
   await selectionAction('sign', { option_id: current().options[0].id, statement: 'I approve this exact white subway tile and price', confirm: true }, { cookie: client })
   await refresh()
   assert.equal(tracked().status, 'open'); assert.equal(tracked().reminder, undefined)
@@ -92,6 +134,7 @@ test('AGENT-004 — a booked tile installation moves the decision cutoff, and a 
   const po = `/orders/${order.id}`, lineId = order.lines[0].id
   assert.equal(current().procurement[0].delivery_status, 'draft')
   assert.deepEqual((await clientView()).revisions.at(-1).procurement, [])
+  assert.deepEqual((await officeView()).revisions.at(-1).procurement, [])
   await save(`${po}/issue`)
   assert.equal((await act(`${po}/send`, {}, { token })).status, 403)
   await save(`${po}/send`)
@@ -105,13 +148,20 @@ test('AGENT-004 — a booked tile installation moves the decision cutoff, and a 
   await refresh()
   assert.equal(tracked().status, 'open')
   view = await clientView()
-  assert.deepEqual(view.revisions.at(-1).procurement[0], { order_id: order.id, delivery_status: 'partially_received', acknowledged_on: '2026-11-06', promised_on: '2026-11-24', quantities: [{ ordered: '1', received: '0.5', returned: '0', outstanding: '0.5' }] })
-  await save(`${po}/receive`, { ...receipt, reference: 'Final tile delivery ticket' })
+  assert.equal(current().procurement[0].acknowledged_on, '2026-11-06')
+  assert.deepEqual(view.revisions.at(-1).procurement[0], { order_id: order.id, delivery_status: 'partially_received', promised_on: '2026-11-24', quantities: [{ ordered: '1', received: '0.5', returned: '0', outstanding: '0.5' }] })
+  const { id: oldLineId, ...line } = order.lines[0]
+  await save(`${po}/amend`, { lines: [line], reason: 'Revise the delivery date', promised_on: '2026-11-25' })
+  await save(`${po}/approve-amendment`, { budget_impact_cents: 0, date_impact_days: 1 })
+  const newLineId = job.orders.find(item => item.id === order.id).lines[0].id
+  assert.notEqual(newLineId, oldLineId)
+  assert.equal(current().procurement[0].quantities[0].received, '0.5', 'Amending the promise retains the first delivery')
+  await save(`${po}/receive`, { lines: [{ line_id: newLineId, quantity: '0.5' }], reference: 'Final tile delivery ticket' })
   await refresh()
   assert.equal(tracked().status, 'closed')
   assert.equal((await clientView()).revisions.at(-1).schedule_case.status, 'closed')
   assert.equal(job.orders[0].receipts.at(-1).recorded_by.role, 'owner')
-  await save(`${po}/return`, { lines: [{ line_id: lineId, quantity: '0.5' }], reason: 'Damaged tile returned', reference: 'Tile return ticket' })
+  await save(`${po}/return`, { lines: [{ line_id: newLineId, quantity: '0.5' }], reason: 'Damaged tile returned', reference: 'Tile return ticket' })
   assert.equal(tracked().status, 'open')
   assert.equal(current().procurement[0].quantities[0].outstanding, '0.5')
  } finally { await f.close() }

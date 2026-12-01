@@ -51,16 +51,15 @@ export function selectionOrderInput(job: Job, selectionId: string, revisionId: s
  const { revision, option } = selected(job, selectionId, revisionId)
  return { supplier: option.supplier, description: `${revision.room}: ${revision.category} — ${option.name}. ${option.specifications}`, source: { kind: 'selection', selection_id: selectionId, revision_id: revisionId }, lines: [{ description: option.name, cost_code: revision.cost_code, quantity: '1', unit: 'selection', unit_cents: option.price_cents }], ...(input.vendor_email ? { vendor_email: input.vendor_email } : {}), ...(input.promised_on ? { promised_on: input.promised_on } : {}) }
 }
-export function selectionProjection(job: Job, client: boolean, scheduleVisible = !client) {
+export function selectionProjection(job: Job, client: boolean, scheduleVisible = true, orderVisible = !client) {
  const selections = job.selections ?? []
  const shown = client ? clientSelections(job) : selections
  return shown.map(s => {
   const source = client ? find(selections, s.id) : s
-  return { ...s, ...(!scheduleVisible ? { installation_task_id: undefined } : {}), revisions: s.revisions.map(r => {
-   const procurement = selectionTracker(job, s.id, r.id, !client && !!source.installation_task_id)
+  return { ...s, ...(client || !scheduleVisible ? { installation_task_id: undefined } : {}), revisions: s.revisions.map(r => {
+   const procurement = selectionTracker(job, s.id, r.id, orderVisible)
    const current = source.revisions.at(-1)!
-   const schedule_case = r.id === current.id ? selectionScheduleCase(job, source, current, procurement, client) : undefined
-   if (schedule_case && !scheduleVisible) delete schedule_case.installation
+   const schedule_case = scheduleVisible && r.id === current.id ? selectionScheduleCase(job, source, current, procurement, client) : undefined
    const options = client ? r.options : r.options.map(o => ({ ...o, ...(o.product_source ? { product_notices: productStatus(job, o.product_source) } : {}) }))
    return { ...r, options, procurement, schedule_case }
   }) }

@@ -7,6 +7,8 @@ import { clientAccess } from './job-customers'
 import { mailKinds, oneLine, optionalNotice, plain, replyAddress, type MailKind, type MailStatus } from './mail-model'
 import { suppression } from './mail-store'
 import { find, need, stamp, type Actor, type Input, type Job } from './model'
+import { decisionHeld, selectionDeadline, selectionDecisionDue } from './selection-model'
+import { portalEnabled } from './portal-policy'
 import { readClock, transaction } from './store'
 import { recipientGuards, checkWarrantySend } from './warranty-store'
 
@@ -17,10 +19,12 @@ interface Composed { subject: string; text: string }
 function compose(job: Job, kind: MailKind, input: Input): Composed {
  if (kind === 'selection_request' || kind === 'selection_reminder') {
   const selection = find(job.selections ?? [], String(input.selection_id)), revision = selection.revisions.at(-1)!
-  need(revision.status === 'presented', 'Present the selection to the client before requesting a decision', 409, 'selection_state')
+  need(revision.status === 'presented' && !decisionHeld(selection, revision.id), 'Present an active selection to the client before requesting a decision', 409, 'selection_state')
+  const deadline = portalEnabled(job, 'client', 'schedule') ? selectionDeadline(job, selection, revision)?.deadline : undefined
+  const decisionOn = selectionDecisionDue(revision, deadline?.latest_safe_on)
   const options = revision.options.map(o => `- ${o.name} (${usd(o.price_cents)}); supplier ${o.supplier}`).join('\n')
   const lead = kind === 'selection_request' ? 'Your decision is needed' : 'A reminder: your decision is still needed'
-  return { subject: `${lead}: ${revision.room} / ${revision.category} by ${revision.decision_on}`, text: `${lead} on ${job.name}.\n${revision.room} / ${revision.category}\nDecision date: ${revision.decision_on}\nAllowance: ${usd(revision.allowance_cents)}\n\nOptions:\n${options}\n\nOpen your signed-in Plinth client portal to review and sign. Reply to this email with questions or files; the reply joins this job's thread.` }
+  return { subject: `${lead}: ${revision.room} / ${revision.category} by ${decisionOn}`, text: `${lead} on ${job.name}.\n${revision.room} / ${revision.category}\nDecision date: ${decisionOn}\nAllowance: ${usd(revision.allowance_cents)}\n\nOptions:\n${options}\n\nOpen your signed-in Plinth client portal to review and sign. Reply to this email with questions or files; the reply joins this job's thread.` }
  }
  if (kind === 'proposal') {
   const quote = find(job.quotes, String(input.quote_id)); need(quote.status !== 'superseded', 'That proposal revision was superseded', 409, 'quote_state')

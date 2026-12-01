@@ -2,6 +2,7 @@ import { delegationProof } from './selection-delegation-model'
 import { cents, find, need, object, stamp, text, type Actor, type Input, type Job, type Stamp } from './model'
 import { day, fulfillment } from './purchase-order-model'
 import { nextDate, wallClock } from './time-zone'
+import { productDiscontinued } from './product-source'
 
 export interface SelectionOption { id: string; name: string; specifications: string; supplier: string; price_cents: number; product_notices?: string[]; product_source?: import('./product-model').ProductSource }
 export interface SelectionDecision { id: string; revision_id: string; kind: 'request' | 'reminder' | 'dispute' | 'withdraw'; reason: string; by: Stamp; attachments: import('./model').Attachment[] }
@@ -23,7 +24,13 @@ export function selectionDeadline(job: Job, selection: Selection, revision: Sele
  const options = revision.signature ? [revision.signature.option] : revision.options
  const lead_days = Math.max(...options.map(option => option.product_source?.lead_days ?? revision.lead_days))
  const latest_safe_on = nextDate(starts_on, -lead_days)
- return { deadline: { latest_safe_on, lead_days }, installation: { description: task.description, starts_on }, remind_on: nextDate(latest_safe_on, -7) }
+ const window_start = nextDate(latest_safe_on, -7)
+ const remind_on = revision.decision_on < window_start ? revision.decision_on : window_start
+ return { deadline: { latest_safe_on, lead_days }, installation: { description: task.description, starts_on }, remind_on }
+}
+
+export function selectionDecisionDue(revision: SelectionRevision, safeOn = revision.schedule_case?.deadline?.latest_safe_on) {
+ return safeOn && safeOn < revision.decision_on ? safeOn : revision.decision_on
 }
 
 export function selectionScheduleCase(job: Job, selection: Selection, revision: SelectionRevision, procurement: ReturnType<typeof selectionTracker>, client: boolean): SelectionScheduleCase | undefined {
@@ -38,9 +45,11 @@ export function selectionScheduleCase(job: Job, selection: Selection, revision: 
  result.installation = schedule.installation
  const today = wallClock(Date.now(), job.time_zone ?? 'UTC').date
  if (revision.status === 'presented' && !held && today >= schedule.remind_on) {
-  const [primary, alternate] = revision.options
+  const [primary, ...alternates] = revision.options
+  const alternate = alternates.find(option => !option.product_source || !productDiscontinued(job, option.product_source))
+  const decision_on = selectionDecisionDue(revision, schedule.deadline.latest_safe_on)
   result.reminder = {
-   message: `Please review the ${revision.room} · ${revision.category} options by ${schedule.deadline.latest_safe_on} so we can order in time for installation.`,
+   message: `Please review the ${revision.room} · ${revision.category} options by ${decision_on} so we can order in time for installation.`,
    ...(primary && alternate ? { substitute: { option_id: alternate.id, price_difference_cents: alternate.price_cents - primary.price_cents } } : {}),
   }
  }
@@ -60,10 +69,10 @@ export function selected(job: Job, selectionId: string, revisionId: string) {
  return { selection, revision, option: revision.signature.option }
 }
 /** Client tracker exposes only the chosen selection's fulfillment facts, never the office PO. */
-export function selectionTracker(job: Job, selectionId: string, revisionId: string, includeDraft = false) {
- return job.orders.filter(o => o.source?.kind === 'selection' && o.source.selection_id === selectionId && o.source.revision_id === revisionId && (includeDraft || o.status !== 'draft')).map(o => {
+export function selectionTracker(job: Job, selectionId: string, revisionId: string, officeDetails = false) {
+ return job.orders.filter(o => o.source?.kind === 'selection' && o.source.selection_id === selectionId && o.source.revision_id === revisionId && (officeDetails || o.status !== 'draft')).map(o => {
   const f = fulfillment(o)
-  return { order_id: o.id, delivery_status: f.delivery_status, acknowledged_on: o.acknowledgment?.acknowledged_on, promised_on: o.promised_on, quantities: f.lines.map(l => ({ ordered: l.ordered, received: l.received, returned: l.returned, outstanding: l.outstanding })) }
+  return { order_id: o.id, delivery_status: f.delivery_status, acknowledged_on: officeDetails ? o.acknowledgment?.acknowledged_on : undefined, promised_on: o.promised_on, quantities: f.lines.map(l => ({ ordered: l.ordered, received: l.received, returned: l.returned, outstanding: l.outstanding })) }
  })
 }
 export function decisionHeld(selection: Selection, revisionId: string) {
