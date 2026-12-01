@@ -97,6 +97,7 @@ import { sendOrder } from './purchase-order-send'
 import { sendSubmittalNotice } from './submittal-notice'
 import { approveDiary, prepareDiary, serveAttachment } from './attachments'
 import { customersResponse } from './customers'
+import { leadsResponse } from './leads'
 import { getCustomer } from './customers'
 import { clientAccess, linkCustomer } from './job-customers'
 import { calendarFeed, manageCalendar } from './calendar'
@@ -155,6 +156,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  const learning=await learningResponse(request,env.DB,actor,parts,body);if(learning)return learning
  const reports=await reportsResponse(request,env.DB,actor,parts,body);if(reports)return reports
  const team=await teamResponse(request,env.DB,actor,parts,body);if(team)return team
+ const leads=await leadsResponse(request,env.DB,actor,parts,body);if(leads)return leads
  const history=await auditResponse(request,env.DB,actor,parts);if(history)return history
  const holds=await holdsResponse(request,env.DB,actor,parts,body);if(holds)return holds
  const roles=await rolesResponse(request,env.DB,actor,parts,body);if(roles)return roles

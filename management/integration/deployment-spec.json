@@ -366,6 +366,12 @@
       "name": "202611270100_owner_signin.sql",
       "sha256": "98da904e768e35b43fb1be83d9dcc9c9b5d86ab3a795234ed5223c4fddc567d9",
       "sql": "-- One-time owner sign-in links minted by `rer signin` with the deployment's own\n-- Cloudflare credentials, written straight into this table through the D1 API.\n-- Apply as a NEW numbered migration under the seed's next unused number; never\n-- rewrite an applied migration. Additive only. token_hash is the SHA-256 of the\n-- link token (owner-signin-grant.mjs); the token itself is never stored.\nCREATE TABLE IF NOT EXISTS oa_owner_signins (\n id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE,\n operator_id TEXT NOT NULL REFERENCES oa_operators(id), operator_version INTEGER NOT NULL,\n created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "202612010100_leads.sql",
+      "sha256": "892b1b3f8ec6bc4dfb1acb0456d73fa94cd782676edb37e230cca580edd8fb0d",
+      "sql": "-- Leads are private company records. A converted lead follows its job's erasure.\nCREATE TABLE pl_leads (\n id TEXT PRIMARY KEY NOT NULL,\n version INTEGER NOT NULL CHECK(version > 0),\n estimator_id TEXT,\n job_id TEXT UNIQUE REFERENCES pl_jobs(id) ON DELETE CASCADE,\n data TEXT NOT NULL CHECK(COALESCE(\n  json_valid(data)\n  AND json_extract(data,'$.id') = id\n  AND json_extract(data,'$.version') = version\n  AND json_extract(data,'$.estimator_id') IS estimator_id\n  AND json_extract(data,'$.job_id') IS job_id,\n  0\n ))\n);\nCREATE INDEX pl_leads_estimator ON pl_leads(estimator_id);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

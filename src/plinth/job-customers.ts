@@ -1,4 +1,5 @@
 import { getCustomer } from './customers'
+import type { Customer } from './customer-model'
 import { requireManager, privateImportedDraft } from './auth'
 import { need, stamp, text, type Actor, type Input, type Job } from './model'
 
@@ -14,6 +15,11 @@ export async function clientAccess(db: D1Database, job: Job, email: string): Pro
 export async function linkCustomer(db: D1Database, job: Job, actor: Actor, input: Input) {
   requireManager(actor)
   const customer = await getCustomer(db, text(input.customer_id, 'customer_id', 100))
+  return applyCustomerLink(job, actor, customer, input)
+}
+
+export function applyCustomerLink(job: Job, actor: Actor, customer: Customer, input: Input) {
+  requireManager(actor)
   const property = customer.properties.find(p => p.id === input.property_id)
   need(property, 'Choose a property belonging to this customer')
   need(Array.isArray(input.client_contact_ids) && input.client_contact_ids.length <= 200, 'Choose authorized client contacts')

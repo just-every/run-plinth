@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { api, initials } from './shared'
 import { Icon, type IconName } from './icons'
 
-export type View = 'meetings' | 'plans' | 'jobs' | 'imports' | 'people' | 'audit' | 'customers' | 'vendors' | 'trade' | 'rfis' | 'punch' | 'bids' | 'todos' | 'subcontractor-records' | 'documents'
+export type View = 'meetings' | 'plans' | 'jobs' | 'imports' | 'people' | 'audit' | 'customers' | 'leads' | 'vendors' | 'trade' | 'rfis' | 'punch' | 'bids' | 'todos' | 'subcontractor-records' | 'documents'
 export type Me = { displayName: string; email: string; role: string }
 const roles: Record<string, string> = { owner: 'Owner', admin: 'Administrator', project_manager: 'Project manager', estimator: 'Estimator', superintendent: 'Superintendent', crew: 'Crew', client: 'Client', member: 'Client' }
 
@@ -26,6 +26,7 @@ export function Rail({ view, role, roleName, me, jobs, selected, open, onView, o
       {role === 'client' && item('rfis','folder','RFI inbox')}
       {role === 'client' && item('trade','calendar','Trade inbox')}
       {role === 'owner' && item('imports', 'upload', 'Move in')}
+      {(manager || role === 'estimator') && item('leads', 'people', 'Leads')}
       {manager && item('customers', 'people', 'Customers')}
       {manager && item('vendors', 'people', 'Subcontractors')}
       {manager && item('people', 'people', 'People & access')}

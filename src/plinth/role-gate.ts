@@ -24,9 +24,10 @@ const common: Rule[] = [
 const rawMeetingReads: Rule[] = [rule('GET', `jobs/${id}/meetings(?:/${id})?(?:/export\\.json)?`), rule('GET', `jobs/${id}/decision-search`), rule('GET', `meeting-inbox(?:/${id})?(?:/decision-search)?`)]
 const ownReceipts: Rule[] = [rule('GET', `jobs/${id}/costs/receipts(?:/${id}/original)?`), rule('POST', `jobs/${id}/costs/receipts`)]
 const rules: Record<Exclude<TeamRole, 'project_manager'>, Rule[]> = {
- // Leads are jobs still in quoting until CRM-002 adds the pipeline; proposals are quote revisions. Acceptance, selections, change orders, money records and award decisions stay with the office.
+ // Estimators work their assigned leads and quoting jobs. Conversion and client acceptance stay with the office.
  estimator: [
   ...common,
+  rule('GET', `leads(?:/${id})?`), rule('PUT', `leads/${id}`),
   rule('POST', `jobs/${id}/quotes`), rule('GET', `jobs/${id}/quotes/${id}/cost-codes\\.(?:json|csv)`),
   rule('POST', `jobs/${id}/takeoff`), rule('POST', `jobs/${id}/takeoff/${id}/${id}`), rule('POST', `jobs/${id}/takeoff-estimate/(?:preview|apply)`),
   rule('POST', `jobs/${id}/pricing/(?:preview|apply)`), rule('POST', `jobs/${id}/estimate-template/(?:preview|apply)`),
