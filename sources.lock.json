@@ -3545,7 +3545,7 @@
       "executable": false
     },
     "src/plinth/cost-http.ts": {
-      "sha256": "19e55119f9b33f7a9f9cc03a27ed3f7cf37780c19da8bf4e5d9d18165d51b770",
+      "sha256": "7269f77395d9a5ca51e471178c541a24b649ffaa1811787036cb1f9d245826fa",
       "executable": false
     },
     "src/plinth/cost-labor.ts": {
@@ -3689,7 +3689,7 @@
       "executable": false
     },
     "src/plinth/http.ts": {
-      "sha256": "b88d1e7ec07da9a27078b9a6db6bc5dceef64387deaad5160d34a63ff9c3a9a8",
+      "sha256": "a2ecbd30128395066b2a8c541ae461e168fd83a826501a8b9888d01d0894128f",
       "executable": false
     },
     "src/plinth/import-context.ts": {
@@ -3750,6 +3750,14 @@
     },
     "src/plinth/job-customers.ts": {
       "sha256": "3638a3c5a21678c3c0e87c3ef1887a7a0482c146d68a40b6b8040fb6b905b91a",
+      "executable": false
+    },
+    "src/plinth/job-documents-http.ts": {
+      "sha256": "0630f223ce2407a04b3ddba3ecbc5bbbd6bb7ca5575d24db224d517a9f05c2b8",
+      "executable": false
+    },
+    "src/plinth/job-documents.ts": {
+      "sha256": "7b02361112966ad02c053cf31b21699084f516e5825fa06ff13fc678608d94e3",
       "executable": false
     },
     "src/plinth/job-request.ts": {
@@ -3829,7 +3837,7 @@
       "executable": false
     },
     "src/plinth/model.ts": {
-      "sha256": "40e86aebbc9fae6a0e08b088bbfdf811f76eb4c4db47d06ccadec655b096e184",
+      "sha256": "bc99730f1363246e3f188d540eac9f9e2a26fb851d268c4bc21e4044110669b8",
       "executable": false
     },
     "src/plinth/opening-export.ts": {
@@ -3869,7 +3877,7 @@
       "executable": false
     },
     "src/plinth/permissions.ts": {
-      "sha256": "5a06284c6d1a88fc6b4cd0b0b76010b8571c4887f2040559d535f14143fe24d3",
+      "sha256": "b5f5dd3e256a670d8cbf57dde530bdc59d297774e3da158519a43c47524a121e",
       "executable": false
     },
     "src/plinth/plan-access.ts": {
@@ -3889,7 +3897,7 @@
       "executable": false
     },
     "src/plinth/portal-features.ts": {
-      "sha256": "fb6c3eeb43b1e6e9a60a56ec24b95ca7ed3554009d269fdc4328c71f758b283a",
+      "sha256": "d16dd3dd435ad3ab877eac9aaefc49b4b865e11c327297f90c90de049bedd783",
       "executable": false
     },
     "src/plinth/portal-policy.ts": {
@@ -4181,11 +4189,15 @@
       "executable": false
     },
     "src/plinth/store.ts": {
-      "sha256": "235627342161c56625d90ac5e3087e2841ce9ce549e1176edfd08a0a67649160",
+      "sha256": "9f420ecd25e3f45f24b1566fb475e7edd603453ab0a44b4ec57ba99b7a51c822",
+      "executable": false
+    },
+    "src/plinth/subcontractor-access.ts": {
+      "sha256": "138537f6144ed06218c26ccacf2b94c7bcde6a4b4a3e622c083012c670a08b1f",
       "executable": false
     },
     "src/plinth/subcontractor-portal.ts": {
-      "sha256": "39fc7ff4edefb1f1ef7ddaffbbfa31c9ac700d3c9181cc2801b1a683da3e7219",
+      "sha256": "e562a1a13c8414a8da778e6cb1b80c808edc89a039457b0d6cc946bfd08c2c69",
       "executable": false
     },
     "src/plinth/subcontracts.ts": {
@@ -4920,12 +4932,16 @@
       "sha256": "263c5e16736d50a42cef9b9867b0e135b0550b395bda8a663d23804ef036dd63",
       "executable": false
     },
+    "src/ui/job-documents.tsx": {
+      "sha256": "6e1417f215ee9bba397e1865efbf9d03cd82d6669bf52ae70010da7f8bf91e75",
+      "executable": false
+    },
     "src/ui/job-subcontracts.tsx": {
       "sha256": "b91769a47768b8f8abc1f1f2b8f7e61be78f3f68d77d787c6a318fd82a11b0af",
       "executable": false
     },
     "src/ui/job.tsx": {
-      "sha256": "36dc002473f3337414f66a76702ad5bc8035af66c14a0265576a817714f0105b",
+      "sha256": "b589d7d2bec1d2fc42a6e0da986ebe9189fb138402d48540814fe2ac7664e2e1",
       "executable": false
     },
     "src/ui/jobs.tsx": {
@@ -5101,7 +5117,7 @@
       "executable": false
     },
     "src/ui/shell.tsx": {
-      "sha256": "66617dfea575324d4719659d2a3e833fe49d262bc1ec1a8844ce1781108f18f8",
+      "sha256": "340f3043957580f2a6b1d0c4a8048bdeb1b7a72aa75c55589b543b5cb123c1ec",
       "executable": false
     },
     "src/ui/signed-changes.tsx": {
@@ -5209,7 +5225,7 @@
       "executable": false
     },
     "src/ui/workspace.tsx": {
-      "sha256": "980d97e1e2f6e9196bedab5b53f38aff6168322d134cf3e8ac56e1cc5c9e36bf",
+      "sha256": "76dfc5ac07edecfcee19287034f05e361d7a2a09d3a1cab9b172b71a77a2aae6",
       "executable": false
     },
     "test-budget.json": {
@@ -5694,6 +5710,10 @@
     },
     "tests/plinth/invoices.test.mjs": {
       "sha256": "797bd5cdaebd5917a9fefff5af7fbde8da78c050d9fc48e27f2d76defd7b7ca0",
+      "executable": false
+    },
+    "tests/plinth/job-documents.test.mjs": {
+      "sha256": "b4ea5d5e3ff7a042935cc66e0f95d72df7f511f6f24447c26dfb69aebb4f1c19",
       "executable": false
     },
     "tests/plinth/mail-off.test.mjs": {

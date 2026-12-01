@@ -31,6 +31,7 @@ import { costResponse, withoutCosts, protectCosts } from './cost-http'
 import {selectionDelegationsResponse} from './selection-delegations'
 import {warrantyServiceResponse,warrantyAgentProjection} from './warranty-service'
 import {clientPolicyProjection,clientRouteFeature,portalPolicy,requirePortalFeature} from './portal-policy'
+import { jobDocumentsResponse } from './job-documents-http'
 import {subcontractorPortalResponse} from './subcontractor-portal'
 import { bidComparisonResponse } from './bid-comparison-http'
 import { applyJobTemplateTodos } from './todo-job-template'
@@ -117,7 +118,7 @@ const role=(actor:Actor)=>actor.role==='member'?'client':actor.role
 async function resourcePreview(db:D1Database,job:Job,actor:Actor,preview:import('./schedule-model').SchedulePreview){preview.conflicts.push(...scopedConflicts(resourceConflicts(await resources(db),await jobs(db),{...job,schedules:preview.tasks}),actor));return preview}
 async function named(db:D1Database,list:Job[]):Promise<Job[]>{const rows=await db.prepare("SELECT lower(email) AS email,display_name FROM oa_operators WHERE role='member'").all<{email:string;display_name:string}>();const names=new Map(rows.results.map(r=>[r.email,r.display_name]));return list.map(job=>names.has(job.client_email)?{...job,client_name:names.get(job.client_email)}:job)}
 function display(job:Job,actor:Actor):any {
- job={...job,collection_reviews:undefined,agent_forecasts:undefined,recovery_evidence:undefined,agent_closeout:undefined,agent_answers:undefined,room_boards:actor.role==='owner'&&!actor.agent_door?job.room_boards:undefined,signed_changes:undefined,approvals:job.approvals.filter(a=>!a.kind.startsWith('signed-change.'))}
+ job={...job,job_documents:undefined,collection_reviews:undefined,agent_forecasts:undefined,recovery_evidence:undefined,agent_closeout:undefined,agent_answers:undefined,room_boards:actor.role==='owner'&&!actor.agent_door?job.room_boards:undefined,signed_changes:undefined,approvals:job.approvals.filter(a=>!a.kind.startsWith('signed-change.'))}
  if(actor.agent_native_role) {
   const native=display(job,{...actor,role:actor.agent_native_role,agent_door:undefined,agent_native_role:undefined})
   return {...native,meetings:undefined,meeting_shares:undefined,meeting_office_access:false,bids:undefined,bid_comparisons:undefined,bid_cost_adjustments:undefined,bid_comparison_awards:undefined,portal_submissions:undefined,warranties:native.warranties?warrantyAgentProjection(native):undefined}
@@ -145,6 +146,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  if(parts[0]==='agent-credentials'&&parts.length===3&&parts[2]==='revoke'&&method==='POST'){requireOwner(actor);await body(request);await transaction(env.DB,actor,null,[env.DB.prepare("UPDATE oa_credentials SET revoked_at=COALESCE(revoked_at,?) WHERE id=?").bind(Date.now(),parts[1]),env.DB.prepare("INSERT INTO oa_auth_audit(id,actor_id,action,value,created_at) VALUES(?,?,'credential.revoke',?,?)").bind(crypto.randomUUID(),actor.id,parts[1],Date.now())]);return json({revoked:true})}
  const answers=await answerResponse(request,env,actor,parts,body);if(answers)return answers
  const plans=await planResponse(request,env,actor,parts,body);if(plans)return plans
+ const documents=await jobDocumentsResponse(request,env,actor,parts,body);if(documents)return documents
  const subPortal=await subcontractorPortalResponse(request,env,actor,parts);if(subPortal)return subPortal
  const scheduledReports=await reportScheduleResponse(request,env,actor,parts,body);if(scheduledReports)return scheduledReports
  const surveys=await satisfactionResponse(request,env,actor,parts,body);if(surveys)return surveys

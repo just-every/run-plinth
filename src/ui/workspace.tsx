@@ -1,6 +1,7 @@
 import { MeetingInbox } from './meeting-sharing'
 import { FollowupSettings } from './followup-rules'
 import { PlanInbox } from './plans'
+import { DocumentInbox } from './job-documents'
 import { SatisfactionReport } from './satisfaction'
 import {ReportSettings,ReportDownloads} from './report-schedules'
 import {SubcontractorRecords} from './subcontractor-records'
@@ -84,6 +85,7 @@ export function Workspace() {
         {(error || loading) && <ReadState label="Refreshing jobs" loading={loading} error={error} retry={refresh}/>}
         {words && <ReadState label="Searching jobs" loading={searching} error={searchError} retry={async () => { setSearchAttempt(value => value + 1) }}/>}
         {view === 'plans' && <PlanInbox/>}
+        {view === 'documents' && <DocumentInbox/>}
         {view === 'meetings' && <MeetingInbox/>}
         {view === 'todos' && <Todos jobs={jobs}/>}
         {view === 'subcontractor-records' && <SubcontractorRecords/>}
