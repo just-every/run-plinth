@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createActiveJob, createFixture, setPortalFeatures } from './helpers.mjs'
 
 test('CLIENT-001 — household contacts and builder share searchable published record threads through the job door', async () => {
- const f = await createFixture()
+ const f = await createFixture({ now: Date.parse('2026-10-22T02:00:00Z') })
  try {
   const primaryEmail = 'timeline-primary@example.com'
   const secondEmail = 'timeline-second@example.com'
@@ -11,7 +11,7 @@ test('CLIENT-001 — household contacts and builder share searchable published r
   const second = await f.invite(secondEmail, 'Sam Client')
   const unrelated = await f.invite('timeline-other@example.com', 'Another client')
   const agent = await f.agent()
-  const created = await post('/api/plinth/jobs', { name: 'Orchard kitchen', client_email: primaryEmail, address: '22 Example Street' })
+  const created = await post('/api/plinth/jobs', { name: 'Orchard kitchen', client_email: primaryEmail, address: '22 Example Street', time_zone: 'America/Los_Angeles' })
   assert.equal(created.status, 201)
   let job = created.value.job
   const root = `/api/plinth/jobs/${job.id}`
@@ -74,6 +74,8 @@ test('CLIENT-001 — household contacts and builder share searchable published r
   const reply = (cookie, kind, id, body) => post(replyPath(kind, id), { body }, cookie)
   assert.equal((await f.request(timeline)).status, 401)
   assert.equal((await f.request(timeline, { token: agent })).status, 403)
+  assert.equal((await f.request(replyPath('diary', log.id), { method: 'POST', body: { body: 'Agent reply' }, token: agent })).status, 403)
+  assert.equal((await f.request(replyPath('diary', log.id), { method: 'POST', body: { body: 'Cross-origin reply' }, cookie: primary, headers: { origin: 'https://unrelated.example' } })).status, 403)
   assert.equal((await read(unrelated)).status, 404)
   assert.equal((await reply(unrelated, 'diary', log.id, 'Unauthorized reply')).status, 404)
   assert.equal((await reply(primary, 'diary', draftLog.id, 'Draft log reply')).status, 404)
@@ -99,6 +101,9 @@ test('CLIENT-001 — household contacts and builder share searchable published r
    const result = await read(cookie)
    assert.equal(result.status, 200)
    assert.deepEqual(new Set(result.value.entries.map(e => e.id)), new Set([log.id, selection.id, invoice.id]))
+   assert.deepEqual(result.value.entries.map(e => [e.kind, e.date]), [
+    ['selection', '2026-10-21'], ['invoice', '2026-10-21'], ['diary', '2026-10-19'],
+   ])
    for (const entry of result.value.entries) {
     assert.deepEqual(entry.replies.map(r => [r.author, r.body]),
      expected.filter(([, id]) => id === entry.id).map(([, , author, body]) => [author, body]))

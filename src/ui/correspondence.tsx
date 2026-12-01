@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { JobProps } from './job'
 import type { MailMessage } from '../plinth/mail-model'
 import { searchTimeline, timelineLabels, type TimelineEntry, type TimelineReply } from '../plinth/timeline-model'
@@ -6,18 +6,29 @@ import { Action, Badge, calendarDay, dateTime, Field, Form, ReadState, api } fro
 
 export function ClientTimeline({ job, go }: Pick<JobProps, 'job' | 'go'>) {
  const path = `/jobs/${job.id}/timeline`
- const [entries, setEntries] = useState<TimelineEntry[]>([])
+ const [entries, setEntries] = useState<TimelineEntry[]>()
  const [query, setQuery] = useState('')
  const [loading, setLoading] = useState(true), [error, setError] = useState('')
+ const reading = useRef(false), posted = useRef(0)
  async function load() {
+  if (reading.current) return
+  reading.current = true
   setLoading(true)
-  setError('')
-  try { setEntries((await api(path)).entries) }
+  try {
+   let observed: number, result: { entries: TimelineEntry[] }
+   // A read started before a post completed may have missed that reply.
+   do {
+    observed = posted.current
+    result = await api(path)
+   } while (observed !== posted.current)
+   setEntries(result.entries)
+   setError('')
+  }
   catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not read the timeline.') }
-  finally { setLoading(false) }
+  finally { reading.current = false; setLoading(false) }
  }
  useEffect(() => { void load() }, [path])
- const shown = searchTimeline(entries, query)
+ const shown = searchTimeline(entries ?? [], query)
  return <section className="card" aria-labelledby="client-timeline-title">
   <div className="card-head">
    <h2 id="client-timeline-title">Client timeline</h2>
@@ -25,7 +36,7 @@ export function ClientTimeline({ job, go }: Pick<JobProps, 'job' | 'go'>) {
   </div>
   <label>Search timeline<input type="search" value={query} onChange={event => setQuery(event.target.value)}/></label>
   <ReadState label="Reading timeline" loading={loading} error={error} retry={load}/>
-  {!loading && !error && <>
+  {entries && <div hidden={!!error}>
    {shown.length === 0 && <p className="empty" role="status">{query.trim() ? 'No timeline entries match your search.' : 'No daily logs, selections or invoices have been shared yet.'}</p>}
    <ol className="timeline">{shown.map(entry => <li className="log-entry" key={`${entry.kind}/${entry.id}`}>
     <div className="log-date"><time dateTime={entry.date}>{calendarDay(entry.date)}</time><span>{timelineLabels[entry.kind]}</span></div>
@@ -43,7 +54,8 @@ export function ClientTimeline({ job, go }: Pick<JobProps, 'job' | 'go'>) {
       </div></li>)}</ul>
       <Form submit="Post reply" action={async form => {
        const { reply }: { reply: TimelineReply } = await api(`${path}/${entry.kind}/${entry.id}/replies`, { body: form.get('body') })
-       setEntries(current => current.map(item => item.id === entry.id && item.kind === entry.kind
+       posted.current++
+       setEntries(current => current?.map(item => item.id === entry.id && item.kind === entry.kind && !item.replies.some(saved => saved.id === reply.id)
         ? { ...item, replies: [...item.replies, reply] } : item))
       }}>
        <label>Reply to {entry.title}<textarea name="body" rows={3} maxLength={4000} required /></label>
@@ -52,7 +64,7 @@ export function ClientTimeline({ job, go }: Pick<JobProps, 'job' | 'go'>) {
      </details>
     </div>
    </li>)}</ol>
-  </>}
+  </div>}
  </section>
 }
 

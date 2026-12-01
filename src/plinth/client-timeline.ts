@@ -5,11 +5,13 @@ import { need, stamp, text, type Actor, type Job } from './model'
 import { portalEnabled } from './portal-policy'
 import { clientSelections } from './selection-model'
 import { transaction } from './store'
+import { wallClock } from './time-zone'
 import { searchTimeline, type TimelineEntry, type TimelineKind, type TimelineReply } from './timeline-model'
 
 /** This is the household view for both audiences. Only these explicit fields enter the timeline and its search. */
 function publishedEntries(job: Job): TimelineEntry[] {
  const entries: TimelineEntry[] = []
+ const jobDate = (instant: string) => wallClock(Date.parse(instant), job.time_zone ?? 'UTC').date
  if (portalEnabled(job, 'client', 'photos')) {
   for (const log of job.diary) {
    if (log.status === 'published') entries.push({
@@ -22,7 +24,7 @@ function publishedEntries(job: Job): TimelineEntry[] {
    const revision = selection.revisions.at(-1)!
    const choice = revision.signature?.option.name
    entries.push({
-    kind: 'selection', id: selection.id, date: (revision.presented_by ?? revision.prepared_by).at.slice(0, 10),
+    kind: 'selection', id: selection.id, date: jobDate((revision.presented_by ?? revision.prepared_by).at),
     title: `${revision.room} · ${revision.category}`,
     summary: choice ? `Selected: ${choice}` : `Options: ${revision.options.map(option => option.name).join(', ')}`,
     replies: [],
@@ -33,7 +35,7 @@ function publishedEntries(job: Job): TimelineEntry[] {
   for (const invoice of invoiceRows(job)) {
    const issued = invoice.issued
    if (invoice.status === 'issued' && issued) entries.push({
-    kind: 'invoice', id: invoice.id, date: issued.issued_by.at.slice(0, 10),
+    kind: 'invoice', id: invoice.id, date: jobDate(issued.issued_by.at),
     title: `Invoice ${issued.number}`, summary: issued.description, replies: [],
    })
   }
