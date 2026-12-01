@@ -7,6 +7,7 @@ import { Meetings, DecisionSearch } from './meetings'
 import { FinancialAccess } from './financial-access'
 import {SubcontractorRecords} from './subcontractor-records'
 import { DailyWork } from './daily-work'
+import { dailyWorkCopy } from './daily-work-copy'
 import { LinkedTodos } from './linked-todos'
 import { Todos } from './todos'
 import { Bids } from './bids'
@@ -20,6 +21,7 @@ import { Correspondence } from './correspondence'
 import { Selections } from './selections'
 import { useEffect, useRef, useState } from 'react'
 import type { Job } from '../plinth/model'
+import type { Language } from '../plinth/person-language'
 import { api, money, ReadState } from './shared'
 import { limited, office } from './authority'
 import { Icon } from './icons'
@@ -37,7 +39,7 @@ export type Section = typeof sections[number]
 export type JobProps = { job: Job; manager: boolean; role: string; refresh: () => Promise<void>; mutate: (path: string, body?: Record<string, unknown>) => Promise<any>; go: (section: Section) => void }
 export const contractTotal = (job: Job) => (job.quotes.find(q => q.status === 'accepted')?.total_cents || 0) + job.variations.filter(v => v.status === 'approved').reduce((sum, v) => sum + v.amount_cents, 0)
 
-export function JobWorkspace({ id, role, onBack, onChange }: {id: string; role: string; onBack: () => void; onChange: () => Promise<void>}) {
+export function JobWorkspace({ id, role, language, onBack, onChange }: {id: string; role: string; language: Language; onBack: () => void; onChange: () => Promise<void>}) {
   const [job, setJob] = useState<Job>(), [section, setSection] = useState<Section>(), [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const heading = useRef<HTMLHeadingElement>(null), currentId = useRef(id)
@@ -75,7 +77,7 @@ export function JobWorkspace({ id, role, onBack, onChange }: {id: string; role: 
         <li><Icon name="money" />{job.status === 'active' ? limited(role)||!job.quotes.some(quote=>quote.status==='accepted')||job.portal_features&&!job.portal_features.includes('contracts')?'Active job':<>Contract {money(contractTotal(job), job.currency)}</> : 'Quote preparation'}</li>
         {job.client_email&&<li><Icon name="mail" />Client {job.client_email}</li>}
       </ul>
-      <nav className="tabs" aria-label="Job sections">{sections.filter(s => (!['Customer','Warranty','RFIs','Bids','Today'].includes(s) || manager || limited(role))&&sectionAllowed(s)).map(s => <button key={s} aria-current={open === s ? 'page' : undefined} onClick={() => setSection(s)}>{s}{s === 'Changes' && changes > 0 && <span className="count" aria-label={`${changes} waiting`}>{changes}</span>}</button>)}</nav>
+      <nav className="tabs" aria-label="Job sections">{sections.filter(s => (!['Customer','Warranty','RFIs','Bids','Today'].includes(s) || manager || limited(role))&&sectionAllowed(s)).map(s => <button key={s} lang={s === 'Today' ? language : undefined} aria-current={open === s ? 'page' : undefined} onClick={() => setSection(s)}>{s === 'Today' ? dailyWorkCopy[language].tab : s}{s === 'Changes' && changes > 0 && <span className="count" aria-label={`${changes} waiting`}>{changes}</span>}</button>)}</nav>
     </header>
     {!sectionAllowed(open)?<p role="alert" className="notice">This feature is not available for your access.</p>:<div className="job-body">
       {error && <ReadState label="Refreshing job" loading={loading} error={error} retry={refresh}/>}
@@ -95,7 +97,7 @@ export function JobWorkspace({ id, role, onBack, onChange }: {id: string; role: 
       {open === 'Warranty' && manager && <Warranties {...props} />}
       {open === 'Punch' && <PunchWorkspace {...props}/>}
       {open === 'Bids' && (manager || role === 'estimator') && <><Bids {...props}/>{manager&&<BidComparisons {...props}/>}</>}
-      {open === 'Today' && (manager || limited(role)) && <DailyWork {...props}/>}
+      {open === 'Today' && (manager || limited(role)) && <DailyWork {...props} language={language}/>}
       {open === 'To-dos' && <Todos job={job}/>}
       {open === 'Handover' && <>{(!job.portal_features||job.portal_features.includes('handover'))&&<Handover {...props}/>}<Satisfaction {...props}/></>}
       {open === 'Messages' && <Correspondence {...props}/>}

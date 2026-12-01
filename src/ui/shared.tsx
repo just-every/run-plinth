@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import type { Job } from '../plinth/model'
+import type { Language } from '../plinth/person-language'
 
 export async function api(path: string, body?: unknown, method = 'POST') {
   const response = await fetch(path.startsWith('/auth/') ? path : '/api/plinth' + path, {
@@ -38,7 +39,8 @@ export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slic
 export function Field({ label, name, type = 'text', required = true, ...props }: {label: string; name: string; type?: string; required?: boolean; [key: string]: unknown}) {
   return <label>{label}<input name={name} type={type} required={required} {...props} /></label>
 }
-export function Form({ children, action, submit = 'Save', reset = true }: {children: ReactNode; action: (form: FormData) => Promise<unknown>; submit?: string; reset?: boolean}) {
+export function Form({ children, action, submit = 'Save', reset = true, language = 'en' }: {children: ReactNode; action: (form: FormData) => Promise<unknown>; submit?: string; reset?: boolean; language?: Language}) {
+  const spanish = language === 'es'
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('')
   const id = useId(), formRef = useRef<HTMLFormElement>(null), errorRef = useRef<HTMLParagraphElement>(null)
   const [invalid, setInvalid] = useState<string[]>([]), [elapsed, setElapsed] = useState(0), [completed, setCompleted] = useState('')
@@ -67,18 +69,24 @@ export function Form({ children, action, submit = 'Save', reset = true }: {child
     const invalidControls = [...form.querySelectorAll<HTMLInputElement>('input,select,textarea')].filter(control => !control.validity.valid)
     if (invalidControls.length) {
       setInvalid(invalidControls.map(control => control.name))
-      setError(invalidControls.map(control => `${control.labels?.[0]?.textContent?.trim() || control.name}: ${control.validationMessage}`).join(' ')); setMessage(''); return
+      setError(invalidControls.map(control => `${control.labels?.[0]?.textContent?.trim() || control.name}: ${spanish ? 'Revisa este campo.' : control.validationMessage}`).join(' ')); setMessage(''); return
     }
     const data = new FormData(form), start = performance.now(), fallback = form.closest('.card,.record')?.querySelector<HTMLElement>('summary,h2,h3')
     const focused = document.activeElement instanceof HTMLElement && form.contains(document.activeElement) ? document.activeElement : form.querySelector<HTMLButtonElement>('button[type=submit]')
     setInvalid([]); setBusy(true); setError(''); setMessage(''); setElapsed(0); setCompleted('')
     let saved = false
-    try { await action(data); if (reset) form.reset(); setMessage('Saved.'); setCompleted(((performance.now() - start) / 1000).toFixed(1)); saved = true }
-    catch (e) { setInvalid(e instanceof FieldError && e.field ? [e.field] : []); setError(e instanceof Error ? e.message : 'Could not save.'); }
+    try { await action(data); if (reset) form.reset(); setMessage(spanish ? 'Guardado.' : 'Saved.'); setCompleted(((performance.now() - start) / 1000).toFixed(1)); saved = true }
+    catch (e) { setInvalid(e instanceof FieldError && e.field ? [e.field] : []); setError(spanish ? 'No se pudo guardar.' : e instanceof Error ? e.message : 'Could not save.'); }
     // A frame can run before React commits: enable the controls before restoring focus.
     finally { flushSync(() => setBusy(false)); if (saved) requestAnimationFrame(() => { const target = focused?.isConnected ? focused : fallback; if (target?.isConnected) { if (!target.matches('input,select,textarea,button,summary')) target.tabIndex = -1; target.focus() } }) }
   }
-  return <form ref={formRef} onSubmit={send} noValidate aria-label={submit} aria-describedby={error ? id : undefined}><fieldset disabled={busy} aria-busy={busy}>{children}<button type="submit">{busy ? 'Saving…' : submit}</button></fieldset>{(busy || message) && <p role="status" aria-live="polite">{busy ? <>Saving… <span aria-hidden="true">{elapsed.toFixed(1)} seconds elapsed. </span>Keep this page open.</> : message}</p>}{message && <p role="timer" aria-label="Request duration">Completed in {completed} seconds.</p>}{error && <p id={id} ref={errorRef} tabIndex={-1} role="alert" className="error">{error}</p>}{error && <p className="hint">Your entries are still here. Review them and try again.</p>}</form>
+  return <form ref={formRef} onSubmit={send} noValidate aria-label={submit} aria-describedby={error ? id : undefined}>
+    <fieldset disabled={busy} aria-busy={busy}>{children}<button type="submit">{busy ? spanish ? 'Guardando…' : 'Saving…' : submit}</button></fieldset>
+    {(busy || message) && <p role="status" aria-live="polite">{busy ? <>{spanish ? 'Guardando…' : 'Saving…'} <span aria-hidden="true">{elapsed.toFixed(1)} {spanish ? 'segundos transcurridos.' : 'seconds elapsed.'} </span>{spanish ? 'Mantén esta página abierta.' : 'Keep this page open.'}</> : message}</p>}
+    {message && <p role="timer" aria-label={spanish ? 'Duración de la solicitud' : 'Request duration'}>{spanish ? `Se completó en ${completed} segundos.` : `Completed in ${completed} seconds.`}</p>}
+    {error && <p id={id} ref={errorRef} tabIndex={-1} role="alert" className="error">{error}</p>}
+    {error && <p className="hint">{spanish ? 'Tus datos siguen aquí. Revísalos y vuelve a intentarlo.' : 'Your entries are still here. Review them and try again.'}</p>}
+  </form>
 }
 
 export function ReadState({ label, error, retry, loading }: { label: string; error?: string; retry: () => Promise<void>; loading: boolean }) {
@@ -90,7 +98,8 @@ export function ReadState({ label, error, retry, loading }: { label: string; err
   }, [loading])
   return <section className="read-state" aria-label={label}>{loading ? <p role="status">{label}… <span aria-hidden="true">{elapsed.toFixed(1)} seconds elapsed.</span></p> : error ? <><p role="alert" className="error">{error} No empty or up-to-date result is confirmed.</p><button type="button" className="secondary" onClick={() => { void retry().catch(() => {}) }}>Retry {label.toLowerCase()}</button></> : null}</section>
 }
-export function Action({ children, action, className = '' }: {children: ReactNode; action: () => Promise<unknown>; className?: string}) {
+export function Action({ children, action, className = '', language = 'en' }: {children: ReactNode; action: () => Promise<unknown>; className?: string; language?: Language}) {
+  const spanish = language === 'es'
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const errorRef = useRef<HTMLSpanElement>(null)
   useEffect(() => { if (error) errorRef.current?.focus() }, [error])
@@ -103,9 +112,9 @@ export function Action({ children, action, className = '' }: {children: ReactNod
         const target = button.isConnected ? button : fallback
         if (target?.isConnected) { if (!target.matches('button,summary')) target.tabIndex = -1; target.focus() }
       })
-    } catch (e) { setError(e instanceof Error ? e.message : 'Action failed.') }
+    } catch (e) { setError(spanish ? 'No se pudo completar la acción. Vuelve a intentarlo.' : e instanceof Error ? e.message : 'Action failed.') }
     finally { setBusy(false) }
-  }}>{busy ? 'Working…' : children}</button>{busy && <span role="status">Request in progress…</span>}{error && <span ref={errorRef} tabIndex={-1} role="alert" className="error">{error}</span>}</span>
+  }}>{busy ? spanish ? 'Procesando…' : 'Working…' : children}</button>{busy && <span role="status">{spanish ? 'Solicitud en curso…' : 'Request in progress…'}</span>}{error && <span ref={errorRef} tabIndex={-1} role="alert" className="error">{error}</span>}</span>
 }
 export function Download({ filename, data, label }: {filename: string; data: string; label: string}) {
   return <button className="secondary" onClick={() => { const url = URL.createObjectURL(new Blob([data], {type:'text/plain'})); const link = document.createElement('a'); link.href = url; link.download = filename; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) }}>{label}</button>

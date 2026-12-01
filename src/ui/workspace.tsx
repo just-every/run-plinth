@@ -12,7 +12,8 @@ import { TradeInbox } from './trade-inbox'
 import { Reports } from './reports'
 import { useEffect, useRef, useState } from 'react'
 import type { Job } from '../plinth/model'
-import { api, Field, Form, ReadState } from './shared'
+import { Action, api, Field, Form, ReadState } from './shared'
+import type { Language } from '../plinth/person-language'
 import { JobWorkspace } from './job'
 import { Imports } from './imports'
 import { Customers } from './customers'
@@ -26,12 +27,32 @@ import type { CurrencyTotal } from '../plinth/currency-report'
 import { Page, Rail, TopBar, type Me, type View } from './shell'
 import './workspace.css'
 
+function browserLanguage(): Language {
+  for (const tag of [...navigator.languages, navigator.language]) {
+    const language = tag.split('-')[0]?.toLowerCase()
+    if (language === 'en' || language === 'es') return language
+  }
+  return 'en'
+}
+
 export function Workspace() {
   const [jobs, setJobs] = useState<Job[]>([]), [role, setRole] = useState(''), [roleName, setRoleName] = useState(''), [me, setMe] = useState<Me>(), [selected, setSelected] = useState(''), [view, setView] = useState<View>('jobs'), [error, setError] = useState(''), [ready, setReady] = useState(false), [query, setQuery] = useState(''), [menu, setMenu] = useState(false)
   const create = useRef<HTMLElement>(null)
   const [loading, setLoading] = useState(true), [searching, setSearching] = useState(false), [searchError, setSearchError] = useState(''), [searchAttempt, setSearchAttempt] = useState(0)
   const [totals, setTotals] = useState<CurrencyTotal[]>([])
   const [matches, setMatches] = useState<Job[]>([]), [matchedQuery, setMatchedQuery] = useState('')
+  const [browserDefault, setBrowserDefault] = useState<Language>('en')
+  const [savedLanguage, setSavedLanguage] = useState<Language | null>()
+  const [languageError, setLanguageError] = useState(false)
+  const language = savedLanguage ?? browserDefault
+  const spanish = language === 'es'
+  async function loadLanguage() {
+    try {
+      const result = await api('/my-language')
+      setSavedLanguage(result.language)
+      setLanguageError(false)
+    } catch { setLanguageError(true) }
+  }
   async function refresh() {
     setLoading(true); setError('')
     try { const result = await api('/jobs'); setJobs(result.jobs); setTotals(result.currency_totals ?? []); setRole(result.role); setRoleName(result.role_name ?? ''); setReady(true) }
@@ -39,6 +60,7 @@ export function Workspace() {
     finally { setLoading(false) }
   }
   useEffect(() => { const params=new URLSearchParams(window.location.search);if(params.get('view')==='plans')setView('plans');if(params.get('view')==='meetings')setView('meetings'); const job = params.get('job'); if (job) setSelected(job); refresh().catch(e => setError(e.message)); api('/auth/session').then(s => setMe(s.operator)).catch(() => {}) }, [])
+  useEffect(() => { setBrowserDefault(browserLanguage()); void loadLanguage() }, [])
   // The open job is in the address (?job=…&tab=…), so a reload or a shared link reopens it.
   useEffect(() => { if (!ready) return; const url = new URL(window.location.href); if (selected) url.searchParams.set('job', selected); else { url.searchParams.delete('job'); url.searchParams.delete('tab') } window.history.replaceState(null, '', url) }, [selected, ready])
   const manager = role === 'owner' || role === 'admin' || role === 'manager'
@@ -62,7 +84,7 @@ export function Workspace() {
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); setMenu(false) }
       if (event.key !== 'Tab' || !rail) return
-      const controls = [...rail.querySelectorAll<HTMLElement>('button:not(:disabled),a[href]')].filter(element => element.getClientRects().length)
+      const controls = [...rail.querySelectorAll<HTMLElement>('button:enabled,select:enabled,a[href]')].filter(element => element.getClientRects().length)
       const first = controls[0], last = controls.at(-1)
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
@@ -74,8 +96,24 @@ export function Workspace() {
   // Otherwise a focused result can be removed between keyboard focus and activation.
   const shown = words ? matches : jobs
   if (!ready) return <div className="workspace is-loading"><ReadState label="Opening workspace" loading={loading} error={error} retry={refresh}/></div>
+  const languageControl = <div className="language-preference" lang={language}>
+    {languageError ? <>
+      <p role="alert">{spanish ? 'No se pudo cargar el idioma guardado.' : 'Could not load your saved language.'}</p>
+      <Action language={language} action={loadLanguage}>{spanish ? 'Volver a cargar' : 'Retry loading language'}</Action>
+    </> : savedLanguage !== undefined && <Form language={language} submit={spanish ? 'Guardar idioma' : 'Save language'} reset={false} action={async form => {
+      const result = await api('/my-language', { language: form.get('language') })
+      setSavedLanguage(result.language)
+    }}>
+      <label><span lang="en">Language</span> / <span lang="es">Idioma</span>
+        <select name="language" defaultValue={language}>
+          <option value="en" lang="en">English</option>
+          <option value="es" lang="es">Español</option>
+        </select>
+      </label>
+    </Form>}
+  </div>
   return <div className="workspace">
-    <Rail view={view} role={role} roleName={roleName} me={me} jobs={jobs} selected={selected} open={menu} onView={go} onJob={open} onClose={() => setMenu(false)} />
+    <Rail view={view} role={role} roleName={roleName} me={me} jobs={jobs} selected={selected} open={menu} onView={go} onJob={open} onClose={() => setMenu(false)} languageControl={languageControl} />
     {menu && <div className="scrim" onClick={() => setMenu(false)} />}
     <a className="skip-link" href="#workspace-content">Skip to workspace content</a>
     <div className="main-col" inert={menu}>
@@ -98,7 +136,7 @@ export function Workspace() {
         {view === 'people' && <Page title="People & access" lead="Invite a client using the email on their job. Clients see only their jobs and approve their own change orders. Administrators manage company records and every job; the owner can narrow one to a project manager for assigned jobs."><section className="card narrow"><h2>Send an invitation</h2><Form submit="Send invitation" action={async f => { await api('/auth/invite', {email:f.get('email'),displayName:f.get('displayName'),role:f.get('role'),returnTo:'/app'}) }}><div className="fields"><Field name="displayName" label="Full name" /><Field name="email" type="email" label="Email" /><label>Access<select name="role"><option value="member">Client</option>{role === 'owner' && <option value="admin">Administrator</option>}</select></label></div></Form></section>{role === 'owner' && <TeamRoles jobs={jobs} />}{manager && <CompanySetup />}{role === 'owner' && <><Connections jobs={jobs} /><ReportSettings jobs={jobs}/><section className="card"><details><summary>Settings</summary><FollowupSettings jobs={jobs}/></details></section></>}</Page>}
         {view === 'jobs' && !selected && ['owner','admin','project_manager','reader','client'].includes(role) && <ReportDownloads/>}
         {view === 'jobs' && !selected && ['owner','admin','project_manager'].includes(role) && <><Reports role={role} /><SatisfactionReport/></>}
-        {view === 'jobs' && (selected ? <JobWorkspace id={selected} role={role} onBack={() => go('jobs')} onChange={refresh} /> : words && (words !== matchedQuery || searching || searchError) ? null : <Jobs jobs={shown} totals={totals} all={jobs.length} query={query} manager={manager} role={role} create={create} onOpen={open} onCreated={refresh} />)}
+        {view === 'jobs' && (selected ? <JobWorkspace id={selected} role={role} language={language} onBack={() => go('jobs')} onChange={refresh} /> : words && (words !== matchedQuery || searching || searchError) ? null : <Jobs jobs={shown} totals={totals} all={jobs.length} query={query} manager={manager} role={role} create={create} onOpen={open} onCreated={refresh} />)}
       </main>
     </div>
   </div>

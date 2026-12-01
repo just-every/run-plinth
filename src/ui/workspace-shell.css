@@ -37,6 +37,8 @@
 .workspace .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--blue); color: var(--paper); font-size: 14px; font-weight: 700; }
 .workspace .profile p { font-size: 14.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .workspace .profile p.muted { font-weight: 400; font-size: 13.5px; }
+.workspace .language-preference { margin: 14px 8px 0; }
+.workspace .language-preference:empty { display: none; }
 
 .workspace .main-col { min-width: 0; display: flex; flex-direction: column; background: var(--paper); }
 .workspace .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 18px; min-height: 66px; padding: 12px 24px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(6px); }

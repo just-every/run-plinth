@@ -84,6 +84,9 @@ jobs:
       - name: Exercise installed coded workbook import
         if: matrix.journey == 'portfolio'
         run: perl -e 'alarm 1200; exec @ARGV' -- node scripts/verify/installed.mjs workbook-import
+      - name: Exercise Today in Spanish at 390 pixels
+        if: matrix.journey == 'plans'
+        run: perl -e 'alarm 1200; exec @ARGV' -- node scripts/verify/installed.mjs today-language
       - name: Exercise installed signed change execution
         if: matrix.journey == 'cost-billing'
         run: perl -e 'alarm 1200; exec @ARGV' -- node scripts/verify/installed.mjs signed-changes

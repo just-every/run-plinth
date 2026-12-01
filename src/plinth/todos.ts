@@ -1,5 +1,5 @@
 import { runtimeBindings, type Bindings } from '../auth.server'
-import { authorize, requireManager } from './auth'
+import { assignedJob, authorize, isFieldRole, requireManager } from './auth'
 import { need, object, stamp, text, type Actor, type Job } from './model'
 import { fromBase64, digest } from './attachments'
 import { todoManager, todoProjection, requireTodoAccess, todoGrant, ownItems } from './todo-access'
@@ -29,7 +29,10 @@ export async function todosResponse(request:Request,original:Bindings):Promise<R
   requireManager(actor);if(parts.length===1&&method==='GET')return json({templates:(await library<TodoTemplate>(db,'template')).map(r=>r.data)})
   need(parts.length===1&&method==='POST','Unknown template route',404,'not_found');const input=await todoBody(request),specs=input.specs;need(Array.isArray(specs)&&specs.length>0&&specs.length<=30,'A template holds 1–30 to-dos');const template:TodoTemplate={id:crypto.randomUUID(),version:1,name:text(input.name,'Template name',240),specs:specs.map(object),created_by:stamp(actor)};await saveLibrary(db,actor,{id:template.id,kind:'template',version:1,data:template},clock);return json({template},201)
  }
- if(parts.length===0){if(method==='GET'){const todos=await list(db,actor,url,job);if(job&&!todoManager(actor,job))need(todos.length,'Job to-dos not found',404,'not_found');return json({todos,actor_id:actor.id,role:actor.role,manager:todoManager(actor,job),...(job?{version:job.version}:{}),available_channels:['email']})}
+ if(parts.length===0){if(method==='GET'){const todos=await list(db,actor,url,job);if(job&&!todoManager(actor,job)){
+  const ownFieldChecklist=url.searchParams.get('mine')==='true'&&isFieldRole(actor)&&assignedJob(actor,job)
+  need(todos.length||ownFieldChecklist,'Job to-dos not found',404,'not_found')
+ }return json({todos,actor_id:actor.id,role:actor.role,manager:todoManager(actor,job),...(job?{version:job.version}:{}),available_channels:['email']})}
   need(method==='POST','Method not allowed',405,'method_not_allowed');const input=await todoBody(request);need(todoManager(actor,job),'Manager access required',403,'forbidden');if(job)need(input.expected_version===job.version,'Job changed; reload',409,'stale_version');const todo=await prepareTodo(db,input,actor,job);await insertTodos(db,actor,[todo],clock,job);return json({todo:await todoProjection(db,job,todo,actor)},201)
  }
  if(job&&parts[0]==='from-template'&&parts.length===1&&method==='POST'){need(todoManager(actor,job),'Manager access required',403,'forbidden');const input=await todoBody(request);need(input.expected_version===job.version,'Job changed; reload',409,'stale_version');const template=await libraryOf<TodoTemplate>(db,text(input.template_id,'Template id',100),'template'),todos=await applyTodoTemplate(db,template.data,input,actor,job);await insertTodos(db,actor,todos,clock,job);return json({todos},201)}

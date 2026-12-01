@@ -1,43 +1,71 @@
 import { useEffect, useState } from 'react'
 import type { Schedule } from '../plinth/model'
+import type { Language } from '../plinth/person-language'
 import type { TodoView } from '../plinth/todo-model'
 import type { JobProps } from './job'
 import { Action, api, Badge } from './shared'
 import { ProgressForm, type Forecast } from './daily-progress'
+import { dailyWorkCopy, spanishContactRoles } from './daily-work-copy'
 import { logging } from './authority'
 
 /** SCH-005: today's assigned work and a rolling look-ahead with the site, contacts, current sheet, prerequisites, materials due and the worker's own checklist items. */
-export function DailyWork({ job, role, mutate }: JobProps) {
- const [rows, setRows] = useState<TodoView[]>([]), [email, setEmail] = useState(''), [error, setError] = useState(''), [forecast, setForecast] = useState<Forecast | null>(), [tick, setTick] = useState(0)
+export function DailyWork({ job, role, mutate, language }: JobProps & { language: Language }) {
+ const [rows, setRows] = useState<TodoView[]>([]), [email, setEmail] = useState(''), [error, setError] = useState(''), [forecast, setForecast] = useState<Forecast | null>()
+ const copy = dailyWorkCopy[language]
  useEffect(() => {
-  Promise.all([api(`/jobs/${job.id}/todos?mine=true`), api('/auth/session'), api(`/jobs/${job.id}/forecast`)]).then(([r, session, planned]) => { setRows(r.todos); setEmail(session.operator.email); setForecast(planned.forecast); setError('') }).catch(e => setError(e.message))
- }, [job.id, job.version, tick])
- const zone = job.time_zone ?? 'UTC', dayOf = (value: string | number | Date) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value))
- const today = dayOf(Date.now()), shift = (n: number) => dayOf(Date.parse(today + 'T12:00:00Z') + n * 86_400_000), tomorrow = shift(1), horizon = shift(7)
- const localTime = (value: string) => new Intl.DateTimeFormat('en-US', { timeZone: zone, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+  let current = true
+  Promise.all([api(`/jobs/${job.id}/todos?mine=true`), api('/auth/session'), api(`/jobs/${job.id}/forecast`)]).then(([r, session, planned]) => {
+   if (current) { setRows(r.todos); setEmail(session.operator.email.toLowerCase()); setForecast(planned.forecast); setError('') }
+  }).catch(e => { if (current) setError(e.message) })
+  return () => { current = false }
+ }, [job.id, job.version])
+ const zone = job.time_zone ?? 'UTC'
+ const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+ const dayOf = (value: string | number) => dayKey.format(new Date(value))
+ const nowAt = Date.now(), today = dayOf(nowAt)
+ const shift = (days: number) => new Date(Date.parse(today + 'T00:00:00Z') + days * 86_400_000).toISOString().slice(0, 10)
+ const tomorrow = shift(1), horizon = shift(7)
+ const locale = language === 'es' ? 'es-US' : 'en-US'
+ const timeFormat = new Intl.DateTimeFormat(locale, { timeZone: zone, dateStyle: 'medium', timeStyle: 'short' })
+ const localTime = (value: string) => timeFormat.format(new Date(value))
+ // Date-only values are calendar dates. UTC keeps a promised delivery on its recorded day.
+ const calendarFormat = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', dateStyle: 'long' })
+ const calendarDay = (value: string) => calendarFormat.format(new Date(value + 'T00:00:00Z'))
+ const numberFormat = new Intl.NumberFormat(locale, { useGrouping: false })
  const tasks = job.schedules.filter(s => s.status === 'booked' && !s.milestone).sort((a, b) => a.start.localeCompare(b.start))
  const actualOf = (id: string) => job.schedule_actuals?.findLast(a => a.task_id === id)
- const state = (task: Schedule) => { const a = actualOf(task.id); return a?.actual_finish ? 'Finished' : a ? 'Started' : 'Not started' }
- const now = tasks.filter(s => dayOf(s.start) <= today && dayOf(s.end) >= today && state(s) !== 'Finished'), ahead = tasks.filter(s => dayOf(s.start) > today && dayOf(s.start) <= horizon), next = tasks.filter(s => dayOf(s.start) === tomorrow)
+ const state = (task: Schedule) => { const a = actualOf(task.id); return a?.actual_finish ? 'finished' : a ? 'started' : 'notStarted' }
+ const now = tasks.filter(s => dayOf(s.start) <= today && dayOf(s.end) >= today && state(s) !== 'finished'), ahead = tasks.filter(s => dayOf(s.start) > today && dayOf(s.start) <= horizon), next = tasks.filter(s => dayOf(s.start) === tomorrow)
  const prerequisites = (task: Schedule) => [
-  ...(task.predecessors ?? []).map(p => job.schedules.find(s => s.id === p.id)).filter((s): s is Schedule => !!s).map(s => `Waiting on ${s.description} (${state(s).toLowerCase()})`),
-  ...(job.schedule_constraints ?? []).filter(c => c.task_ids.includes(task.id)).map(c => `${c.kind[0]!.toUpperCase() + c.kind.slice(1)}: ${c.title} (${c.events.at(-1)?.action ?? 'requested'})`),
+  ...(task.predecessors ?? []).flatMap(p => {
+   const s = job.schedules.find(s => s.id === p.id)
+   return s ? [copy.waiting(s.description, copy.taskStatus[state(s)].toLocaleLowerCase(locale))] : []
+  }),
+  ...(job.schedule_constraints ?? []).filter(c => c.task_ids.includes(task.id)).map(c => `${copy.constraintKind[c.kind]}: ${c.title} (${copy.constraintStatus[c.events.at(-1)?.action ?? 'requested']})`),
  ]
  const assigned = rows.map(t => ({ ...t, items: t.items.filter(i => i.assignee.email === email && !i.completed) })).filter(t => t.items.length)
  const materials = job.materials_due ?? job.orders.filter(o => o.status === 'issued').map(o => ({ id: o.id, supplier: o.supplier, description: o.description, promised_on: o.promised_on ?? null, received: o.receipts.length > 0 }))
  const canRecord = logging(role)
- const task = (s: Schedule, progress: boolean) => <article className="record" key={s.id}><div className="record-head"><h4>{s.description}</h4><Badge>{state(s)}</Badge></div><p>{s.trade} · {localTime(s.start)} – {localTime(s.end)}</p>
-  {prerequisites(s).length > 0 && <ul className="muted">{prerequisites(s).map(p => <li key={p}>{p}</li>)}</ul>}
-  {progress && canRecord && <ProgressForm task={s} actual={actualOf(s.id)} mutate={mutate} onForecast={setForecast} />}</article>
- return <div className="split"><section className="card"><h2>My job day</h2><p>{today} · {zone} · {job.name} · {job.address}</p>
-  {job.site_contacts && job.site_contacts.length > 0 && <><h3>Site contacts</h3><ul className="rows">{job.site_contacts.map(c => <li className="row" key={c.email}><div className="row-main"><strong>{c.name}</strong><span className="muted">{c.role} · <a href={`mailto:${c.email}`}>{c.email}</a></span></div></li>)}</ul></>}
-  <h3>My open and overdue checklist items</h3>{error && <p role="alert">{error}</p>}{!assigned.length && !error && <p>No open checklist items assigned to you on this job.</p>}
-  {assigned.map(t => <article className="record" key={t.id}><h4><a href={`/app?job=${job.id}&tab=To-dos#todo-${t.id}`}>{t.title}</a></h4><p>{t.due_at && <>Due {localTime(t.due_at)} · {Date.parse(t.due_at) < Date.now() ? 'Overdue' : 'Open'}</>}</p>
-   <ul className="rows">{t.items.map(i => <li className="row" key={i.id}><div className="row-main"><span>{i.title}</span><Action className="secondary" action={async () => { await mutate(`/todos/${t.id}/complete`, { expected_revision: t.revision, operation_id: crypto.randomUUID(), item_id: i.id }); setTick(n => n + 1) }}>Mark “{i.title}” done</Action></div></li>)}</ul></article>)}
-  <h3>Today’s work</h3>{now.length ? now.map(s => task(s, true)) : <p>No unfinished work is booked today.</p>}
-  {forecast && <p className="notice" role="status">Office forecast: project finish {forecast.completion_after ? localTime(forecast.completion_after) : 'not set'}{forecast.completion_before && forecast.completion_before !== forecast.completion_after ? ` (was ${localTime(forecast.completion_before)})` : ' (unchanged)'}.</p>}
-  <h3>Tomorrow</h3>{next.length ? next.map(s => task(s, false)) : <p>Nothing starts tomorrow.</p>}
-  <h3>Look-ahead, next 7 days</h3>{ahead.length ? ahead.map(s => task(s, false)) : <p>No upcoming published work. Review the schedule before making site commitments.</p>}
-  <h3>Materials due</h3>{materials.length ? <ul className="rows">{materials.map(m => <li className="row" key={m.id}><div className="row-main"><strong>{m.supplier}</strong><span>{m.description}</span><span className="muted">{m.received ? 'Delivery received' : m.promised_on ? `Promised ${m.promised_on}` : 'No delivery date promised'}</span></div></li>)}</ul> : <p>No purchase orders are waiting for delivery.</p>}
- </section><aside className="card side"><h2>Current job drawings</h2><p><a href={`/app?job=${job.id}&tab=Plans`}>Open latest approved plans</a></p><h3>Estimating originals</h3><p>Takeoff uploads have not been approved for field distribution.</p>{(job.takeoff ?? []).map(s => { const r = s.revisions.at(-1); return r && <p key={s.id}>{s.name} · revision {r.revision} · page {r.page}<br/><a href={`/api/plinth/jobs/${job.id}/takeoff-files/${r.document.id}`}>Download current original</a></p> })}{!job.takeoff?.length && <p>No drawings recorded.</p>}<p>Check published inspection and site holds in the schedule before starting work.</p></aside></div>
+ const contactRole = (role: string) => language === 'es' ? (spanishContactRoles[role] ?? role) : role
+ const task = (s: Schedule, progress: boolean) => {
+  const waits = prerequisites(s)
+  return <article className="record" key={s.id}><div className="record-head"><h4>{s.description}</h4><Badge status={dailyWorkCopy.en.taskStatus[state(s)]}>{copy.taskStatus[state(s)]}</Badge></div><p>{s.trade} · {localTime(s.start)} – {localTime(s.end)}</p>
+   {waits.length > 0 && <ul className="muted">{waits.map(p => <li key={p}>{p}</li>)}</ul>}
+   {progress && canRecord && <ProgressForm task={s} actual={actualOf(s.id)} mutate={mutate} onForecast={setForecast} language={language} />}
+  </article>
+ }
+ return <div className="split" lang={language}><section className="card"><h2>{copy.jobDay}</h2><p><time dateTime={today}>{calendarDay(today)}</time> · {zone} · {job.name} · {job.address}</p>
+  {job.site_contacts && job.site_contacts.length > 0 && <><h3>{copy.contacts}</h3><ul className="rows">{job.site_contacts.map(c => <li className="row" key={c.email}><div className="row-main"><strong>{c.name}</strong><span className="muted">{contactRole(c.role)} · <a href={`mailto:${c.email}`}>{c.email}</a></span></div></li>)}</ul></>}
+  <h3>{copy.checklist}</h3>{error && <p role="alert">{language === 'es' ? copy.readError : error}</p>}{email && !assigned.length && !error && <p>{copy.noItems}</p>}
+  {assigned.map(t => <article className="record" key={t.id}><h4><a href={`/app?job=${job.id}&tab=To-dos#todo-${t.id}`}>{t.title}</a></h4>
+   {t.due_at && <p>{copy.due(localTime(t.due_at))} · {Date.parse(t.due_at) < nowAt ? copy.overdue : copy.open}</p>}
+   <ul className="rows">{t.items.map(i => <li className="row" key={i.id}><div className="row-main"><span>{i.title}</span><Action className="secondary" language={language} action={() => mutate(`/todos/${t.id}/complete`, { expected_revision: t.revision, operation_id: crypto.randomUUID(), item_id: i.id })}>{copy.markDone(i.title)}</Action></div></li>)}</ul></article>)}
+  <h3>{copy.work}</h3>{now.length ? now.map(s => task(s, true)) : <p>{copy.noWork}</p>}
+  {forecast && <p className="notice" role="status">{copy.forecast(forecast.completion_after ? localTime(forecast.completion_after) : copy.noFinish, forecast.completion_before && forecast.completion_before !== forecast.completion_after ? localTime(forecast.completion_before) : null)}</p>}
+  <h3>{copy.tomorrow}</h3>{next.length ? next.map(s => task(s, false)) : <p>{copy.noTomorrow}</p>}
+  <h3>{copy.lookAhead}</h3>{ahead.length ? ahead.map(s => task(s, false)) : <p>{copy.noUpcoming}</p>}
+  <h3>{copy.materials}</h3>{materials.length ? <ul className="rows">{materials.map(m => <li className="row" key={m.id}><div className="row-main"><strong>{m.supplier}</strong><span>{m.description}</span><span className="muted">{m.received ? copy.received : m.promised_on ? copy.promised(calendarDay(m.promised_on)) : copy.noPromise}</span></div></li>)}</ul> : <p>{copy.noOrders}</p>}
+ </section><aside className="card side"><h2>{copy.drawings}</h2><p><a href={`/app?job=${job.id}&tab=Plans`}>{copy.plans}</a></p><h3>{copy.originals}</h3><p>{copy.originalNotice}</p>
+  {(job.takeoff ?? []).map(s => { const r = s.revisions.at(-1); return r && <p key={s.id}>{s.name} · {copy.drawingRevision(numberFormat.format(r.revision), numberFormat.format(r.page))}<br/><a href={`/api/plinth/jobs/${job.id}/takeoff-files/${r.document.id}`}>{copy.download}</a></p> })}
+  {!job.takeoff?.length && <p>{copy.noDrawings}</p>}<p>{copy.holds}</p></aside></div>
 }

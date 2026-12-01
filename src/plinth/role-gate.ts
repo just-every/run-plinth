@@ -40,9 +40,11 @@ const rules: Record<Exclude<TeamRole, 'project_manager'>, Rule[]> = {
  crew: [...common, rule('GET', `jobs/${id}/time`), rule('POST', `jobs/${id}/time`), rule('POST', `jobs/${id}/time/${id}/correct`), rule('POST', `jobs/${id}/time/(?:consent|location)`)],
 }
 export function roleGate(actor: Actor, request: Request) {
+ const path = new URL(request.url).pathname, prefix = '/api/plinth/'
+ // Personal presentation settings are available to every signed-in role.
+ if (path === prefix + 'my-language' && ['GET', 'POST'].includes(request.method)) return
  if (actor.permissions) enforce(actor, request)
  if (!(actor.role in rules)) return
- const path = new URL(request.url).pathname, prefix = '/api/plinth/'
  const allowed = path.startsWith(prefix) && [...rules[actor.role as keyof typeof rules], ...(['superintendent','estimator','bookkeeper'].includes(actor.role) ? rawMeetingReads : [])].some(([method, pattern]) => method === request.method && pattern.test(path.slice(prefix.length).replace(/\/+$/, '')))
  need(allowed, 'This role does not include that route', 403, 'forbidden')
 }

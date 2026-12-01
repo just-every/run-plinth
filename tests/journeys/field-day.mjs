@@ -37,7 +37,7 @@ try{
  await expect(sup.getByText('Site contacts',{exact:true})).toBeVisible();await expect(sup.getByRole('link',{name:/synthetic-plinth-super-/})).toBeVisible();await expect(sup.getByText('Builder · ',{exact:false})).toBeVisible()
  await expect(sup.getByText('S1 Framing plan · revision 1 · page 1',{exact:false})).toBeVisible();await expect(sup.getByRole('link',{name:'Download current original'})).toBeVisible()
  await expect(sup.getByText('Waiting on Frame addition walls (not started)',{exact:true}).first()).toBeVisible();await expect(sup.getByText('Inspection: Rough framing inspection (requested)',{exact:true}).first()).toBeVisible()
- await expect(sup.getByText('Champlain Lumber',{exact:true})).toBeVisible();await expect(sup.getByText(`Promised ${day(1)}`,{exact:true})).toBeVisible()
+ await expect(sup.getByText('Champlain Lumber',{exact:true})).toBeVisible();await expect(sup.getByText(`Promised ${new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'UTC'}).format(new Date(day(1)+'T00:00:00Z'))}`,{exact:true})).toBeVisible()
  await expect(sup.getByText('Office forecast: project finish',{exact:false})).toBeVisible()
  await capture(sup,'daily-plan')
  await sup.getByRole('button',{name:'Mark “Check stud layout” done'}).click();await expect(sup.getByText('No open checklist items assigned to you on this job.',{exact:true})).toBeVisible()

@@ -11,7 +11,7 @@ import { nativeSignIn } from './native-signin.mjs'
 import { requireStatus } from './diagnostics.mjs'
 
 const name = process.argv[2]
-assert.ok(['collection-reviews', 'invoice-corrections', 'cost-billing', 'actuals-refresh', 'settlements', 'meetings', 'meeting-delegation', 'portfolio', 'report-packets', 'bid-follow-up', 'satisfaction', 'estimate-performance', 'plans', 'drawing-review', 'followup-rules', 'signed-changes', 'room-boards', 'office', 'background-work', 'import-coverage', 'workbook-import', 'file-extraction'].includes(name), 'Choose an installed product journey')
+assert.ok(['collection-reviews', 'invoice-corrections', 'cost-billing', 'actuals-refresh', 'settlements', 'meetings', 'meeting-delegation', 'portfolio', 'report-packets', 'bid-follow-up', 'satisfaction', 'estimate-performance', 'plans', 'drawing-review', 'followup-rules', 'signed-changes', 'room-boards', 'office', 'background-work', 'import-coverage', 'workbook-import', 'file-extraction', 'today-language'].includes(name), 'Choose an installed product journey')
 assert.equal(process.env.HOME, userInfo().homedir, 'Browser-driving Node uses the real account HOME')
 const shots = resolve(process.env.PLINTH_SCREENSHOTS_ROOT ?? 'artifacts/installed', name)
 await mkdir(shots, { recursive: true })
@@ -22,7 +22,7 @@ const stop = () => signal('SIGTERM')
 process.once('SIGTERM', stop); process.once('SIGINT', stop)
 try {
  provider = await providerEdge()
- worker = await installedWorker(provider.outboundService, ['collection-reviews','actuals-refresh','settlements','portfolio','report-packets','bid-follow-up','estimate-performance','followup-rules', 'signed-changes', 'room-boards', 'office', 'background-work', 'import-coverage', 'workbook-import', 'file-extraction'].includes(name) ? {now: Date.parse('2026-10-27T15:00:00Z')} : {})
+ worker = await installedWorker(provider.outboundService, ['collection-reviews','actuals-refresh','settlements','portfolio','report-packets','bid-follow-up','estimate-performance','followup-rules', 'signed-changes', 'room-boards', 'office', 'background-work', 'import-coverage', 'workbook-import', 'file-extraction', 'today-language'].includes(name) ? {now: Date.parse('2026-10-27T15:00:00Z')} : {})
  if (name === 'office') {
   const root = resolve('./dist/site')
   site = createServer(async (request, response) => {
@@ -81,7 +81,7 @@ try {
  const timeout = setTimeout(() => { console.error('Installed journey exceeded twenty minutes'); signal('SIGTERM'); setTimeout(() => signal('SIGKILL'), 5000).unref() }, 20 * 60_000)
  try {
   const code = await new Promise((resolve, reject) => { journey.once('error', reject); journey.once('exit', resolve) })
-  assert.equal(code, 0, `Installed ${journeyName} journey passed at 1440 and 390`)
+  assert.equal(code, 0, `Installed ${journeyName} journey passed`)
  } finally { clearTimeout(timeout); signal('SIGKILL'); journey = undefined }
  }
 } finally {
