@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "2da59e6443c6089ebccded741f03fdd8c8558d17d8cbf313671288bf624f76a2",
+      "sha256": "527074d1e6893925726c3291341309499ea96a79ebef710c687f792cd674c1c0",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "d97eb6e9b1cefd858adbf09d61fea32b755c2847b0a23d005a750633c0149ee0",
+      "sha256": "e5afaff7c4ae20d666a4fa036be9fb37f8e4cfb1945a5943fa192bcd0532096c",
       "executable": false
     },
     "DEMO.md": {
@@ -1073,7 +1073,7 @@
       "executable": false
     },
     "scripts/verify/installed.mjs": {
-      "sha256": "4f6b94c961542c827cab84ac28429c401098fbaf3e88bfe9fcaad988f5df4e15",
+      "sha256": "b1b47c47b4f2ad5f91edabbcb84ed8697366d84f346f57e2faa6c0f2ffda4786",
       "executable": false
     },
     "scripts/verify/native-signin.mjs": {
@@ -5549,7 +5549,7 @@
       "executable": false
     },
     "tests/journeys/schedule-capacity.mjs": {
-      "sha256": "e0bed9753c970b56bbd21006881f2887771e0a3209d15619d3bc9885f791e6db",
+      "sha256": "a73689a3140e510aa59641ff59a4e18f1c75295efd4ebc3e16bfe49011b8fecc",
       "executable": false
     },
     "tests/journeys/schedule-constraints.mjs": {
@@ -5769,7 +5769,7 @@
       "executable": false
     },
     "tests/plinth/schedule-notices.test.mjs": {
-      "sha256": "5c1e023e611069f73bd5f54b23b0e8ef73a347d2aacd4622612740c8f79bdd59",
+      "sha256": "1d75a32d2a7a88f40b88917919828a8f153f6d8b40c47ef2d7c22e8f69e6982e",
       "executable": false
     },
     "tests/plinth/schedule-travel.test.mjs": {

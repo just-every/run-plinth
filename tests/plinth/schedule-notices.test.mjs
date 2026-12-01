@@ -97,8 +97,15 @@ test('SCH-004 — published moves and cancellations require one acknowledgment p
   assert.equal(cancellation.after, null)
   assert.equal(superseded.current, false)
   assert.equal((await ack(second, superseded)).value.error, 'schedule_notice_stale')
-  assert.deepEqual(await event(), {...moved, sequence:String(Number(moved.sequence) + 1), status:'CANCELLED'})
+  const cancelled = {...moved, sequence:String(Number(moved.sequence) + 1), status:'CANCELLED'}
+  assert.deepEqual(await event(), cancelled)
   assert.deepEqual((await builder())[0].recipients.map(r => [r.email, !!r.acknowledged_by]), [[firstEmail,false],[secondEmail,false]])
+
+  const unchangedPreview = await post('/schedule/preview', {calendar, tasks:job.schedules})
+  assert.equal(unchangedPreview.status, 200)
+  await write('/schedule/publish', {calendar, tasks:unchangedPreview.value.preview.tasks, digest:unchangedPreview.value.preview.digest})
+  assert.deepEqual(await notices(second), [cancellation, superseded], 'Publishing identical dates again creates no new obligation')
+  assert.deepEqual(await event(), cancelled)
 
   await write(`/subcontracts/${scopes.get(secondEmail)}/access`, {contact_ids:[], reason:'Remove trade contact assignment'})
   assert.deepEqual(await notices(second), [])

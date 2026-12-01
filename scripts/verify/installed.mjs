@@ -11,7 +11,7 @@ import { nativeSignIn } from './native-signin.mjs'
 import { requireStatus } from './diagnostics.mjs'
 
 const name = process.argv[2]
-assert.ok(['collection-reviews', 'invoice-corrections', 'cost-billing', 'actuals-refresh', 'settlements', 'meetings', 'meeting-delegation', 'portfolio', 'report-packets', 'bid-follow-up', 'satisfaction', 'estimate-performance', 'plans', 'drawing-review', 'followup-rules', 'signed-changes', 'room-boards', 'office', 'background-work', 'import-coverage', 'workbook-import', 'file-extraction'].includes(name), 'Choose an installed product journey')
+assert.ok(['collection-reviews', 'invoice-corrections', 'cost-billing', 'actuals-refresh', 'settlements', 'meetings', 'meeting-delegation', 'portfolio', 'report-packets', 'bid-follow-up', 'satisfaction', 'estimate-performance', 'plans', 'drawing-review', 'followup-rules', 'signed-changes', 'room-boards', 'office', 'background-work', 'import-coverage', 'workbook-import', 'file-extraction', 'schedule-capacity'].includes(name), 'Choose an installed product journey')
 assert.equal(process.env.HOME, userInfo().homedir, 'Browser-driving Node uses the real account HOME')
 const shots = resolve(process.env.PLINTH_SCREENSHOTS_ROOT ?? 'artifacts/installed', name)
 await mkdir(shots, { recursive: true })
@@ -62,6 +62,13 @@ try {
  const client = await browser.newContext(), clientPage = await client.newPage()
  await nativeSignIn(clientPage, 'client@dev.localhost')
  await client.storageState({ path: clientState })
+ if (name === 'schedule-capacity') {
+  const email = 'admin@dev.localhost', admin = await browser.newContext()
+  await requireStatus(await post('/auth/invite', { email, displayName: 'Dev admin', role: 'admin', returnTo: '/app' }), 202, 'Native administrator invitation', worker)
+  await nativeSignIn(await admin.newPage(), email)
+  process.env.PLINTH_ADMIN_STATE = join(scratch, 'admin.json')
+  await admin.storageState({ path: process.env.PLINTH_ADMIN_STATE })
+ }
  await browser.close(); browser = undefined
  console.log(`Installed ${name}: emitted Worker, migrated D1, native email sign-in; provider boundary is synthetic`)
  for(const journeyName of name==='followup-rules'?['followup-rules','collection-reviews']:name==='cost-billing'?['cost-billing','actuals-refresh']:name==='meetings'?['meeting-delegation','meeting-raw-grants','meetings']:name==='background-work'?['file-extraction','background-work']:name==='plans'?['plans','submittals','drawing-review','room-boards']:name==='office'?['estimates','invoices']:[name]){
