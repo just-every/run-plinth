@@ -53,7 +53,7 @@ Open the new private sign-in link. To return to the owner, run `rer dev --as own
 
 ## Create your first job
 
-In **Jobs**, enter the job name, the client's email and the site address, then press **Create job**. Open **Quote**, prepare the scope and amount, and record acceptance only after the client has actually agreed. Follow [Run a job](MAIN-FLOWS.md) for the complete workflow.
+In **Jobs**, enter the job name, the client's email and the site address, then press **Create job**. Open **Quote** and prepare the scope and amount. Present the revision for clients to sign online, or record their acceptance once they have agreed outside Plinth. Follow [Run a job](MAIN-FLOWS.md) for the complete workflow.
 
 If your accepted jobs already exist in a spreadsheet, use [Move in](MOVE-IN.md) to preview and import the documented CSV format.
 

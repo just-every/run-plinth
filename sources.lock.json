@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "0a6e3a6d581b1c69c3fe8cf527eafa5069b1c906afb9e6e4374934427eba86ba",
+      "sha256": "0a38a6763fe3d4b7b11174e5450eb8f4564b32a7602807556a50c011fe488995",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e5fac34ec51e20f062caa9f841b5051ab0707cdebcc540cbd481bc7cc9dbf654",
+      "sha256": "99e05fb64e2b67a3dbe505ae0873e31ac2150d4f31753664db6295e17c6f1960",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "1dd727eb8d9efe118b4cf5330018b56882b8e7d77628b95381e0bb82ec30dc36",
+      "sha256": "80b7257402d06354a39c4fbc1bf03d3dad6f21258845b84dd9025d405e922f6a",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -217,7 +217,7 @@
       "executable": false
     },
     "docs/GETTING-STARTED.md": {
-      "sha256": "a37ce20181efa8a801258bae89018d5641b8b8dc4dbb735768c10f4c3e2aca0a",
+      "sha256": "810a00be294f94d0e5e8ad0775ee6adcb6aa5d3fbb4a82dae29d53c3025d6386",
       "executable": false
     },
     "docs/IMPORT.md": {
@@ -225,7 +225,7 @@
       "executable": false
     },
     "docs/MAIN-FLOWS.md": {
-      "sha256": "ba326f4ae6b3260fc3394a5b86625f30b4e174d2d5592869d4b01afcea45ff7f",
+      "sha256": "f6e33395785bc99cfce33286b9178da394f84f763d22772902b4d58720392cd2",
       "executable": false
     },
     "docs/MOVE-IN.md": {
@@ -829,7 +829,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "419f63afec8270e6cd7c471519489fa9c46d9e608f2df525e5d5b6f1575fdd30",
+      "sha256": "5bb9c85699874eba862227e8b8a44829780dec0009456244d06fb22cdfc64234",
       "executable": false
     },
     "RELEASE.json": {
@@ -1073,7 +1073,7 @@
       "executable": false
     },
     "scripts/verify/installed.mjs": {
-      "sha256": "4f6b94c961542c827cab84ac28429c401098fbaf3e88bfe9fcaad988f5df4e15",
+      "sha256": "23ff3c25d4c3d0cbc9e95dcddfe7776d49ba9e926c469986175ad51309cef7ce",
       "executable": false
     },
     "scripts/verify/native-signin.mjs": {
@@ -5514,6 +5514,10 @@
     },
     "tests/journeys/punch.mjs": {
       "sha256": "ec8b54cb56512f211dd13fb411d17f9b8f37965fe757a46f4dffc0780eed3921",
+      "executable": false
+    },
+    "tests/journeys/quote-proposals.mjs": {
+      "sha256": "7298ce137cff6078d6640309951085d4be3d898196fea49ef419624a057a8886",
       "executable": false
     },
     "tests/journeys/report-packets.mjs": {

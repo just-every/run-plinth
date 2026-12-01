@@ -7,10 +7,11 @@ Start with the client's accepted quote. Book the trades on the schedule, keep da
 1. In **Jobs**, create a job with its name, client email and site address (or press **New job** in the top bar).
 2. Open **Quote**. Enter **Scope of work**, **Quote total (including sales tax if applicable)** and any **Terms and inclusions**.
 3. Press **Prepare quote revision**. You can prepare a new revision before acceptance; only the latest draft can be accepted.
-4. After the client agrees, select the actual **Acceptance method** and enter a **Client acceptance reference** identifying that agreement.
-5. Press **Record client acceptance**.
+4. To collect signatures online, invite the signers as clients in **People & access**. Additional signers need access through an authorized contact on the job's **Customer** tab. In **Quote**, choose **Present for online signature**, select the signers and set an expiry. Review the budget allocations and enter why work will be scheduled separately. Press **Present fixed-price proposal**.
+5. Each designated client signs in, opens the job's **Quote** tab, reviews the proposal and signs using their account name and the consent checkbox. Each can also decline or ask for a revision. If the terms or expiry change, prepare a new quote revision and present it again.
+6. After the last signature, the job becomes active and Plinth freezes the original budget and billing baseline. In **Quote**, select **Download signed proposal** for the complete signed copy.
 
-The job becomes active and opens on its **Schedule**. The accepted quote and its recorded acceptance stay fixed. Use a change order for later scope or price changes. Quote acceptance records agreement you obtained outside Plinth; the client approves change orders through their own Plinth sign-in.
+To record an agreement reached outside Plinth, choose **Record external acceptance**, enter the method and reference, and review the schedule choice and budget allocations before pressing **Record client acceptance**. Use a change order for any scope or price changes after acceptance.
 
 ## Book trades on the schedule
 
