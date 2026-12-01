@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "075d63f2aaa15e74eea4caca4c231f17d3d5381855c537f768598a0b7eb56dc7",
+      "sha256": "5942c0be5e211e5f1ed6a9b5973148fc8b1648ae89d8a4ebfe100c5003a8fd85",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "096d80d0b22b9f360488ab794aa6d9217b1ee0d765ef69444feacd0c72496b42",
+      "sha256": "907670367b418f84ef0869e4980528f3429fb78f9a746de95af69933f724b2a0",
       "executable": false
     },
     "DEMO.md": {
@@ -1073,7 +1073,7 @@
       "executable": false
     },
     "scripts/verify/installed.mjs": {
-      "sha256": "4f6b94c961542c827cab84ac28429c401098fbaf3e88bfe9fcaad988f5df4e15",
+      "sha256": "e57b9bd3fd3aad9a5562d886c3e4cb835d2b59fe878aceaac8c10d336f84cc39",
       "executable": false
     },
     "scripts/verify/native-signin.mjs": {
@@ -5093,7 +5093,7 @@
       "executable": false
     },
     "src/ui/selections.tsx": {
-      "sha256": "d964885f64e4917f42b678d36d161bd1a57dd8c84e016e31ea719eb641c32244",
+      "sha256": "680fef7751b78acac661e2942e2f91bd9cda19445fe6f5c7d7c94c392ddec147",
       "executable": false
     },
     "src/ui/shared.tsx": {
@@ -5556,6 +5556,10 @@
       "sha256": "b395250d7cfba44f49deb3155077493a26f5e131db116c67dd2e1383e8788fbc",
       "executable": false
     },
+    "tests/journeys/selection-deadlines.mjs": {
+      "sha256": "da6431304fbfd5dd0470343fd253229e538dd2af1adc6c00281ba5a251095efe",
+      "executable": false
+    },
     "tests/journeys/selection-decisions.mjs": {
       "sha256": "ff5d8acca7e3fd50ca1b95454a43dcd8235998afc04eb83c756222226cd16226",
       "executable": false
@@ -5737,7 +5741,7 @@
       "executable": false
     },
     "tests/plinth/purchase-orders.test.mjs": {
-      "sha256": "9bfb2337ec4d476f4ee6fe53d221261d49fa892835796f12c6100d2381ae6cb1",
+      "sha256": "0ab1f740560c4858b5a6683718d3c1e3035dae23652fec3081bf1f3967411007",
       "executable": false
     },
     "tests/plinth/recovery-evidence-support.mjs": {
@@ -5773,7 +5777,7 @@
       "executable": false
     },
     "tests/plinth/selections.test.mjs": {
-      "sha256": "959e6fb54a6042a2d3e1e90dff25138e7a45b7c4147ffe9dc02e98a09cae2025",
+      "sha256": "b361f5a33274b6c55ea57d86878d6f4e993b1d601f38a9319343f15cc3672df1",
       "executable": false
     },
     "tests/plinth/signed-change-support.mjs": {

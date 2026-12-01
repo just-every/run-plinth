@@ -111,6 +111,9 @@ test('AGENT-004 — a booked tile installation moves the decision cutoff, and a 
   assert.equal(tracked().status, 'closed')
   assert.equal((await clientView()).revisions.at(-1).schedule_case.status, 'closed')
   assert.equal(job.orders[0].receipts.at(-1).recorded_by.role, 'owner')
+  await save(`${po}/return`, { lines: [{ line_id: lineId, quantity: '0.5' }], reason: 'Damaged tile returned', reference: 'Tile return ticket' })
+  assert.equal(tracked().status, 'open')
+  assert.equal(current().procurement[0].quantities[0].outstanding, '0.5')
  } finally { await f.close() }
 })
 

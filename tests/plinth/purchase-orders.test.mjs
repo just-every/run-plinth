@@ -118,6 +118,18 @@ test('SUB-005 — itemized cost-coded vendor PO from the budget: acknowledgment,
   const heldDocument=await api('/jobs/'+job.id+'/orders/'+gatedOrder+'/document',undefined,{method:'GET'});assert.equal(heldDocument.value.error,'submittal_unapproved')
   r = await f.json(`/api/plinth/jobs/${job.id}`, { cookie: client }); assert.equal(r.status, 200)
   assert.deepEqual(r.value.job.orders, []); assert.ok(!JSON.stringify(r.value).includes('Green Mountain Cabinet'), 'Clients never see vendor POs')
+
+  // Half of a one-cent line rounds to its full value, but the other half still needs delivery evidence.
+  r = await act('/orders', { supplier: 'Sample supplier', description: 'Tile sample lot', source: { kind: 'budget', cost_code: '12-350' }, lines: [{ id: 'samples', description: 'Sample lot', cost_code: '12-350', quantity: '1', unit: 'lot', unit_cents: 1 }] })
+  assert.equal(r.status, 200)
+  const sample = `/orders/${r.value.record.id}`
+  assert.equal((await act(`${sample}/issue`)).status, 200)
+  const receiveSamples = reference => act(`${sample}/receive`, { lines: [{ line_id: 'samples', quantity: '0.5' }], reference })
+  r = await receiveSamples('Sample ticket first half'); assert.equal(r.status, 200); assert.equal(r.value.record.receipts[0].amount_cents, 1)
+  const sampleState = async () => (await api(`/jobs/${job.id}${sample}`, undefined, { method: 'GET' })).value.fulfillment
+  assert.equal((await sampleState()).delivery_status, 'partially_received')
+  r = await receiveSamples('Sample ticket second half'); assert.equal(r.status, 200); assert.equal(r.value.record.receipts[1].amount_cents, 0)
+  assert.equal((await sampleState()).delivery_status, 'received')
  } finally { await f.close() }
 })
 
