@@ -2,6 +2,78 @@ import {setPortalFeatures} from './helpers.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createFixture} from './helpers.mjs'
+import {setup as invoiceFixture} from './payment-fixture.mjs'
+
+test('SET-001 — invoice branding and numbering are frozen at issue', async () => {
+ const { f, client, foreign, agent, api, draw, job } = await invoiceFixture()
+ try {
+  const firstLogo = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgUPgPAAFDASDGsDyZAAAAAElFTkSuQmCC'
+  const secondLogo = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPYv58BAAO/AX/25HSQAAAAAElFTkSuQmCC'
+  const companyPath = '/api/plinth/company'
+  const save = (body, auth = { cookie: f.owner }) => f.json(companyPath, { method: 'PUT', ...auth, body })
+  const settings = {
+   expected_version: 0, name: 'Maple & Birch', time_zone: 'America/New_York', phone: '802.555.0142',
+   address: { line1: '148 Pine Street', city: 'Burlington', state: 'VT', zip: '05401' },
+   invoice_prefix: 'maple', invoice_logo: { base64: firstLogo }
+  }
+  assert.equal((await save(settings, { token: agent })).status, 403)
+  assert.equal((await save(settings, { cookie: client })).status, 403)
+  assert.equal((await save({ ...settings, invoice_prefix: '<MAPLE>' })).status, 400)
+  assert.equal((await save({ ...settings, invoice_logo: { base64: Buffer.from('<svg/>').toString('base64') } })).status, 400)
+  const saved = await save(settings)
+  assert.equal(saved.status, 200, JSON.stringify(saved.value))
+  assert.equal(saved.value.company.invoice_prefix, 'MAPLE')
+  assert.deepEqual(saved.value.company.invoice_logo, { mime: 'image/png', base64: firstLogo })
+
+  const originalPath = id => `/api/plinth/jobs/${job().id}/invoices/${id}/document.html`
+  const printable = async (id, cookie = client) => {
+   const response = await f.request(originalPath(id), { cookie })
+   assert.equal(response.status, 200)
+   assert.match(response.headers.get('content-security-policy'), /img-src data:/)
+   return Buffer.from(await response.arrayBuffer())
+  }
+  const first = await draw(10000, 'First deposit')
+  const firstOriginal = await printable(first)
+  assert.match(firstOriginal.toString(), /Invoice MAPLE-000001/)
+  assert.match(firstOriginal.toString(), /Maple &amp; Birch/)
+  assert.ok(firstOriginal.includes('data:image/png;base64,' + firstLogo))
+  assert.equal((await f.request(originalPath(first), { cookie: foreign })).status, 404)
+
+  const invoices = `/jobs/${job().id}/invoices`
+  const draft = await api(invoices, {
+   method: 'POST', body: {
+    expected_version: job().version, kind: 'deposit', description: 'Second deposit', amount_cents: 10000,
+    recipient_email: 'client@example.com', due_on: '2026-11-15', terms: 'Pay by check'
+   }
+  })
+  assert.equal(draft.status, 200, JSON.stringify(draft.value))
+  const secondSettings = { ...settings, expected_version: 1, name: 'Birch Builders', invoice_prefix: 'BIRCH-US', invoice_logo: { base64: secondLogo } }
+  const changed = await save(secondSettings)
+  assert.equal(changed.status, 200, JSON.stringify(changed.value))
+  assert.equal((await save(secondSettings)).status, 409)
+  const second = draft.value.record.id
+  const issued = await api(`${invoices}/${second}/issue`, { method: 'POST', body: { expected_version: draft.value.job.version } })
+  assert.equal(issued.status, 200, JSON.stringify(issued.value))
+  assert.equal(issued.value.record.number, 'BIRCH-US-000002')
+  const secondOriginal = await printable(second)
+  assert.match(secondOriginal.toString(), /Invoice BIRCH-US-000002/)
+  assert.match(secondOriginal.toString(), /Birch Builders/)
+  assert.ok(secondOriginal.includes('data:image/png;base64,' + secondLogo))
+  assert.deepEqual(await printable(first), firstOriginal)
+
+  const { invoice_logo: _logo, invoice_prefix: _prefix, ...companyOnly } = secondSettings
+  const updated = await save({ ...companyOnly, expected_version: 2 })
+  assert.equal(updated.status, 200, JSON.stringify(updated.value))
+  assert.deepEqual((await f.json(companyPath, { cookie: f.owner })).value.company.invoice_logo, changed.value.company.invoice_logo)
+  assert.equal(updated.value.company.invoice_prefix, 'BIRCH-US')
+  const cleared = await save({ ...companyOnly, expected_version: 3, invoice_prefix: '', invoice_logo: null })
+  assert.equal(cleared.status, 200, JSON.stringify(cleared.value))
+  const thirdOriginal = await printable(await draw(10000, 'Third deposit'))
+  assert.match(thirdOriginal.toString(), /Invoice INV-000003/)
+  assert.doesNotMatch(thirdOriginal.toString(), /<img/)
+  assert.deepEqual(await printable(second), secondOriginal)
+ } finally { await f.close() }
+})
 
 test('BILL-005 — human corrections preserve paid and retained invoices, close reviewed tax exactly, isolate disputed write-offs and void only untouched requests',async()=>{
  const f=await createFixture();try{

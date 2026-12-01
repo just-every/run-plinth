@@ -2,6 +2,8 @@ import { costBilling, costBillingAccess, refreshCostBilling } from './cost-billi
 import { correctInvoice, isInvoiceCorrection } from './invoice-corrections'
 import { requireReviewedInvoiceCapacity } from './invoice-correction-pricing'
 import { requireJobManager } from './auth'
+import { digest, fromBase64 } from './attachments'
+import { company, DEFAULT_INVOICE_PREFIX } from './company'
 import { clientAccess } from './job-customers'
 import { cents, find, need, recordApproval, stamp, sum, text, type Actor, type Input, type Job } from './model'
 import { invoiceDigest, invoiceLines, invoiceSources } from './invoice-pricing'
@@ -101,9 +103,20 @@ export async function invoiceAction(db: D1Database, job: Job, actor: Actor, inpu
   const counter = await db.prepare('SELECT next_number FROM pl_invoice_sequence WHERE id=1').first<{ next_number: number }>()
   need(counter && Number.isSafeInteger(counter.next_number) && counter.next_number > 0 && counter.next_number < 1_000_000_000_000, 'Invoice numbering is unavailable', 409, 'invoice_sequence')
   writes.push(db.prepare('INSERT INTO pl_guard(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM pl_invoice_sequence WHERE id=1 AND next_number=?) THEN 1 ELSE 0 END').bind(counter.next_number), db.prepare('UPDATE pl_invoice_sequence SET next_number=next_number+1 WHERE id=1 AND next_number=?').bind(counter.next_number))
-  const number = `INV-${String(counter.next_number).padStart(6, '0')}`, withheld_cents = sources.application?.retainage?.current_withheld_cents ?? 0
+  // The installation clock guards this settings read as well as the job and counter writes.
+  const settings = await company(db)
+  const branding: InvoiceSnapshot['branding'] = settings ? { company_name: settings.name } : undefined
+  if (branding && settings?.invoice_logo) {
+   const { mime, base64 } = settings.invoice_logo
+   const bytes = fromBase64(base64), checksum = await digest(bytes)
+   const logo = { id: `${job.id}:invoice-logo:${checksum}`, name: 'Invoice logo', mime, size: bytes.length, checksum }
+   // Keep one copy of each issued logo per job in the existing attachment custody.
+   writes.push(db.prepare('INSERT INTO pl_attachments(id,job_id,entry_id,name,mime,checksum,size,bytes) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(logo.id, job.id, row.id, logo.name, mime, checksum, logo.size, bytes.buffer))
+   branding.logo = logo
+  }
+  const number = `${settings?.invoice_prefix ?? DEFAULT_INVOICE_PREFIX}-${String(counter.next_number).padStart(6, '0')}`, withheld_cents = sources.application?.retainage?.current_withheld_cents ?? 0
   const payable_cents = sources.retainage?.current.current_net_cents ?? sum([row.amount_cents, -withheld_cents]); need(row.kind==='cost_plus'||payable_cents >= 0, 'Withholding cannot exceed the invoice gross', 409, 'invoice_balance')
-  row.issued = structuredClone({ ...(sources.cost_billing?{adjusts_invoice_numbers:sources.cost_billing.prior_invoice_ids.map(id=>find(invoiceRows(job),id).number!)}:{}), format: 'plinth-invoice-v1', number, issued_by: stamp(actor), job_id: job.id, job_name: job.name, job_address: job.address, time_zone: job.time_zone ?? 'UTC', currency: 'USD', kind: row.kind, description: row.description, due_on: row.due_on, terms: row.terms, recipient_email: row.recipient_email, ...(row.source_application_id ? { source_application_id: row.source_application_id } : {}), gross_cents: row.amount_cents, withheld_cents, payable_cents, earned_revenue_cents: row.kind === 'deposit' ? 0 : sum(lines.map(l => l.subtotal_cents)), subtotal_cents: sum(lines.map(l => l.subtotal_cents)), tax_cents: sum(lines.map(l => l.tax_cents)), lines, sources })
+  row.issued = structuredClone({ ...(sources.cost_billing?{adjusts_invoice_numbers:sources.cost_billing.prior_invoice_ids.map(id=>find(invoiceRows(job),id).number!)}:{}), format: 'plinth-invoice-v1', number, issued_by: stamp(actor), ...(branding ? { branding } : {}), job_id: job.id, job_name: job.name, job_address: job.address, time_zone: job.time_zone ?? 'UTC', currency: 'USD', kind: row.kind, description: row.description, due_on: row.due_on, terms: row.terms, recipient_email: row.recipient_email, ...(row.source_application_id ? { source_application_id: row.source_application_id } : {}), gross_cents: row.amount_cents, withheld_cents, payable_cents, earned_revenue_cents: row.kind === 'deposit' ? 0 : sum(lines.map(l => l.subtotal_cents)), subtotal_cents: sum(lines.map(l => l.subtotal_cents)), tax_cents: sum(lines.map(l => l.tax_cents)), lines, sources })
   need(sum(lines.map(l => l.gross_cents)) === row.amount_cents, 'Invoice lines do not reconcile', 409, 'invoice_balance')
   row.number = number; row.status = 'issued'; recordApproval(job, actor, 'invoice.issue', row, row.issued)
  } else {
@@ -154,7 +167,17 @@ export async function invoiceAction(db: D1Database, job: Job, actor: Actor, inpu
 const escape = (value: unknown) => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const usd = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value / 100)
 /** The printable original reads the frozen issue only, never the current receipt/allocation ledger. */
-export function invoiceDocument(invoice: Invoice, _job?: Job): string {
+export async function invoiceDocument(db: D1Database, invoice: Invoice): Promise<string> {
  const s = invoice.issued; need(s, 'Issue the invoice before downloading its original', 409, 'invoice_state')
- return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(s.number)}</title><style>body{font:16px system-ui;margin:24px;color:#172b36}main{max-width:100%;overflow:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px;border-bottom:1px solid #bbb}@media print{body{margin:0}}</style><h1>Invoice ${escape(s.number)}</h1><h2>${escape(s.job_name)}</h2><p>${escape(s.job_address)}</p><p>${escape(s.description)} · ${escape(s.kind)} · USD</p><p>Bill to ${escape(s.recipient_email)}<br>Due ${escape(s.due_on)} inclusive in ${escape(s.time_zone)}<br>Terms: ${escape(s.terms)}</p><main><table><tr><th>Description</th><th>Before tax</th><th>Tax</th><th>Total</th></tr>${s.lines.map(l => `<tr><td>${escape(l.description)}</td><td>${usd(l.subtotal_cents)}</td><td>${usd(l.tax_cents)}</td><td>${usd(l.gross_cents)}</td></tr>`).join('')}</table></main>${s.adjusts_invoice_numbers?.length?`<p>Adjustment following ${s.adjusts_invoice_numbers.map(escape).join(', ')}. Earlier issued invoices remain unchanged.</p>`:''}<p>Gross ${usd(s.gross_cents)} · Withheld ${usd(s.withheld_cents)} · Original payable ${usd(s.payable_cents)}</p><p>${s.kind === 'deposit' ? 'Deposit liability arises only from recorded receipts; this request earns no revenue.' : 'Gross includes reviewed source amounts; withholding does not change gross earned value.'}</p><p>${escape(s.sources.tax_verification)}. This commercial invoice does not certify work completion, legal tax treatment, receipt or movement of funds. Current receipts and deposit allocations are a separate ledger.</p><p>Issued by ${escape(s.issued_by.name)} at ${escape(s.issued_by.at)}</p></html>`
+ const logo = s.branding?.logo
+ let logoHtml = ''
+ if (logo) {
+  const stored = await db.prepare('SELECT bytes FROM pl_attachments WHERE id=? AND job_id=?').bind(logo.id, s.job_id).first<{ bytes: ArrayBuffer }>()
+  need(stored, 'Issued invoice logo is missing', 503, 'photo_missing')
+  const bytes = new Uint8Array(stored.bytes)
+  need(bytes.length === logo.size && await digest(bytes) === logo.checksum, 'Issued invoice logo integrity check failed', 503, 'photo_integrity')
+  const base64 = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
+  logoHtml = `<img src="data:${escape(logo.mime)};base64,${base64}" alt="" style="max-width:min(180px,100%);max-height:80px;object-fit:contain">`
+ }
+ return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(s.number)}</title><style>body{font:16px system-ui;margin:24px;color:#172b36}main{max-width:100%;overflow:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px;border-bottom:1px solid #bbb}@media print{body{margin:0}}</style>${s.branding ? `<header>${logoHtml}<p>${escape(s.branding.company_name)}</p></header>` : ''}<h1>Invoice ${escape(s.number)}</h1><h2>${escape(s.job_name)}</h2><p>${escape(s.job_address)}</p><p>${escape(s.description)} · ${escape(s.kind)} · USD</p><p>Bill to ${escape(s.recipient_email)}<br>Due ${escape(s.due_on)} inclusive in ${escape(s.time_zone)}<br>Terms: ${escape(s.terms)}</p><main><table><tr><th>Description</th><th>Before tax</th><th>Tax</th><th>Total</th></tr>${s.lines.map(l => `<tr><td>${escape(l.description)}</td><td>${usd(l.subtotal_cents)}</td><td>${usd(l.tax_cents)}</td><td>${usd(l.gross_cents)}</td></tr>`).join('')}</table></main>${s.adjusts_invoice_numbers?.length?`<p>Adjustment following ${s.adjusts_invoice_numbers.map(escape).join(', ')}. Earlier issued invoices remain unchanged.</p>`:''}<p>Gross ${usd(s.gross_cents)} · Withheld ${usd(s.withheld_cents)} · Original payable ${usd(s.payable_cents)}</p><p>${s.kind === 'deposit' ? 'Deposit liability arises only from recorded receipts; this request earns no revenue.' : 'Gross includes reviewed source amounts; withholding does not change gross earned value.'}</p><p>${escape(s.sources.tax_verification)}. This commercial invoice does not certify work completion, legal tax treatment, receipt or movement of funds. Current receipts and deposit allocations are a separate ledger.</p><p>Issued by ${escape(s.issued_by.name)} at ${escape(s.issued_by.at)}</p></html>`
 }
