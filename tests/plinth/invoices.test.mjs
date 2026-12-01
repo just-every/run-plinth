@@ -577,3 +577,109 @@ test('Signed change application reconciles native budget and SOV once, publishes
  const f=await createFixture({now:Date.parse('2026-10-27T15:00:00Z')})
  try{await (await import('./collection-support.mjs')).collectionMoneyProof(f)}finally{await f.close()}
 })
+
+test('AUTO-004 — clients see one receipt per posted allocation and linked returns reopen only their invoice', async () => {
+ const f = await createFixture({ now: Date.parse('2026-10-27T15:00:00Z') })
+ try {
+  const { collectionFixture } = await import('./collection-support.mjs')
+  const c = await collectionFixture(f), j = c.j
+  const [first, second] = c.ids
+  const root = '/jobs/' + j.job.id, inbox = root + '/receipt-inbox'
+  const readInbox = async cookie => {
+   const response = await c.api(inbox, undefined, cookie)
+   assert.equal(response.status, 200, JSON.stringify(response.value))
+   return response.value
+  }
+  const contactEmail = 'synthetic-plinth-receipt-contact@example.invalid'
+  const contact = await f.invite(contactEmail, 'Other authorized job contact')
+  const foreign = await f.invite('synthetic-plinth-receipt-foreign@example.invalid')
+  const admin = await f.invite('synthetic-plinth-receipt-admin@example.invalid', 'Office administrator', 'admin')
+  const agent = await f.agent()
+  const customer = await c.api('/customers', {
+   name: 'Synthetic billing household', kind: 'household',
+   contacts: [{ id: 'contact', name: 'Other authorized job contact', email: contactEmail }],
+   properties: [{ id: 'site', label: 'Renovation', address: '22 Synthetic Street' }],
+  })
+  assert.equal(customer.status, 201, JSON.stringify(customer.value))
+  await j.act('/customer', { customer_id: customer.value.customer.id, property_id: 'site', client_contact_ids: ['contact'] })
+  assert.equal((await c.api(root, undefined, contact)).status, 200)
+  assert.equal((await f.request('/api/plinth' + inbox)).status, 401)
+  assert.equal((await c.api(inbox, undefined, foreign)).status, 404)
+  assert.equal((await c.api(inbox, undefined, admin)).status, 403)
+  assert.equal((await f.request('/api/plinth' + inbox, { token: agent })).status, 403)
+  for (const cookie of [c.client, admin]) {
+   assert.equal((await c.api(inbox, { enabled: true, expected_version: j.job.version }, cookie)).status, 403)
+  }
+  assert.deepEqual(await readInbox(c.client), { enabled: false, receipts: [] })
+  const messages = f.messages.length
+  const partial = {
+   amount_cents: 12000, received_on: '2026-10-29', method: 'bank', confirm: true,
+   reference: 'synthetic-plinth-bank-inbox', evidence: 'Private statement evidence',
+   allocations: [{ invoice_id: first, amount_cents: 10000 }, { invoice_id: second, amount_cents: 2000 }],
+  }
+  const partialVersion = j.job.version
+  const bank = (await j.act('/remittances', partial)).record
+  assert.deepEqual(await readInbox(c.client), { enabled: false, receipts: [] }, 'Posting alone does not enable the inbox')
+  await j.act('/receipt-inbox', { enabled: true })
+  const partialInbox = await readInbox(c.client)
+  const byInvoice = id => partialInbox.receipts.find(r => r.invoice_id === id)
+  assert.equal(partialInbox.receipts.length, 2, 'One split remittance produces one receipt per allocation')
+  for (const allocation of bank.allocations) {
+   assert.deepEqual(byInvoice(allocation.invoice_id), {
+    id: allocation.receipt_id, invoice_id: allocation.invoice_id,
+    invoice_number: j.job.invoices.find(i => i.id === allocation.invoice_id).number,
+    amount_cents: allocation.amount_cents, posted_on: '2026-10-29', method: 'bank', returns: [],
+   })
+  }
+  for (const expected_version of [partialVersion, j.job.version]) {
+   const replay = await c.api(root + '/remittances', { ...partial, expected_version })
+   assert.equal(replay.status, 409)
+  }
+  assert.deepEqual(await readInbox(c.client), partialInbox)
+  assert.deepEqual(await readInbox(contact), { enabled: true, receipts: [] }, 'Job access alone does not grant access to another client’s receipts')
+
+  const preview = async () => (await c.previewReview(await c.saveReview())).invoices
+  const outstanding = (await preview()).find(i => i.invoice_id === first)
+  assert.equal(outstanding.collectible_cents, 35000)
+  assert.ok(outstanding.actions.length && outstanding.actions.every(a => a.status === 'eligible'))
+  const check = (await j.act('/remittances', {
+   amount_cents: 35000, received_on: '2026-10-30', method: 'check', confirm: true,
+   reference: 'synthetic-plinth-check-inbox', evidence: 'Private check evidence',
+   allocations: [{ invoice_id: first, amount_cents: 35000 }],
+  })).record
+  const settled = await preview(), covered = settled.find(i => i.invoice_id === first)
+  assert.equal(covered.collectible_cents, 0)
+  assert.equal(covered.monetary_state, 'covered_by_recorded_receipts')
+  assert.ok(covered.actions.length && covered.actions.every(a => a.status === 'withheld'))
+  const paidInbox = await readInbox(c.client)
+  assert.equal(paidInbox.receipts.length, 3)
+  const checkId = check.allocations[0].receipt_id
+  const checkReceipt = paidInbox.receipts.find(r => r.id === checkId)
+  assert.equal(checkReceipt.method, 'check')
+  assert.equal(checkReceipt.amount_cents, 35000)
+
+  const returnPath = '/remittances/' + check.id + '/return'
+  const returned = { returned_on: '2026-10-30', reference: 'synthetic-plinth-return-inbox', reason: 'Private returned check evidence', confirm: true }
+  await j.act(returnPath, returned)
+  const reversal = j.job.invoices.find(i => i.id === first).receipts.find(r => r.reversal_of === checkId)
+  assert.equal((await c.api(root + returnPath, { ...returned, expected_version: j.job.version })).status, 409)
+  const returnedInbox = await readInbox(c.client)
+  assert.deepEqual(returnedInbox.receipts, paidInbox.receipts.map(receipt => receipt.id === checkId
+   ? { ...receipt, returns: [{ id: reversal.id, posted_on: '2026-10-30', amount_cents: -35000 }] }
+   : receipt))
+  const reopened = await preview(), invoice = reopened.find(i => i.invoice_id === first)
+  assert.equal(invoice.monetary_state, 'reopened_after_recorded_return')
+  assert.equal(invoice.collectible_cents, 35000)
+  assert.ok(invoice.actions.length && invoice.actions.every(a => a.status === 'eligible' && a.amount_cents === 35000))
+  assert.deepEqual(reopened.filter(i => i.invoice_id !== first), settled.filter(i => i.invoice_id !== first))
+  assert.equal(f.messages.length, messages)
+
+  await j.act('/receipt-inbox', { enabled: false })
+  assert.deepEqual(await readInbox(c.client), { enabled: false, receipts: [] })
+  await j.act('/receipt-inbox', { enabled: true })
+  assert.deepEqual(await readInbox(c.client), returnedInbox)
+  await j.act('/portal-policy', { disabled: { client: ['billing'], subcontractor: [] }, reason: 'Owner withdrew billing access' })
+  assert.equal((await c.api(inbox, undefined, c.client)).status, 404)
+  assert.deepEqual(await readInbox(f.owner), returnedInbox)
+ } finally { await f.close() }
+})

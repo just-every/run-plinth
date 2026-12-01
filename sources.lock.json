@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "0a6e3a6d581b1c69c3fe8cf527eafa5069b1c906afb9e6e4374934427eba86ba",
+      "sha256": "eca3c4553d42a6ac008a0736f40f5ed2cec71533064e05eefe6a703c86646691",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e5fac34ec51e20f062caa9f841b5051ab0707cdebcc540cbd481bc7cc9dbf654",
+      "sha256": "892cc202627cd634d63e2eca947f4ea5a4c6de86b04b78a7881101d89a117a2a",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "1dd727eb8d9efe118b4cf5330018b56882b8e7d77628b95381e0bb82ec30dc36",
+      "sha256": "d0b52308ef7a89d486a627e7a3be78e8811c891b686b8a7e505ab0dbb23cf144",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -3689,7 +3689,7 @@
       "executable": false
     },
     "src/plinth/http.ts": {
-      "sha256": "b88d1e7ec07da9a27078b9a6db6bc5dceef64387deaad5160d34a63ff9c3a9a8",
+      "sha256": "037a9c65448d966fb0ca5c52507b1340bb60f2e55a0748f35ec3b19d5df44d47",
       "executable": false
     },
     "src/plinth/import-context.ts": {
@@ -3829,7 +3829,7 @@
       "executable": false
     },
     "src/plinth/model.ts": {
-      "sha256": "40e86aebbc9fae6a0e08b088bbfdf811f76eb4c4db47d06ccadec655b096e184",
+      "sha256": "af157d45e10797f7ecf17f16a74f64efbfc6e2d7664d6e6e565ed5559cba8e13",
       "executable": false
     },
     "src/plinth/opening-export.ts": {
@@ -3950,6 +3950,10 @@
     },
     "src/plinth/quotes.ts": {
       "sha256": "19cf24141f5f02f69dc23612f66090ff56cb350db1d19fc1d43742ae5173f54d",
+      "executable": false
+    },
+    "src/plinth/receipt-inbox.ts": {
+      "sha256": "6a01113a1999f6e8e5761198d11766debd114266b268c49ffc264d901daa3401",
       "executable": false
     },
     "src/plinth/refund-posting.ts": {
@@ -4913,7 +4917,7 @@
       "executable": false
     },
     "src/ui/invoices.tsx": {
-      "sha256": "5b8ddfb409b96a4cc6d70b1d5930e0bece357ba7ec40cb19f276a4929128e592",
+      "sha256": "a8ede9eab636b9b5efaed697c3d9f65271ad3275cfc25b615d3353a38d66dad4",
       "executable": false
     },
     "src/ui/job-customer.tsx": {
@@ -5369,7 +5373,7 @@
       "executable": false
     },
     "tests/journeys/collection-reviews.mjs": {
-      "sha256": "02200bc38578d505ec2c14a44a7d8fd990a06baf97f714b81eb83f578e696735",
+      "sha256": "cf1e425f157948bab7c8d349e584ee7268c4fde3cb15e2b942c379d9aa85fdce",
       "executable": false
     },
     "tests/journeys/connections.mjs": {
@@ -5693,7 +5697,7 @@
       "executable": false
     },
     "tests/plinth/invoices.test.mjs": {
-      "sha256": "797bd5cdaebd5917a9fefff5af7fbde8da78c050d9fc48e27f2d76defd7b7ca0",
+      "sha256": "c9ec74c0de1b11b6591ecc77896395d4ceafda83f953324552fb25ac34618512",
       "executable": false
     },
     "tests/plinth/mail-off.test.mjs": {
