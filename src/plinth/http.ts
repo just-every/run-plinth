@@ -57,7 +57,7 @@ import { previewAllowanceChange, applyAllowanceChange } from './allowance-change
 import { freezeOriginalBudget, reviseBudget } from './budget'
 import { warrantyAction } from './warranties'
 import { dispatchWarrantyReminders } from './warranty-reminders'
-import { prepareSov, sovCsv } from './sov'
+import { prepareSov, reviewSovFieldProgress, sovCsv } from './sov'
 import { invoiceAction, invoiceProjection, invoiceBalance, depositLiability, invoiceDocument } from './invoices'
 import { remittanceAction, remittanceFields, receivables } from './remittances'
 import { sendInvoice } from './invoice-send'
@@ -302,6 +302,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  else if(category==='retainage'&&parts.length===3)record=configureRetainage(job,actor,input)
  else if(category==='retainage'&&parts.length===4&&id==='release')record=releaseRetainage(job,actor,input)
  else if(category==='sov'&&parts.length===3)record=prepareSov(job,actor,input)
+ else if(category==='sov'&&parts.length===5&&action==='approve')record=await reviewSovFieldProgress(job,actor,{...input,actual_id:id})
  else if(category==='variation-pricing'&&id==='apply'&&parts.length===4)record=await preparePricedVariation(env.DB,job,actor,input)
  else if(category==='selections'&&parts.length===3)record=selectionAction(job,actor,input)
  else if(category==='selections'&&parts.length===5&&['substitute','reminder','dispute','withdraw'].includes(action!)){const result=await selectionDecision(env.DB,job,actor,input,id!,action!);record=result.record;writes=result.writes}

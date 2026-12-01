@@ -5,7 +5,7 @@ import { calculateCostForecast, forecastSourceDigest } from './cost-forecast'
 import { exceptionView } from './cost-exceptions'
 import { canonical, previewReceiptApplication } from './sov'
 import { localDate } from './remittances'
-import type { SovApplication } from './sov-model'
+import { currentFieldProgress, fieldProgressReviews, type SovApplication } from './sov-model'
 
 export interface RefreshSource {
  id:string; kind:string; revision:string; dated_on:string|null; review_state:string; checksums:string[]; facts:unknown
@@ -36,6 +36,8 @@ export async function refreshSources(job:Job){
  for(const bill of state.bills)await add(bill.kind,bill.id,bill,bill.dated_on,bill.status==='posted'?'human posted':bill.reviews.length?'reviewed; unposted':'unreviewed', [bill.document.checksum])
  for(const source of state.sources)await add(source.kind,source.id,source,source.dated_on,source.approved_by?'human approved':'unapproved',source.document?[source.document.checksum]:[])
  for(const claim of job.claims.filter(c=>c.status!=='draft'))await add('approved application',claim.id,claim,claim.approved_by?.at.slice(0,10)??null,claim.status)
+ const revision=job.sov?.at(-1),reviewed=revision?currentFieldProgress(job,revision):new Map()
+ for(const review of fieldProgressReviews(job))await add('field progress',review.id,review,review.reviewed_by.at.slice(0,10),reviewed.get(review.line_id)?.id===review.id?'human approved':'superseded')
  // Every calculator input is bound; preview history and unapproved daily notes are deliberately absent.
  await add('ledger',job.id+':ledger',{forecast_source_digest:await forecastSourceDigest(job),ledger:costLedger(job).rows.map(({uncommitted_forecast_cents,...r})=>r),entries:actualEntries(job),opening:state.opening,subcontracts:job.subcontracts,bid_cost_adjustments:job.bid_cost_adjustments,variations:job.variations},null,'recorded native sources')
  await add('billing terms',job.id+':billing',{sov:job.sov,quotes:job.quotes.filter(q=>q.status==='accepted'),retainage:job.retainage},null,'human approvals only')

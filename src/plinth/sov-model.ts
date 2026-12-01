@@ -1,5 +1,6 @@
 import type { Claim, Job, Line, Quote, Stamp } from './model'
 import type { PricingSnapshot } from './pricing-model'
+import type { ScheduleActual } from './schedule-baseline-model'
 
 /** Commercial progress billing data, not a licensed AIA form or certification. */
 export interface SovSource {
@@ -37,7 +38,18 @@ export interface SovStoredOrder {
  receipts: { id: string; amount_cents: number; reference: string }[]
  returns: { id: string; amount_cents: number; reference: string }[]
 }
+export interface SovFieldProgress {
+ id: string
+ line_id: string
+ sov_revision_id: string
+ total_quantity: string
+ completed_cents: number
+ source: ScheduleActual
+ source_revision: string
+ reviewed_by: Stamp
+}
 export interface SovApplicationLine extends SovLine {
+ field_progress?: SovFieldProgress
  previous_cents: number
  completed_cents: number
  stored_cents: number
@@ -71,3 +83,29 @@ export interface SovApplication {
 }
 export type SovJob = Job & { sov?: SovRevision[] }
 export type SovClaim = Claim & { sov?: SovApplication }
+
+export const fieldProgressApproval = 'sov.field-progress'
+
+export function fieldProgressReviews(job: Job): SovFieldProgress[] {
+ return job.approvals.filter(approval => approval.kind === fieldProgressApproval).map(approval => approval.snapshot as SovFieldProgress)
+}
+
+export function fieldProgressCandidates(job: Job) {
+ const latest = new Map((job.schedule_actuals ?? []).map(actual => [actual.task_id, actual]))
+ return job.schedules.flatMap(task => {
+  const actual = latest.get(task.id)
+  return task.status === 'booked' && actual?.installed ? [{ task, actual, installed: actual.installed }] : []
+ })
+}
+
+export function matchesFieldProgress(line: SovLine, candidate: ReturnType<typeof fieldProgressCandidates>[number], reviews: SovFieldProgress[]) {
+ const { task, installed } = candidate
+ return line.scheduled_cents > 0 && (!installed.cost_code || line.cost_code === installed.cost_code) &&
+  reviews.every(review => (review.line_id === line.id) === (review.source.task_id === task.id))
+}
+
+export function currentFieldProgress(job: Job, revision: SovRevision): Map<string, SovFieldProgress> {
+ const latest = new Map(fieldProgressReviews(job).map(review => [review.line_id, review]))
+ const candidates = new Set(fieldProgressCandidates(job).map(candidate => candidate.actual.id))
+ return new Map([...latest].filter(([, review]) => review.sov_revision_id === revision.id && candidates.has(review.source.id)))
+}

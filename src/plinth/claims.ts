@@ -1,5 +1,5 @@
 import { ledgerSnapshot } from './cost-ledger'
-import { prepareSovApplication, assertSovCurrent } from './sov'
+import { prepareSovApplication, prepareFieldApplication, assertSovCurrent } from './sov'
 import { requireJobManager } from './auth'
 import { lienPacket } from './lien-waiver-model'
 import { active, cents, currencyOf, find, need, recordApproval, stamp, sum, text, type Actor, type Claim, type Input, type Job, type Reconciliation } from './model'
@@ -11,7 +11,17 @@ export function reconcile(job:Job,cumulative:number):Reconciliation {
  const budget=job.budgets?.at(-1);need(!budget||budget.contract_cents===contract,'Budget and approved contract do not reconcile',409,'budget_balance');return {cost_ledger:ledgerSnapshot(job),...(budget?{budget_revision:budget.revision}:{}),currency:currencyOf(job),base_cents:base,variation_cents:variation,contract_cents:contract,previous_cents:previous,cumulative_cents:cumulative,current_cents:cumulative-previous,remaining_cents:contract-cumulative,commitments_cents:committed,received_cents:received,outstanding_cents:committed-received,accepted_quote_id:quote.id,variations,orders}
 }
 /** Gauge packet approval: approval is pinned to exact approved source economics. */
-export function prepareClaim(job:Job,actor:Actor,input:Input){requireJobManager(actor,true);active(job);const sov=input.lines===undefined?undefined:prepareSovApplication(job,actor,input);need(!job.sov?.length||sov,'Use the schedule-of-values lines for this job',409,'sov_required');const cumulative=sov?.total_cents??cents(input.cumulative_cents,'cumulative_cents');need(!sov||input.cumulative_cents===undefined||input.cumulative_cents===cumulative,'Cumulative total must equal the SOV lines');const row:Claim={id:crypto.randomUUID(),description:text(input.description,'description',2000),cumulative_cents:cumulative,status:'draft',prepared_by:stamp(actor),reconciliation:reconcile(job,cumulative),...(sov?{sov}:{})};job.claims.push(row);return row}
+export function prepareClaim(job:Job,actor:Actor,input:Input){
+ requireJobManager(actor,true);active(job)
+ const fromField=input.field_progress===true
+ need(!fromField||input.lines===undefined,'Field progress drafts use the approved measurements')
+ const sov=fromField?prepareFieldApplication(job,actor):input.lines===undefined?undefined:prepareSovApplication(job,actor,input)
+ need(!job.sov?.length||sov,'Use the schedule-of-values lines for this job',409,'sov_required')
+ const cumulative=sov?.total_cents??cents(input.cumulative_cents,'cumulative_cents')
+ need(!sov||input.cumulative_cents===undefined||input.cumulative_cents===cumulative,'Cumulative total must equal the SOV lines')
+ const row:Claim={id:crypto.randomUUID(),description:text(input.description,'description',2000),cumulative_cents:cumulative,status:'draft',prepared_by:stamp(actor),reconciliation:reconcile(job,cumulative),...(sov?{sov}:{})}
+ job.claims.push(row);return row
+}
 export function approveClaim(job:Job,actor:Actor,id:string){requireJobManager(actor);const row=find(job.claims,id);need(row.status==='draft','Pay app already approved',409,'immutable');if(row.sov)assertSovCurrent(job,row.sov);const current=reconcile(job,row.cumulative_cents);need(JSON.stringify(current)===JSON.stringify(row.reconciliation),'The contract, earlier pay apps or PO receipts changed. Prepare a fresh pay app before approval.',409,'claim_stale');recordApproval(job,actor,'claim',row,{description:row.description,reconciliation:row.reconciliation,...(row.sov?{sov:row.sov}:{})});row.status='approved';row.approved_by=stamp(actor);return row}
 /** Approved cumulative positions prevent double billing, including concurrent export attempts. */
 /** SUB-004: the exported draw packet carries every unresolved downstream lien waiver as of the company-zone date. */

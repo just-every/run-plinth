@@ -11,7 +11,7 @@ export function ActualsRefresh({jobId,version}:{jobId:string;version:number}){
  async function load(){try{setData(await api(root));setError('')}catch(e){setError((e as Error).message)}}
  useEffect(()=>{setData(undefined);void load()},[jobId,version])
  const preview=data?.previews.find(r=>r.id===selected)??data?.previews.at(-1)
- return <section className="card" aria-label="Actuals refresh"><h2>Actuals refresh</h2><p>Review native receipts and bills together before preparing the next draw. This private preview preserves approved completed work. It cannot approve, post, issue, send, pay or change dates.</p>
+ return <section className="card" aria-label="Actuals refresh"><h2>Actuals refresh</h2><p>Review native receipts and bills together before preparing the next draw. This private preview uses approved completed work and current field quantities approved for billing. It cannot approve, post, issue, send, pay or change dates.</p>
  {error&&<p role="alert">{error}<button type="button" onClick={()=>void load()}>Reload sources</button></p>}
  {!data&&!error&&<p role="status">Loading native sources…</p>}
  {data&&<>

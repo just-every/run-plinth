@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {mkdir} from 'node:fs/promises'
 import {chromium,expect} from '@playwright/test'
 import {actualsFixture,refreshCodes} from '../plinth/actuals-refresh-support.mjs'
@@ -63,7 +64,7 @@ try{
  await expect(result.getByRole('region',{name:'Refresh code 06-100'})).toContainText('$220.00')
  await expect(result.getByRole('region',{name:'Refresh code 06-100'})).toContainText('$700.00')
  await expect(result.getByRole('region',{name:'Refresh code 06-100'})).toContainText('$1,370.00')
- await c.read();await c.ok('/diary',{note:'Synthetic unapproved note claims more completed work'})
+ await c.read();const dailyLog=(await c.ok('/diary',{note:'Synthetic unapproved note claims more completed work'})).record
  await open()
  const source=(await list()).source_digest
  assert.equal(source,latest.source_digest,'Unapproved daily notes supply no new earned progress')
@@ -84,6 +85,45 @@ try{
    await control.focus();await expect.poll(()=>control.evaluate(el=>getComputedStyle(el,'::after').visibility)).toBe('visible');await control.blur()
   }
  }
+ const {schedule_actuals:[actual],sov:[revision],claims:[issued]}=await c.read()
+ const field=page.getByRole('region',{name:'Field progress for billing'})
+ const sourceChoice=field.getByLabel('Installed quantity source')
+ await expect(sourceChoice.locator('option')).toHaveText(['Existing human-recorded completed work · 5 pack'])
+ await expect(field.getByRole('button',{name:'Prepare field progress draft'})).toHaveCount(0)
+ const reviewInput={line_id:'quote:framing',sov_revision_id:revision.id,total_quantity:'15'}
+ const ineligible=await c.act('/sov/'+dailyLog.id+'/approve',reviewInput)
+ assert.equal(ineligible.status,409);assert.equal(ineligible.value.error,'field_progress_source')
+ const digest=createHash('sha256').update(JSON.stringify(actual)).digest('hex')
+ await field.getByLabel('Schedule of values line').selectOption('quote:framing')
+ await sourceChoice.selectOption(actual.id)
+ await field.getByLabel('Full line quantity (pack)').fill('15')
+ await field.getByRole('button',{name:'Approve installed quantity'}).click()
+ await expect(field).toContainText('Field source revision '+digest)
+ assert.equal((await c.read()).claims.length,1,'Reviewing a quantity creates no pay app')
+ await field.getByLabel('Field progress pay app description').fill('Synthetic field progress draw')
+ await field.getByRole('button',{name:'Prepare field progress draft'}).click()
+ const draft=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Synthetic field progress draw',exact:true})})
+ await expect(draft).toContainText('Current net payable$420.00')
+ await expect(draft).toContainText('Field source revision '+digest)
+ const claim=(await c.read()).claims.at(-1)
+ assert.equal(claim.status,'draft');assert.equal(claim.sov.current_cents,46667)
+ assert.equal(claim.sov.retainage.current_withheld_cents,4667);assert.equal(claim.sov.retainage.current_net_cents,42000)
+ assert.equal(claim.sov.sov_revision.id,revision.id)
+ assert.equal(claim.sov.lines[0].field_progress.source_revision,digest)
+ assert.deepEqual(claim.sov.lines[0].field_progress.source,actual)
+ const fieldSources=await list()
+ assert.ok(fieldSources.sources.some(s=>s.kind==='field progress'&&s.review_state==='human approved'&&s.facts.source_revision===digest))
+ await open()
+ await save('Synthetic reviewed field refresh',refreshCodes(70000))
+ const refreshed=(await list()).previews.at(-1).sov
+ assert.equal(refreshed.completed_cents,76667);assert.equal(refreshed.retainage.current_net_cents,61000)
+ await c.read()
+ await c.ok('/schedule-actuals',{task_id:actual.task_id,actual_start:actual.actual_start,actual_finish:actual.actual_finish,installed:{...actual.installed,quantity:'6'},evidence:'Corrected field measurement'})
+ const stale=await c.act('/claims/'+claim.id+'/approve')
+ assert.equal(stale.status,409);assert.equal(stale.value.error,'field_progress_stale')
+ assert.deepEqual((await c.read()).claims,[issued,claim])
+ await open();await expect(field).toContainText('Framing materials needs a fresh field review.')
+ assert.deepEqual(await observed(),outbound,'Field review and drafting make zero provider calls')
  await context.close()
- console.log('AUTO-003 PASS: installed native receipt, posted bill and correction deltas, reviewed assumptions, frozen completed work and issued billing; zero provider calls; owner screens at 1440 and 390')
+ console.log('AUTO-003 PASS: native actuals refresh, reviewed measurement and exact draft retainage, daily log ineligibility, stale source refusal and frozen issued billing')
 }finally{await browser.close()}
