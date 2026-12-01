@@ -166,11 +166,13 @@ test('SCH-005 — a superintendent reads today, tomorrow and the look-ahead with
   assert.deepEqual(view.materials_due.map(m => [m.supplier, m.promised_on, m.received]), [['Champlain Lumber', day(1), false]]); assert.ok(!JSON.stringify(view.materials_due).includes('amount'), 'Materials due carry no price')
   assert.equal(view.schedule_constraints[0].title, 'Rough framing inspection'); assert.deepEqual(view.schedules.filter(t => t.predecessors?.length).map(t => t.predecessors[0].id), [frame, drywall])
   const mine = (await api(`/jobs/${job.id}/todos?mine=true`, { cookie: sup })).value.todos; assert.deepEqual(mine.flatMap(t => t.items.map(i => i.title)), ['Check stud layout'])
+  assert.equal(mine[0].due_at, `${day(-1)}T17:00:00.000Z`, 'The field view includes its own checklist due date')
   assert.equal((await api(`/jobs/${job.id}/todos/${mine[0].id}/complete`, { method: 'POST', cookie: sup, body: { expected_revision: mine[0].revision, operation_id: crypto.randomUUID(), item_id: mine[0].items[0].id } })).status, 200)
   assert.deepEqual((await api(`/jobs/${job.id}/todos?mine=true`, { cookie: sup })).value.todos.flatMap(t => t.items.filter(i => !i.completed)), [], 'The completed item leaves the open list')
 
   // Unassigned job data stays hidden and a refused recording writes nothing.
   assert.equal((await api(`/jobs/${other.id}`, { cookie: sup })).status, 404)
+  assert.equal((await api(`/jobs/${other.id}/todos?mine=true`, { cookie: sup })).status, 404)
   const held = (await api(`/jobs/${other.id}`)).value.job.version; assert.equal((await api(`/jobs/${other.id}/schedule-actuals`, { method: 'POST', cookie: sup, body: { expected_version: held, task_id: 'x', actual_start: new Date().toISOString(), evidence: 'x' } })).status, 404); assert.equal((await api(`/jobs/${other.id}`)).value.job.version, held)
   const actual = { task_id: frame, actual_start: `${day(0)}T08:00:00Z`, installed: { quantity: '40', unit: 'studs', cost_code: '06-100' }, evidence: 'North and east walls framed to the top plate' }
   assert.equal((await post('/schedule-actuals', actual, crew)).status, 403, 'Crew read the plan; they do not record progress')

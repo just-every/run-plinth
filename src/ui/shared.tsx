@@ -41,7 +41,7 @@ export function Field({ label, name, type = 'text', required = true, ...props }:
 }
 export function Form({ children, action, submit = 'Save', reset = true, language = 'en' }: {children: ReactNode; action: (form: FormData) => Promise<unknown>; submit?: string; reset?: boolean; language?: Language}) {
   const spanish = language === 'es'
-  const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('')
+  const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const id = useId(), formRef = useRef<HTMLFormElement>(null), errorRef = useRef<HTMLParagraphElement>(null)
   const [invalid, setInvalid] = useState<string[]>([]), [elapsed, setElapsed] = useState(0), [completed, setCompleted] = useState('')
   useEffect(() => {
@@ -69,21 +69,21 @@ export function Form({ children, action, submit = 'Save', reset = true, language
     const invalidControls = [...form.querySelectorAll<HTMLInputElement>('input,select,textarea')].filter(control => !control.validity.valid)
     if (invalidControls.length) {
       setInvalid(invalidControls.map(control => control.name))
-      setError(invalidControls.map(control => `${control.labels?.[0]?.textContent?.trim() || control.name}: ${spanish ? 'Revisa este campo.' : control.validationMessage}`).join(' ')); setMessage(''); return
+      setError(invalidControls.map(control => `${control.labels?.[0]?.textContent?.trim() || control.name}: ${spanish ? 'Revisa este campo.' : control.validationMessage}`).join(' ')); setCompleted(''); return
     }
     const data = new FormData(form), start = performance.now(), fallback = form.closest('.card,.record')?.querySelector<HTMLElement>('summary,h2,h3')
     const focused = document.activeElement instanceof HTMLElement && form.contains(document.activeElement) ? document.activeElement : form.querySelector<HTMLButtonElement>('button[type=submit]')
-    setInvalid([]); setBusy(true); setError(''); setMessage(''); setElapsed(0); setCompleted('')
+    setInvalid([]); setBusy(true); setError(''); setElapsed(0); setCompleted('')
     let saved = false
-    try { await action(data); if (reset) form.reset(); setMessage(spanish ? 'Guardado.' : 'Saved.'); setCompleted(((performance.now() - start) / 1000).toFixed(1)); saved = true }
+    try { await action(data); if (reset) form.reset(); setCompleted(((performance.now() - start) / 1000).toFixed(1)); saved = true }
     catch (e) { setInvalid(e instanceof FieldError && e.field ? [e.field] : []); setError(spanish ? 'No se pudo guardar.' : e instanceof Error ? e.message : 'Could not save.'); }
     // A frame can run before React commits: enable the controls before restoring focus.
     finally { flushSync(() => setBusy(false)); if (saved) requestAnimationFrame(() => { const target = focused?.isConnected ? focused : fallback; if (target?.isConnected) { if (!target.matches('input,select,textarea,button,summary')) target.tabIndex = -1; target.focus() } }) }
   }
   return <form ref={formRef} onSubmit={send} noValidate aria-label={submit} aria-describedby={error ? id : undefined}>
     <fieldset disabled={busy} aria-busy={busy}>{children}<button type="submit">{busy ? spanish ? 'Guardando…' : 'Saving…' : submit}</button></fieldset>
-    {(busy || message) && <p role="status" aria-live="polite">{busy ? <>{spanish ? 'Guardando…' : 'Saving…'} <span aria-hidden="true">{elapsed.toFixed(1)} {spanish ? 'segundos transcurridos.' : 'seconds elapsed.'} </span>{spanish ? 'Mantén esta página abierta.' : 'Keep this page open.'}</> : message}</p>}
-    {message && <p role="timer" aria-label={spanish ? 'Duración de la solicitud' : 'Request duration'}>{spanish ? `Se completó en ${completed} segundos.` : `Completed in ${completed} seconds.`}</p>}
+    {(busy || completed) && <p role="status" aria-live="polite">{busy ? <>{spanish ? 'Guardando…' : 'Saving…'} <span aria-hidden="true">{elapsed.toFixed(1)} {spanish ? 'segundos transcurridos.' : 'seconds elapsed.'} </span>{spanish ? 'Mantén esta página abierta.' : 'Keep this page open.'}</> : spanish ? 'Guardado.' : 'Saved.'}</p>}
+    {completed && <p role="timer" aria-label={spanish ? 'Duración de la solicitud' : 'Request duration'}>{spanish ? `Se completó en ${completed} segundos.` : `Completed in ${completed} seconds.`}</p>}
     {error && <p id={id} ref={errorRef} tabIndex={-1} role="alert" className="error">{error}</p>}
     {error && <p className="hint">{spanish ? 'Tus datos siguen aquí. Revísalos y vuelve a intentarlo.' : 'Your entries are still here. Review them and try again.'}</p>}
   </form>
