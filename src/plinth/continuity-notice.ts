@@ -5,6 +5,7 @@ import { find, need, stamp, text, type Actor, type Input, type Job } from './mod
 import { jobOf, readClock, saveJob } from './store'
 import { checkWarrantySend, officeAuthority, recipientGuards } from './warranty-store'
 import type { WarrantyRecipient } from './warranty-model'
+import branding from '../branding.json'
 
 /** Native office roles retain their assignment boundary even if an email also matches a client contact. */
 async function eligibleRecipient(db: D1Database, job: Job, email: string) {
@@ -39,8 +40,8 @@ export async function sendContinuityNotice(env: Bindings, previous: Job, actor: 
    const sender = operatorMail(env)
    if (!sender || !env.MAIL_FROM) { attempt.status = 'unconfigured'; attempt.label = 'Mail is not configured; nothing was sent' }
    else {
-    const body = `An accepted sale or approved change has been recorded for ${latest.name}. Open your Plinth workspace to review the records available to you. This notice does not approve a schedule, order or progress application.`
-    const result = await sender.send({ deliveryId: attempt.id, from: env.MAIL_FROM, to: [email], headers: {}, subject: 'Plinth: approved job update', text: body, html: `<p>${body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>` })
+    const body = `An accepted sale or approved change has been recorded for ${latest.name}. Open your ${branding.name} workspace to review the records available to you. This notice does not approve a schedule, order or progress application.`
+    const result = await sender.send({ deliveryId: attempt.id, from: env.MAIL_FROM, to: [email], headers: {}, subject: `${branding.name}: approved job update`, text: body, html: `<p>${body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>` })
     if (result.status === 'accepted') { attempt.status = 'accepted'; attempt.label = 'Accepted by the mail provider; delivery is not confirmed'; if (result.providerMessageId) attempt.provider_message_id = result.providerMessageId }
     else if (result.status === 'development') { attempt.status = 'development'; attempt.label = 'Development mail suppressed; no external message was sent' }
     else if (result.status === 'rejected' || result.status === 'rate_limited') { attempt.status = 'refused'; attempt.label = 'Provider refused the email; no automatic resend' }

@@ -11,7 +11,7 @@ export async function providerEdge() {
   assert.equal(request.url, 'https://api.resend.com/emails', 'Unexpected Worker egress')
   assert.equal(request.method, 'POST')
   const message=await request.json();messages.push(message)
-  if(refuseNext&&message.subject.startsWith('Your scheduled Plinth')){refuseNext=false;return Response.json({message:'Synthetic provider refusal'},{status:422})}
+  if(refuseNext&&message.subject.startsWith('Your scheduled ')){refuseNext=false;return Response.json({message:'Synthetic provider refusal'},{status:422})}
   return Response.json({ id: `synthetic-plinth-${messages.length}` })
  }
  const latest = email => messages.findLast(message => message.to.includes(email))
