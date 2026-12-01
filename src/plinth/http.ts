@@ -233,7 +233,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  if(parts.length===5&&parts[2]==='invoices'&&['document.json','document.html','document.csv'].includes(parts[4])&&method==='GET'){
   need(actor.role!=='agent','A person downloads invoice artifacts',403,'human_required');const row=invoiceProjection(previous,actor).find(invoice=>invoice.id===parts[3]);need(row?.issued,'Issued invoice not found',404,'not_found');const original=previous.invoices!.find(invoice=>invoice.id===row.id)!
   if(parts[4]==='document.json')return json({invoice:row,balance:invoiceBalance(previous,original)})
-  if(parts[4]==='document.html')return new Response(invoiceDocument(original),{headers:{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}})
+  if(parts[4]==='document.html')return new Response(await invoiceDocument(env.DB,original),{headers:{...headers,'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'"}})
   const fields=['number','description','due_on','gross_cents','withheld_cents','payable_cents','subtotal_cents','tax_cents'] as const,issued=row.issued
   const cell=(value:unknown)=>{const raw=String(value??'');return '"'+(/^[=+\-@\t\r]/.test(raw)?"'"+raw:raw).replaceAll('"','""')+'"'}
   return new Response(fields.join(',')+'\r\n'+fields.map(key=>cell(issued[key])).join(',')+'\r\n',{headers:{...headers,'content-type':'text/csv; charset=utf-8','content-disposition':'attachment; filename=invoice.csv'}})

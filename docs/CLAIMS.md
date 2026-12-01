@@ -21,7 +21,7 @@ Generated from CONTRACT.md. These are implementation statuses for the contract c
 | US-001 | done |  |
 | CRM-001 | done |  |
 | CRM-002 | missing | No residential lead pipeline and follow-up workflow exists. |
-| SET-001 | missing | No templates branding and team adoption workflow exists. |
+| SET-001 | partial | Proposal branding and numbering, approval limits, job templates, reusable checklists and to-do templates, verified custom portal domains with TLS, role-specific onboarding, service cost visibility and configuration export remain open. |
 | ROLE-001 | done |  |
 | ROLE-002 | done |  |
 | ROLE-003 | partial | Current client and subcontractor records, bill and compliance upload screens, current designated review status (without internal notes), search and export and originals and owner per-job external preset editor are implemented and asserted. Remaining: ct confirmation of the exact pre-award exception, conservative owner-only per-job feature default and same-job client precedence over overlapping subcontractor contacts; the cited ruling’s changes were not supplied, so policy approval keeps the clause partial. ROLE-006 inherits future installation-wide and custom roles; COST-002 and PAY-003 own later bill matching, approval and payment. Future document and mobile and notification doors inherit the same checks. |

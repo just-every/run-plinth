@@ -1,4 +1,4 @@
-import type { Job, Stamp } from './model'
+import type { Attachment, Job, Stamp } from './model'
 import type { BudgetRevision } from './budget-model'
 import type { SovApplication, SovSources } from './sov-model'
 
@@ -19,6 +19,7 @@ export interface InvoiceSources {
 export interface InvoiceSnapshot {
  adjusts_invoice_numbers?: string[]
  format: 'plinth-invoice-v1'; number: string; issued_by: Stamp
+ branding?: { company_name: string; logo?: Attachment }
  job_id: string; job_name: string; job_address: string; time_zone: string; currency: 'USD'
  kind: 'deposit' | 'milestone' | 'cost_plus'; description: string; due_on: string; terms: string; recipient_email: string
  source_application_id?: string; gross_cents: number; withheld_cents: number; payable_cents: number
