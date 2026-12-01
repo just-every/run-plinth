@@ -3381,7 +3381,7 @@
       "executable": false
     },
     "src/plinth/auth.ts": {
-      "sha256": "5accf9aabdcaee126dc67dddb28b365b142fd4759e4c8e10ea1407dac1ec8c2c",
+      "sha256": "37137b3bddf111afe89f539f3573c6abc4d6d9129bcf625383d5f70ae8c9ad20",
       "executable": false
     },
     "src/plinth/background-work.ts": {
@@ -3434,6 +3434,10 @@
     },
     "src/plinth/budget.ts": {
       "sha256": "560b908fcd74d438716780a1b34e46b3989fa2a50805bcf9b7204ee6b1209cb0",
+      "executable": false
+    },
+    "src/plinth/buildertrend-import.ts": {
+      "sha256": "68a2593a849d36a80a64ca59cb92460b85610b3e0c24b203cd49b924ee200f55",
       "executable": false
     },
     "src/plinth/calendar.ts": {
@@ -3697,7 +3701,7 @@
       "executable": false
     },
     "src/plinth/import-coverage.ts": {
-      "sha256": "e505e99770d5db3440f31024979cd08ae81c9b838669cf3b9b4cbee0752771ab",
+      "sha256": "c4f877103cea9812b75bd648983c4c20ff0a098bafc2e48825f5322c776a93e9",
       "executable": false
     },
     "src/plinth/import-erasure.ts": {
@@ -3705,11 +3709,11 @@
       "executable": false
     },
     "src/plinth/import-mapping.ts": {
-      "sha256": "0c502735037d116fcce2765faa22697f22878c90425892e75edb3b601d819700",
+      "sha256": "34bef619231048442a387c3d34ab69dec39ab43d883c09709fa41e77d2c4b4c8",
       "executable": false
     },
     "src/plinth/import-retirement.ts": {
-      "sha256": "f762edc6b19cb14ec78eea358029e2f3e490ec6eb96112480bf7b599036f5a16",
+      "sha256": "b3c28c26a41a56926e37124d8eac98160f98e8464c9f4bcff5b37a2016f37005",
       "executable": false
     },
     "src/plinth/import-source.ts": {
@@ -3721,7 +3725,7 @@
       "executable": false
     },
     "src/plinth/imports.ts": {
-      "sha256": "d2fdb68e62cdd00609b248af6b2d4c4f46bff6735374a0018504f0e7e1886665",
+      "sha256": "2a8037546a8906632c1597bebecad847367e095d6c6f02040391555819580ce3",
       "executable": false
     },
     "src/plinth/invoice-correction-pricing.ts": {
@@ -4337,7 +4341,7 @@
       "executable": false
     },
     "src/plinth/workbook-import.ts": {
-      "sha256": "4280011f6339c8733f42001b12f4080607cce143cd10f8027681290dd3840feb",
+      "sha256": "e2a36dfac43bd95d452dada7d87c827a8cf146237ef7be6ef7b6111d5b7c5e15",
       "executable": false
     },
     "src/plinth/workbook-opening-rows.ts": {
@@ -4760,6 +4764,10 @@
       "sha256": "7bd4813bc2c258691c5efb7e119601769a6773ee2c68732e1d55f161b76d8071",
       "executable": false
     },
+    "src/ui/buildertrend-import.tsx": {
+      "sha256": "6b51e673d93a3311200705d747ae89d76710c8f134f7960e09a79bbcfe0b7b28",
+      "executable": false
+    },
     "src/ui/calendar.tsx": {
       "sha256": "4721e43fba6bcf4ae5ddf9e12d614c8d8a3f6a18346c511f171a5ebf2c7b02ed",
       "executable": false
@@ -4901,7 +4909,7 @@
       "executable": false
     },
     "src/ui/imports.tsx": {
-      "sha256": "bbc6b96e0a5635c05658e0d2df5e7b5514ab2da759d6b10822954c13f2788601",
+      "sha256": "1aef8a1a5647bfdca29cd1b42249511f5770110ca4461e316071497b4c483ff6",
       "executable": false
     },
     "src/ui/invoice-corrections.tsx": {
@@ -5085,7 +5093,7 @@
       "executable": false
     },
     "src/ui/scope.tsx": {
-      "sha256": "ba2c6a1ba05923f4ed0199c88332c6d4fbb06231f55aa6abca5a8f6bcbf5b149",
+      "sha256": "80860ef3a60b98284daaaff14708887471d9d4ea50234bea521ab4abd8e90a33",
       "executable": false
     },
     "src/ui/selection-decisions.tsx": {
@@ -5226,6 +5234,10 @@
     },
     "tests/fixtures/agent-owner.mjs": {
       "sha256": "f22265628915e71fa511bbe72bbd5942681b964f1a95fca6affebebf0c95ada7",
+      "executable": false
+    },
+    "tests/fixtures/buildertrend-jobs.xlsx": {
+      "sha256": "9cc44f609535ecec7c6f1c2dd5df5050e2f5bf10d21df33f1bd4c81a17477315",
       "executable": false
     },
     "tests/fixtures/chart-document.mjs": {
@@ -5618,6 +5630,10 @@
     },
     "tests/plinth/bid-follow-up-support.mjs": {
       "sha256": "9038266f0a1565e544649586ba09eaea7756dff60b1d02b831d3c92272ad3a07",
+      "executable": false
+    },
+    "tests/plinth/buildertrend-import.test.mjs": {
+      "sha256": "e3fe95f1e83497068d203a5ead5cb3bf7800b12f696ae278f9286c2bdffdc881",
       "executable": false
     },
     "tests/plinth/closeout-support.mjs": {

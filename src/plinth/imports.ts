@@ -1,3 +1,4 @@
+import { BUILDERTREND_FORMAT, buildertrendSource } from './buildertrend-import.ts'
 import {openingWorkbook} from './workbook-opening'
 import {costWorkbook,costWorkbookDigest} from './workbook-costs'
 import {jobOf,jobs} from './store'
@@ -47,7 +48,7 @@ async function journal(context: D1ImportContext) {
   const check = () => db.prepare(`SELECT CASE WHEN (${current.sql}) THEN 1 ELSE json('IMPORT_ATOMIC_GUARD') END AS ok`).bind(...current.params ?? [])
   const snapshots = await db.batch([
     check(),
-    db.prepare('SELECT id,fingerprint,destination,namespace,mapping_version AS mappingVersion,principal_id AS principalId,state,checkpoint,total,fence,error FROM ik_jobs WHERE destination=? AND namespace=? AND principal_id=? ORDER BY rowid DESC LIMIT 100').bind(context.destination, context.namespace, context.authorization.principalId),
+    db.prepare("SELECT id,fingerprint,destination,namespace,mapping_version AS mappingVersion,principal_id AS principalId,state,checkpoint,total,fence,error,CASE WHEN operation_key GLOB ? THEN 'Buildertrend Jobs List' END AS name FROM ik_jobs WHERE destination=? AND namespace=? AND principal_id=? ORDER BY rowid DESC LIMIT 100").bind(BUILDERTREND_FORMAT + ':*', context.destination, context.namespace, context.authorization.principalId),
     check(),
   ]) as { results: Record<string, unknown>[] }[]
   return snapshots[1].results
@@ -100,6 +101,32 @@ export async function importResponse(request: Request, env: Bindings): Promise<R
       const job = created.state === 'queued' || created.state === 'applying' ? await applyD1ImportBatches(created.id,approved) : created
       await env.DB.batch([auditStatement(env.DB,actor,{detail:{job_id:job.id,fingerprint:plan.fingerprint}})])
       return respond({job})
+    }
+    if (request.method === 'POST' && (route === '/buildertrend/preview' || route === '/buildertrend/commit')) {
+      const input = await body(request)
+      need(typeof input.name === 'string' && /\.xlsx$/i.test(input.name), 'Choose the Buildertrend Jobs List Excel (.xlsx) export')
+      const book = await readWorkbook(input)
+      const { source, rows, diagnostics, canAdopt } = buildertrendSource(book)
+      const preview = route === '/buildertrend/preview'
+      if (preview && !canAdopt) return respond({ rows, diagnostics, canAdopt })
+      need(canAdopt, 'Correct the Jobs List diagnostics and preview the export again.', 400, 'buildertrend_diagnostics', { diagnostics })
+      const plan = await planD1Import(source, acceptedJobsMapping(actor), context)
+      const operationKey = BUILDERTREND_FORMAT + ':' + book.hash
+      const prior = await env.DB.prepare('SELECT id FROM ik_jobs WHERE operation_key=? AND destination=? AND namespace=? AND principal_id=?')
+        .bind(operationKey, context.destination, context.namespace, context.authorization.principalId).first<{ id: string }>()
+      if (!preview) {
+        need(input.fingerprint === plan.fingerprint, 'The workbook changed after preview. Preview and approve it again.', 409, 'REVIEW_FINGERPRINT_MISMATCH')
+        if (prior) return respond({ job: await readD1ImportJob(prior.id, context) })
+      }
+      const coverage = await importCoverage(context, { plan })
+      const blocked = coverage.rows.some(row => row.disposition === 'conflict' || row.disposition === 'erased')
+      if (preview) return respond({ rows, diagnostics, canAdopt: !!prior || !blocked, fingerprint: plan.fingerprint, coverage })
+      if (blocked) return respond({ error: 'SOURCE_CONFLICT', message: 'An existing job or an erasure fence conflicts with the export. Review the source coverage.', coverage }, 409)
+      const approved = { ...context, reviewedFingerprint: plan.fingerprint, operationKey }
+      const created = await createD1ImportJob(plan, approved)
+      const job = created.state === 'queued' || created.state === 'applying' ? await applyD1ImportBatches(created.id, approved) : created
+      await env.DB.batch([auditStatement(env.DB, actor, { detail: { job_id: job.id, fingerprint: plan.fingerprint } })])
+      return respond({ job })
     }
     if (request.method === 'GET' && (route === '' || route === '/')) return respond({ jobs: await journal(context) })
     if (request.method === 'GET' && route === '/erasure-journal') return respond({ entries: await readD1ErasureJournal(context) })

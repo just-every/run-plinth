@@ -1,3 +1,4 @@
+import { BUILDERTREND_FORMAT, BUILDERTREND_KIND } from './buildertrend-import.ts'
 import { canonicalJson, sha256, type D1ImportContext, type D1Sql, type ImportPlan, type ImportJob } from '../modules/import-kit/src/d1/index.ts'
 import { stored, boundary } from '../modules/import-kit/src/d1/jobs.ts'
 import { authorize, readAtomic, guard } from '../modules/import-kit/src/d1/database.ts'
@@ -43,7 +44,7 @@ export function coverageReport(inspection: CsvInspection, rows?: CoverageRow[], 
 
 /** Both preview and retained reports fence current owner authority and the exact
  * native snapshots. The retained view uses the kit's validated, redacted plan. */
-export async function importCoverage(context: D1ImportContext, input: { plan: ImportPlan; inspection: CsvInspection } | { id: string }) {
+export async function importCoverage(context: D1ImportContext, input: { plan: ImportPlan; inspection?: CsvInspection } | { id: string }) {
   await authorize(context, 'read')
   let plan: ImportPlan, job: ImportJob | undefined, inspection: CsvInspection | undefined
   const guards: D1Sql[] = []
@@ -53,11 +54,12 @@ export async function importCoverage(context: D1ImportContext, input: { plan: Im
     guards.push(...boundary(job, plan), ...custodyGuards(plan, job.id), ...await inventoryGuards(job, plan, context))
     const artifact = plan.source.artifacts[0]
     // Do not recover withdrawn original bytes from any alternate representation.
-    if (artifact.original?.status === 'available') {
+    if (artifact.original?.status === 'available' && plan.entries[0]?.source.kind !== BUILDERTREND_KIND) {
       const { Buffer } = await import('node:buffer')
       inspection = inspectAcceptedJobs(Buffer.from(artifact.original.base64, 'base64').toString('utf8'))
     }
   } else { plan = input.plan; inspection = input.inspection }
+  const buildertrend = plan.entries[0]?.source.kind === BUILDERTREND_KIND
   const rows: CoverageRow[] = []
   for (const [index, entry] of plan.entries.entries()) {
     if (entry.erased) {
@@ -71,7 +73,7 @@ export async function importCoverage(context: D1ImportContext, input: { plan: Im
     guards.push(...(context.storage.targets.matchesParts?.(native, context.destination, effect.targetKind, id) ?? [context.storage.targets.matches(native, context.destination, effect.targetKind, id)]).map(guard))
     const erased = await db.prepare('SELECT job_id FROM pl_erased_jobs WHERE job_id=?').bind(id).first()
     guards.push(guard(sql('(SELECT COUNT(*) FROM pl_erased_jobs WHERE job_id=?)=?', id, erased ? 1 : 0)))
-    let disposition: Disposition = 'proposed', reason = 'Would create an inert job and quote draft'
+    let disposition: Disposition = 'proposed', reason = buildertrend ? 'Would create a draft job' : 'Would create an inert job and quote draft'
     const imported = !!job && index < job.checkpoint
     if (erased) { disposition = 'erased'; reason = 'Erasure fence refuses source adoption' }
     else if (native || claim) {
@@ -88,9 +90,16 @@ export async function importCoverage(context: D1ImportContext, input: { plan: Im
     const coordinates = (entry.source.payload as { source_coordinates?: { row: number; columns: { field: string; column: number; line: number; character: number }[] } }).source_coordinates
     const retainedColumns = coordinates?.columns
     rows.push({
-      row: coordinates?.row ?? entry.source.location.row ?? index + 2, externalId: entry.source.sourceId, targetId: id, disposition, reason, imported,
-      columns: retainedColumns?.map(cell => ({ ...cell, treatment: treatments[cell.field] ?? 'Unsupported' })) ?? fields?.map((cell, i) => ({ field: inspection!.header[i]?.value ?? '', column: i + 1, line: cell.location.line, character: cell.location.character, treatment: treatments[inspection!.header[i]?.value] ?? 'Unsupported' })),
+      row: coordinates?.row ?? entry.source.location.row ?? index + 2,
+      externalId: buildertrend ? (entry.source.payload as { name: string }).name : entry.source.sourceId,
+      targetId: id, disposition, reason, imported,
+      columns: retainedColumns?.map(cell => ({ ...cell, treatment: treatments[cell.field] ?? (buildertrend ? 'Draft job or source evidence' : 'Unsupported') })) ?? fields?.map((cell, i) => ({ field: inspection!.header[i]?.value ?? '', column: i + 1, line: cell.location.line, character: cell.location.character, treatment: treatments[inspection!.header[i]?.value] ?? 'Unsupported' })),
     })
+  }
+  if (buildertrend) {
+    for (const diagnostic of plan.source.diagnostics) {
+      if (diagnostic.code === 'duplicate_row') rows.push({ row: diagnostic.location?.row ?? null, disposition: 'duplicate', reason: diagnostic.message })
+    }
   }
   await readAtomic(context, guards)
   const artifact = plan.source.artifacts[0]
@@ -98,7 +107,14 @@ export async function importCoverage(context: D1ImportContext, input: { plan: Im
   const report = coverageReport(inspection ?? fallback, rows, job?.fingerprint ?? plan.fingerprint)
   const declarations = plan.entries.filter(entry => !entry.erased).map(entry => (entry.source.payload as Record<string, unknown>).source_declaration)
   return {
-    ...report, declaration: job?.erasedRecords ? null : declarations[0] ?? report.declaration,
+    ...report,
+    ...(buildertrend ? {
+      format: BUILDERTREND_FORMAT, mappingRevision: BUILDERTREND_FORMAT,
+      artifact: { name: artifact.name, sha256: artifact.sha256, bytes: artifact.size },
+      scope: 'Buildertrend Jobs List export. Job details import as drafts; schedule dates are source evidence.',
+      diagnostics: [],
+    } : {}),
+    declaration: job?.erasedRecords ? null : declarations[0] ?? report.declaration,
     originalStatus: artifact.original?.status ?? 'unavailable', job: job ? { id: job.id, state: job.state, checkpoint: job.checkpoint, total: job.total } : null,
   }
 }

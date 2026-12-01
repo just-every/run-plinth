@@ -12,7 +12,7 @@ import type { Actor, Job } from './model.ts'
  * supply native deletion, permanent native tombstone, and their CAS guards. */
 export async function retireImportedJob(db: D1Database, actor: Actor, job: Job, nativeStatements: D1Sql[]) {
   const checkpoint = [...await redactionStatements(db), ...await invalidateTransfersStatements(db)].map(toD1Sql) as D1Sql[]
-  const values = [job.id, job.client_email]
+  const values = [job.id, ...(job.client_email ? [job.client_email] : [])]
   return retireD1ImportCustody(
     { target: { kind: 'construction-project', id: job.id }, values, related:{source:record=>['cost-workbook','opening-ledger'].includes(record.kind)&&(record.payload as unknown as {target_job?:{id:string}}).target_job?.id===job.id} },
     nativeStatements,
