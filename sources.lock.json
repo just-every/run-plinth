@@ -5745,7 +5745,7 @@
       "executable": false
     },
     "tests/plinth/portable.test.mjs": {
-      "sha256": "496d5d07c8f0e2c791f174d36b7cc1a06f40fccd5751d15a5546e94106566d8f",
+      "sha256": "08d71197f3f311d070285e799b6ce88009af3d89af9665bc9061a2c7daff6f6b",
       "executable": false
     },
     "tests/plinth/portfolio-support.mjs": {
