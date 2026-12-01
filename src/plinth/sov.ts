@@ -3,7 +3,7 @@ import { retainageSnapshot } from './retainage'
 import { active, cents, need, object, recordApproval, stamp, sum, text, usdOnly, type Actor, type Input, type Job, type Stamp, type Variation } from './model'
 import type { PricingSnapshot } from './pricing-model'
 import { recordFieldProgress } from './sov-progress'
-import { currentFieldProgress, type SovApplication, type SovApplicationLine, type SovClaim, type SovJob, type SovLine, type SovRevision, type SovSources, type SovStoredOrder } from './sov-model'
+import { currentFieldProgress, needsStoredReview, type SovApplication, type SovApplicationLine, type SovClaim, type SovJob, type SovLine, type SovRevision, type SovSources, type SovStoredOrder } from './sov-model'
 
 const purpose = 'Commercial schedule of values and progress application for external books. Not an invoice, licensed AIA form, or legal certification.'
 /** Stable object order makes source comparisons independent of JSON property ordering. */
@@ -161,15 +161,11 @@ export function reviewSovFieldProgress(job: Job, actor: Actor, input: Input) {
  return recordFieldProgress(job, actor, input, revision, prior?.completed_cents ?? 0)
 }
 
-function fieldApplication(job: Job, prepared_by: Stamp, allocations: unknown, prospective: boolean): SovApplication {
+function fieldApplication(job: Job, prepared_by: Stamp, allocations: unknown[], prospective: boolean): SovApplication {
  const revision = currentRevision(job), previous = latestClaim(job)?.sov
  const reviews = currentFieldProgress(job, revision)
  need(prospective || reviews.size > 0, 'Approve a current installed quantity before preparing a field progress draft', 409, 'field_progress_source')
- const stored = Array.isArray(allocations) ? allocations : revision.lines.map(line => {
-  const prior = previous?.lines.find(row => row.id === line.id)
-  return { line_id: line.id, stored_cents: prior?.stored_cents ?? 0, order_ids: prior?.order_ids ?? [], evidence: prior?.evidence ?? (line.scheduled_cents < 0 ? 'Approved contract credit' : '') }
- })
- const lines = stored.map(value => {
+ const lines = allocations.map(value => {
   const row = object(value), line = revision.lines.find(l => l.id === row.line_id)
   need(line, 'Choose a current SOV line', 409, 'sov_stale')
   need(row.completed_cents === undefined, 'Completed work must come from approved billing or reviewed field progress', 409, 'actuals_completion')
@@ -186,10 +182,28 @@ function fieldApplication(job: Job, prepared_by: Stamp, allocations: unknown, pr
  return application
 }
 
-export function prepareFieldApplication(job: Job, actor: Actor): SovApplication {
+export function prepareFieldApplication(job: Job, actor: Actor, input: Input): SovApplication {
  requireJobManager(actor)
  need(!actor.agent_door, 'A signed-in builder must prepare field progress billing', 403, 'human_required')
- return fieldApplication(job, stamp(actor), undefined, false)
+ const revision = currentRevision(job), previous = latestClaim(job)?.sov
+ const reviews = currentFieldProgress(job, revision)
+ const checked = input.stored_materials === undefined ? {} : object(input.stored_materials)
+ const adjustments = new Set<string>()
+ const allocations = revision.lines.map(line => {
+  const prior = previous?.lines.find(row => row.id === line.id), review = reviews.get(line.id)
+  let stored_cents = prior?.stored_cents ?? 0
+  const evidence = review?.source.evidence ?? prior?.evidence ?? (line.scheduled_cents < 0 ? 'Approved contract credit' : '')
+  if (needsStoredReview(prior, review)) {
+   need(Object.hasOwn(checked, line.id), `Review materials still stored for ${line.description}`, 409, 'field_progress_stored')
+   const remaining = cents(checked[line.id], 'Still stored')
+   need(remaining <= stored_cents, 'Still-stored value cannot exceed the prior application. Review new materials against their receipt allocations.', 409, 'field_progress_stored')
+   stored_cents = remaining
+   adjustments.add(line.id)
+  }
+  return { line_id: line.id, stored_cents, evidence, order_ids: stored_cents ? prior!.order_ids : [] }
+ })
+ need(Object.keys(checked).every(id => adjustments.has(id)), 'Review previously stored materials only on lines with new field progress')
+ return fieldApplication(job, stamp(actor), allocations, false)
 }
 
 /** Receipts support stored materials. Only reviewed field records can add completed work. */
@@ -200,13 +214,15 @@ export function previewReceiptApplication(job: Job, actor: Actor, allocations: u
 }
 /** Recompute before human approval, pinning prior progress, sources, and net receipts. */
 export function assertSovCurrent(job: Job, application: SovApplication): void {
- const input: Input = { lines: application.lines.map(line => ({ line_id: line.id, completed_cents: line.completed_cents, stored_cents: line.stored_cents, evidence: line.evidence, order_ids: line.order_ids })) }
+ const allocations = application.lines.map(line => ({ line_id: line.id, stored_cents: line.stored_cents, evidence: line.evidence, order_ids: line.order_ids }))
  const hasFieldProgress = application.lines.some(line => line.field_progress)
  if (hasFieldProgress) {
   const reviews = currentFieldProgress(job, currentRevision(job))
   need(application.lines.every(line => line.field_progress?.id === reviews.get(line.id)?.id), 'Field progress changed. Review the current measurements and prepare a fresh application.', 409, 'field_progress_stale')
  }
- const current = hasFieldProgress ? fieldApplication(job, application.prepared_by, undefined, false) : buildApplication(job, input, application.prepared_by)
+ const current = hasFieldProgress ? fieldApplication(job, application.prepared_by, allocations, false) : buildApplication(job, {
+  lines: allocations.map((row, index) => ({ ...row, completed_cents: application.lines[index]!.completed_cents })),
+ }, application.prepared_by)
  need(canonical(current) === canonical(application), 'Sources, prior approved applications, or stored-material receipt evidence changed. Prepare a fresh application.', 409, 'sov_stale')
 }
 function csvCell(value: string | number): string {

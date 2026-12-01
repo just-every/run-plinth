@@ -11,6 +11,11 @@ export async function recordFieldProgress(job: Job, actor: Actor, input: Input, 
  need(matchesFieldProgress(line, candidate, reviews), 'Choose a positive billing line with a matching cost code and a one-to-one task match', 409, 'field_progress_match')
  const total_quantity = text(input.total_quantity, 'Quantity for the full billing line', 38)
  const total = decimal(total_quantity, 'Quantity for the full billing line')
+ const previous = reviews.findLast(review => review.line_id === line.id)
+ if (previous?.source.id === candidate.actual.id && previous.sov_revision_id === revision.id) {
+  const before = decimal(previous.total_quantity, 'Previously approved full line quantity')
+  need(before.numerator * total.denominator !== total.numerator * before.denominator, 'This quantity and line total are already approved', 409, 'field_progress_reviewed')
+ }
  const installed = decimal(candidate.installed.quantity, 'Installed quantity')
  const numerator = installed.numerator * total.denominator
  const denominator = installed.denominator * total.numerator

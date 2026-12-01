@@ -15,7 +15,7 @@ export function prepareClaim(job:Job,actor:Actor,input:Input){
  requireJobManager(actor,true);active(job)
  const fromField=input.field_progress===true
  need(!fromField||input.lines===undefined,'Field progress drafts use the approved measurements')
- const sov=fromField?prepareFieldApplication(job,actor):input.lines===undefined?undefined:prepareSovApplication(job,actor,input)
+ const sov=fromField?prepareFieldApplication(job,actor,input):input.lines===undefined?undefined:prepareSovApplication(job,actor,input)
  need(!job.sov?.length||sov,'Use the schedule-of-values lines for this job',409,'sov_required')
  const cumulative=sov?.total_cents??cents(input.cumulative_cents,'cumulative_cents')
  need(!sov||input.cumulative_cents===undefined||input.cumulative_cents===cumulative,'Cumulative total must equal the SOV lines')

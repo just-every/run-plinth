@@ -109,3 +109,7 @@ export function currentFieldProgress(job: Job, revision: SovRevision): Map<strin
  const candidates = new Set(fieldProgressCandidates(job).map(candidate => candidate.actual.id))
  return new Map([...latest].filter(([, review]) => review.sov_revision_id === revision.id && candidates.has(review.source.id)))
 }
+
+export function needsStoredReview(prior: SovApplicationLine | undefined, review: SovFieldProgress | undefined) {
+ return !!(prior && review && prior.stored_cents > 0 && review.completed_cents > prior.completed_cents)
+}

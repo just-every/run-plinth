@@ -111,6 +111,9 @@ try{
  assert.equal(claim.sov.sov_revision.id,revision.id)
  assert.equal(claim.sov.lines[0].field_progress.source_revision,digest)
  assert.deepEqual(claim.sov.lines[0].field_progress.source,actual)
+ assert.equal(claim.sov.lines[0].evidence,actual.evidence)
+ const repeated=await c.act('/sov/'+actual.id+'/approve',{...reviewInput,total_quantity:'15.0'})
+ assert.equal(repeated.status,409);assert.equal(repeated.value.error,'field_progress_reviewed')
  const fieldSources=await list()
  assert.ok(fieldSources.sources.some(s=>s.kind==='field progress'&&s.review_state==='human approved'&&s.facts.source_revision===digest))
  await open()
@@ -118,11 +121,36 @@ try{
  const refreshed=(await list()).previews.at(-1).sov
  assert.equal(refreshed.completed_cents,76667);assert.equal(refreshed.retainage.current_net_cents,61000)
  await c.read()
- await c.ok('/schedule-actuals',{task_id:actual.task_id,actual_start:actual.actual_start,actual_finish:actual.actual_finish,installed:{...actual.installed,quantity:'6'},evidence:'Corrected field measurement'})
+ const correctionActual=(await c.ok('/schedule-actuals',{task_id:actual.task_id,actual_start:actual.actual_start,actual_finish:actual.actual_finish,installed:{...actual.installed,quantity:'6'},evidence:'Corrected field measurement'})).record.actual
  const stale=await c.act('/claims/'+claim.id+'/approve')
  assert.equal(stale.status,409);assert.equal(stale.value.error,'field_progress_stale')
  assert.deepEqual((await c.read()).claims,[issued,claim])
  await open();await expect(field).toContainText('Framing materials needs a fresh field review.')
+ const stocked=(await c.ok('/claims',{description:'Synthetic draw with stored materials',lines:[
+  {line_id:'quote:framing',completed_cents:20000,stored_cents:5000,evidence:'Reviewed stored packs',order_ids:[c.order.id]},
+  {line_id:'quote:labor',completed_cents:10000,stored_cents:0,evidence:'Previously approved labor'},
+ ]})).record
+ await c.ok('/claims/'+stocked.id+'/approve')
+ await open()
+ await sourceChoice.selectOption(correctionActual.id)
+ await field.getByLabel('Full line quantity (pack)').fill('15')
+ await field.getByRole('button',{name:'Approve installed quantity'}).click()
+ const stillStored=field.getByLabel('Still stored in USD: Framing materials')
+ await expect(stillStored).toBeVisible()
+ await c.read()
+ const missingStored=await c.act('/claims',{description:'Synthetic incomplete draft',field_progress:true})
+ assert.equal(missingStored.status,409);assert.equal(missingStored.value.error,'field_progress_stored')
+ await stillStored.fill('0.00')
+ await field.getByLabel('Field progress pay app description').fill('Synthetic corrected field draw')
+ await field.getByRole('button',{name:'Prepare field progress draft'}).click()
+ const correctedDraft=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Synthetic corrected field draw',exact:true})})
+ await expect(correctedDraft).toContainText('Current net payable$492.50')
+ const correctedClaim=(await c.read()).claims.at(-1)
+ assert.equal(correctedClaim.sov.stored_cents,0);assert.equal(correctedClaim.sov.current_cents,55000)
+ assert.equal(correctedClaim.sov.retainage.current_withheld_cents,5750)
+ assert.equal(correctedClaim.sov.lines[0].field_progress.source.id,correctionActual.id)
+ const approved=(await c.ok('/claims/'+correctedClaim.id+'/approve')).record
+ assert.equal(approved.status,'approved');assert.deepEqual(approved.sov,correctedClaim.sov)
  assert.deepEqual(await observed(),outbound,'Field review and drafting make zero provider calls')
  await context.close()
  console.log('AUTO-003 PASS: native actuals refresh, reviewed measurement and exact draft retainage, daily log ineligibility, stale source refusal and frozen issued billing')

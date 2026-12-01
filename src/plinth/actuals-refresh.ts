@@ -77,7 +77,7 @@ export async function prepareActualsRefresh(job:Job,actor:Actor,input:Input):Pro
  const old=history(job).find(r=>r.operation_id===operation_id)
  if(old){need(old.request_digest===request_digest&&old.reviewed_by.id===actor.id,'Operation already used for a different review',409,'actuals_replay');return old}
  need(history(job).length<100,'Refresh history limit reached',409,'actuals_limit')
- const value={id:crypto.randomUUID(),operation_id,request_digest,job_id:job.id,source_digest:current.source_digest,as_of,reviewed_by:stamp(actor),reference,sources:current.sources,assumptions:input.codes??null,stored_allocations:input.stored_allocations??null,forecast,sov,unavailable,baseline_id:previous?.id??null,codes,exceptions,boundary:'Private prospective native preview. No field approval, new completed work, date publication, bill posting, exception clearance, claim or invoice issue, sending or payment.'}
+ const value={id:crypto.randomUUID(),operation_id,request_digest,job_id:job.id,source_digest:current.source_digest,as_of,reviewed_by:stamp(actor),reference,sources:current.sources,assumptions:input.codes??null,stored_allocations:input.stored_allocations??null,forecast,sov,unavailable,baseline_id:previous?.id??null,codes,exceptions,boundary:'Private forecast and billing preview based on reviewed native evidence.'}
  const record={...value,digest:await digest(canonical(value))}
  history(job).push(record);return record
 }

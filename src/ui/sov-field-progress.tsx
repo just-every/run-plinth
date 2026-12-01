@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { currentFieldProgress, fieldProgressCandidates, fieldProgressReviews, matchesFieldProgress, type SovFieldProgress, type SovRevision } from '../plinth/sov-model'
+import { currentFieldProgress, fieldProgressCandidates, fieldProgressReviews, matchesFieldProgress, needsStoredReview, type SovFieldProgress, type SovRevision } from '../plinth/sov-model'
 import type { JobProps } from './job'
-import { dateTime, Field, Form, money } from './shared'
+import { cents, dateTime, Field, Form, money } from './shared'
 
 export function FieldProgressSource({ review }: { review: SovFieldProgress }) {
  const { source } = review
@@ -15,6 +15,8 @@ export function FieldProgressSource({ review }: { review: SovFieldProgress }) {
 export function SovFieldProgressBilling({ job, mutate, revision }: Pick<JobProps, 'job' | 'mutate'> & { revision: SovRevision }) {
  const [lineId, setLineId] = useState(''), [actualId, setActualId] = useState('')
  const reviews = fieldProgressReviews(job), current = currentFieldProgress(job, revision)
+ const previous = job.claims.filter(claim => claim.status !== 'draft').reduce<(typeof job.claims)[number] | undefined>((latest, claim) => !latest || claim.cumulative_cents > latest.cumulative_cents ? claim : latest, undefined)
+ const storedReviews = previous?.sov?.lines.filter(line => needsStoredReview(line, current.get(line.id))) ?? []
  const candidates = fieldProgressCandidates(job)
  const options = revision.lines.flatMap(line => {
   const matches = candidates.filter(candidate => matchesFieldProgress(line, candidate, reviews))
@@ -43,8 +45,13 @@ export function SovFieldProgressBilling({ job, mutate, revision }: Pick<JobProps
    if (reviews.some(row => row.line_id === line.id)) return <p key={line.id}>{line.description} needs a fresh field review.</p>
    return null
   })}
-  {current.size > 0 && <Form submit="Prepare field progress draft" action={async f => mutate('/claims',{description:f.get('description'),field_progress:true})}>
-   <p>The draft carries forward prior stored-material allocations and applies the approved retainage terms.</p>
+  {current.size > 0 && <Form key={previous?.id} submit="Prepare field progress draft" action={async f => mutate('/claims',{
+   description:f.get('description'),field_progress:true,
+   stored_materials:Object.fromEntries(storedReviews.map(line => [line.id,cents(f.get(line.id),line.id)])),
+  })}>
+   <p>The draft applies the approved retainage terms.</p>
+   {storedReviews.length > 0 && <p>Enter the value that remains stored. Include any materials moved into completed work only in the installation quantity.</p>}
+   {storedReviews.map(line => <div key={line.id}><p>Previously stored {money(line.stored_cents)}</p><Field label={`Still stored in USD: ${line.description}`} name={line.id} inputMode="decimal"/></div>)}
    <Field label="Field progress pay app description" name="description"/>
   </Form>}
  </section>

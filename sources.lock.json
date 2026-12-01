@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "c7a2050d126c428084100968564ef0a03b139e3e997bb831fa77cc0c072830a0",
+      "sha256": "25a3ffe67a27fdaba54418960c27d62017144918afe6e3ab540a924fdbb9592e",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "46c1076e51e2ca65af64dd3bbc35bc0547868989ead821554429cd84c2ce4956",
+      "sha256": "e5641673c421c50479f4b9ae5a991d2977dd3919c87d13d3fa6dfac8afed3646",
       "executable": false
     },
     "DEMO.md": {
@@ -3261,7 +3261,7 @@
       "executable": false
     },
     "src/plinth/actuals-refresh.ts": {
-      "sha256": "42f3b8aacc269bece42c657d9c870976ba8b4417df91f44674f1d0a91c53c2bc",
+      "sha256": "333ae1df81e6796dd2bb20e5ae8f9d4325798226d1201dcb6ca449c11ecc3389",
       "executable": false
     },
     "src/plinth/agent-answers.ts": {
@@ -3453,7 +3453,7 @@
       "executable": false
     },
     "src/plinth/claims.ts": {
-      "sha256": "30d6e11b302519622ff044547e75984244c08003dedc5b3895a802c1d441e733",
+      "sha256": "197be274527939ab0a1f511b01f2239c28c57ad7d506ebe6dc749114ee236821",
       "executable": false
     },
     "src/plinth/collection-review-http.ts": {
@@ -4173,15 +4173,15 @@
       "executable": false
     },
     "src/plinth/sov-model.ts": {
-      "sha256": "775530faa4f031ec9d108dfeb45e5f3938f10af38d4cbe9cea698276ade380d2",
+      "sha256": "c1dcf02879bc31d499c46c048eb5899f68e65e588602d0c452b168070cdd0aa1",
       "executable": false
     },
     "src/plinth/sov-progress.ts": {
-      "sha256": "aba5025b14cda88ff6907298c2f5f8bc123dd46c34ab5cea538f19b2dfbb9f27",
+      "sha256": "afa846ded19ea004bcd3f83e5681ac5029f088d9c9522d6e50c5c12a98a59143",
       "executable": false
     },
     "src/plinth/sov.ts": {
-      "sha256": "a0f6eb73c81af9cefab6f1cb45f3c8c5495a0239b7a63d80a816e87ad789a7b5",
+      "sha256": "f046922ff444e56ded8a91ccb0d8fa2fa0406a08f505b3a3c505785990a087fd",
       "executable": false
     },
     "src/plinth/store.ts": {
@@ -4513,7 +4513,7 @@
       "executable": false
     },
     "src/ui/actuals-refresh.tsx": {
-      "sha256": "3a745a08fbdc3c53ea76d9a58e4bc64417aabc651ee73d55fa998e97a0456a01",
+      "sha256": "a1d9a22cdd44ead24209a111184f7297aa39d46401cd1b6d51864c10a97b8391",
       "executable": false
     },
     "src/ui/allowance-changes.tsx": {
@@ -5117,7 +5117,7 @@
       "executable": false
     },
     "src/ui/sov-field-progress.tsx": {
-      "sha256": "6589b73ca1d276576acc1c04206ea9d36d314dc0c8f51457df703326639c630c",
+      "sha256": "d54937bb61e644d4f942995b35e0eb0210b5d5f1e5b8fa3c7e36637878ccaa69",
       "executable": false
     },
     "src/ui/sov.tsx": {
@@ -5345,7 +5345,7 @@
       "executable": false
     },
     "tests/journeys/actuals-refresh.mjs": {
-      "sha256": "06d5915518c0341740e45128ddbbba8a5f8b0b92b7f8955c612876f13de0f130",
+      "sha256": "daee8ef9d4fa116f17cd2c1bfa69ea8bb942463625e97f8f05db97dc6baf4cd1",
       "executable": false
     },
     "tests/journeys/attachment-extraction.mjs": {
