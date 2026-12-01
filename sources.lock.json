@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "9a0e9e0835d73000971b5efd5100b24b3043861ad27760b8823283029bfae9ea",
+      "sha256": "c58662ad0bd1bf654dab295abb5e6168d365fc7b9b8cc941e2a2115041e48f74",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "b8df693e04dcf99876acc3d068168b8430f7d870e19e8dbe26ef10abdc569230",
+      "sha256": "b2e89034975b4cb0fe2e6a944496c3194b3084392e222ee94e13df14976a7742",
       "executable": false
     },
     "DEMO.md": {
@@ -5729,7 +5729,7 @@
       "executable": false
     },
     "tests/plinth/portable.test.mjs": {
-      "sha256": "989a6a583466cd6788b177115f4e9e1402cdc2d52b6cbf9e87c492f657f8a45b",
+      "sha256": "36c0343742d7931713da9d957890ef70787d0681078112b88a4d499da6714728",
       "executable": false
     },
     "tests/plinth/portfolio-support.mjs": {
@@ -5774,6 +5774,10 @@
     },
     "tests/plinth/schedule.test.mjs": {
       "sha256": "afa0b28d8b31dc77825ce83e9c021eb6735ec47cd4b97dbdd979938ddd5facf1",
+      "executable": false
+    },
+    "tests/plinth/selection-portable.test.mjs": {
+      "sha256": "991262c2596a8d46b4d9e680ed50aa2ab845be92bf0687fbaf144b2b8ef71c6b",
       "executable": false
     },
     "tests/plinth/selections.test.mjs": {
