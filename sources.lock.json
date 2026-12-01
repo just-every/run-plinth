@@ -109,7 +109,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "56f5a5568239b8cc9c84472542ac0737530b4ff7dd79e74104ef51f8c5ccab5d",
+      "sha256": "99a9a0737a48e597f5181acfde2a43977999154e1d3a58189ee3c55d705501de",
       "executable": false
     },
     ".gitignore": {
@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "0a6e3a6d581b1c69c3fe8cf527eafa5069b1c906afb9e6e4374934427eba86ba",
+      "sha256": "05623c311c6a623182a8ccb397bdae0580bd76961d83cba7910b192767ec7100",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e5fac34ec51e20f062caa9f841b5051ab0707cdebcc540cbd481bc7cc9dbf654",
+      "sha256": "3f8f137739d756663d320c1a5f3c35510d83a03bcaaa37708af27eaaf4e4387b",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "1dd727eb8d9efe118b4cf5330018b56882b8e7d77628b95381e0bb82ec30dc36",
+      "sha256": "fcb35bad967521d86d3118475914ebf1b99ae061498277ccdffd05d3ce2142ea",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -1073,7 +1073,7 @@
       "executable": false
     },
     "scripts/verify/installed.mjs": {
-      "sha256": "4f6b94c961542c827cab84ac28429c401098fbaf3e88bfe9fcaad988f5df4e15",
+      "sha256": "6aadc3918a537957c63db57fc6f03dfa4d7c7483bc3ee24d71385ba7d2c848a3",
       "executable": false
     },
     "scripts/verify/native-signin.mjs": {
@@ -3272,8 +3272,12 @@
       "sha256": "80fff6dfe0d1a1e07c6b00c0636d05a4131ab065b778d895dfd46fccce59e901",
       "executable": false
     },
+    "src/plinth/agent-closeout-tracking.ts": {
+      "sha256": "0a620a3348a5d5d457962b7af599036b3155a5551741436b2040f7d7ab7fa47e",
+      "executable": false
+    },
     "src/plinth/agent-closeout.ts": {
-      "sha256": "5b8ba6bbad32e9a7bc9f093731ea63a3456805a52d8b78950352075c9ebbab60",
+      "sha256": "60649914bcbf596277f1123899c2ff63e1c126f945e2be2a097be1b6c0a4ef70",
       "executable": false
     },
     "src/plinth/agent-door/answer-access.ts": {
@@ -4884,8 +4888,12 @@
       "sha256": "8da91afb22c12eb58ff97769717cb2376c9e9185a233674faa5a1d6764605fb1",
       "executable": false
     },
+    "src/ui/handover-follow-ups.tsx": {
+      "sha256": "716769ad6a31f96a98d9ec699cf34d25ae07fc000722e0ca6be0309e3b1b7a0e",
+      "executable": false
+    },
     "src/ui/handover.tsx": {
-      "sha256": "a6de4ce4e94a07af0feaa8cccf9162debab7e1fe499ab0fcd511b0f8304bc759",
+      "sha256": "6d78b5e24c13438a733758055b19cc9cadeface9ca053337beaa12eb88253f84",
       "executable": false
     },
     "src/ui/history.tsx": {
@@ -5414,6 +5422,10 @@
     },
     "tests/journeys/followup-rules.mjs": {
       "sha256": "a2f4b04eebb7495c98326728020d0f8cc3ad1212d41bc737a189179202ea74d5",
+      "executable": false
+    },
+    "tests/journeys/handover-closeout.mjs": {
+      "sha256": "f65d5734b854d882a54da45056c805738ef8178cd1a1b82d3240ad7547f2fff4",
       "executable": false
     },
     "tests/journeys/handover.mjs": {

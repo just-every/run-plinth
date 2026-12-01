@@ -5,19 +5,21 @@ import { active, find, need, object, stamp, text, type Actor, type Attachment, t
 import { jobOf, readClock, saveJob } from './store'
 import { warrantyGeneration } from './warranty-store'
 import { closeoutCacheSql, closeoutSources as sourceState } from './agent-closeout-cache'
+import { assignFollowUp, closeoutTracking, reviewFollowUpEvidence, type CloseoutFollowUp } from './agent-closeout-tracking'
 
 type Kind = 'specification' | 'manual' | 'inspection' | 'photo' | 'punch' | 'warranty' | 'promise' | 'package' | 'service'
-interface Source { key: string; kind: Kind; record_id: string; revision_id: string; reference: string; file?: Attachment; original_path?: string; evidence: unknown }
+export interface CloseoutSource { key: string; kind: Kind; record_id: string; revision_id: string; reference: string; file?: Attachment; original_path?: string; evidence: unknown }
 interface Requirement { id: string; title: string; kind: Kind; source_keys: string[]; proposed_owner: string; reason: string }
-interface Draft { id: string; job_id: string; request_id: string; kind: 'request' | 'visit'; requirement_ids: string[]; proposed_owner: string; message: string; proposed_window: string; status: 'unsent'; by: Stamp }
+export interface CloseoutDraft { id: string; job_id: string; request_id: string; kind: 'request' | 'visit'; requirement_ids: string[]; proposed_owner: string; message: string; proposed_window: string; status: 'unsent'; by: Stamp }
 export interface CloseoutPacket {
- id: string; job_id: string; revision: number; title: string; by: Stamp; requirements: Requirement[]; sources: Source[]
+ id: string; job_id: string; revision: number; title: string; by: Stamp; requirements: Requirement[]; sources: CloseoutSource[]
  comparisons: { requirement_id: string; state: 'missing_evidence' | 'recorded_evidence'; source_keys: string[]; proposed_owner: string }[]
  unresolved: { kind: 'punch' | 'service'; id: string; title: string; state: string; evidence: unknown }[]
  source_digest: string; digest: string; boundary: string
  review?: { by: Stamp; person_version: number; generation: number; statement: string }
  revocation?: { by: Stamp; reason: string }
- drafts: Draft[]
+ drafts: CloseoutDraft[]
+ follow_ups?: CloseoutFollowUp[]
 }
 const fingerprint = (value: unknown) => digest(new TextEncoder().encode(JSON.stringify(value)))
 const kinds: Kind[] = ['specification', 'manual', 'inspection', 'photo', 'punch', 'warranty', 'promise', 'package', 'service']
@@ -25,8 +27,8 @@ const json = (value: unknown) => Response.json(value, { headers: { 'cache-contro
 /** Packet state is never a professional decision or a service completion signal. */
 const boundary = 'Private evidence comparison only. Documents and trade statements do not certify inspection, interpret coverage, release work, book visits, send messages or close cases. Builder acceptance and client acknowledgment remain separate human decisions.'
 
-function inventory(job: Job): Source[] {
- const root = '/api/plinth/jobs/' + encodeURIComponent(job.id), sources: Source[] = []
+function inventory(job: Job): CloseoutSource[] {
+ const root = '/api/plinth/jobs/' + encodeURIComponent(job.id), sources: CloseoutSource[] = []
  for (const document of job.handover?.documents ?? []) for (const revision of document.revisions) {
   const kind: Kind = document.kind === 'selection' || document.kind === 'as-built' ? 'specification' : document.kind === 'manual' || document.kind === 'inspection' || document.kind === 'punch' || document.kind === 'warranty' ? document.kind : 'package'
   sources.push({ key: 'document:' + revision.id, kind, record_id: document.id, revision_id: revision.id, reference: revision.reference, file: revision.file, original_path: root + '/handover/files/' + revision.file.id, evidence: { title: document.title, kind: document.kind, revision: revision.revision, by: revision.by } })
@@ -82,17 +84,53 @@ export async function closeoutResponse(request: Request, env: Bindings, actor: A
  if (request.method === 'GET') {
   if (parts.length === 3) { requireOwner(actor); return json({ version: previous.version, sources: inventory(previous), packets: previous.agent_closeout ?? [], boundary }) }
   need(parts.length === 4, 'Unknown closeout route', 404, 'not_found')
+  if (parts[3] === 'tracking') {
+   requireOwner(actor)
+   if (!previous.agent_closeout?.some(packet => packet.drafts.length)) return json({ version: previous.version, follow_ups: [] })
+   const [sourceDigest, generation, owners] = await Promise.all([
+    fingerprint(sourceState(previous)),
+    warrantyGeneration(env.DB),
+    env.DB.prepare("SELECT id, version FROM oa_operators WHERE role='owner' AND status='active'").all<{ id: string; version: number }>(),
+   ])
+   return json(closeoutTracking(previous, inventory(previous), packet => !!packet.review && !packet.revocation
+    && packet.source_digest === sourceDigest && packet.review.generation === generation
+    && owners.results.some(owner => owner.id === packet.review?.by.id && owner.version === packet.review.person_version)))
+  }
   const packet = parts[3] === 'latest' ? (previous.agent_closeout ?? []).filter(p => p.review).at(-1) : find(previous.agent_closeout ?? [], parts[3])
   need(packet, 'Reviewed closeout packet not found', 404, 'not_found')
-  if (actor.role === 'agent') await reviewed(env.DB, previous, packet)
+  if (actor.role === 'agent') {
+   await reviewed(env.DB, previous, packet)
+   const { follow_ups, ...draftPacket } = packet
+   return json({ record: draftPacket, version: previous.version })
+  }
   return json({ record: packet, version: previous.version })
  }
  need(request.method === 'POST', 'Method not allowed', 405, 'method_not_allowed')
  const input = await body(request)
+ if (parts.length === 6 && (parts[5] === 'assign' || parts[5] === 'review-evidence')) {
+  requireOwner(actor)
+  const job = structuredClone(previous), packet = find(job.agent_closeout ?? [], parts[3]!), draft = find(packet.drafts, parts[4]!)
+  need(input.digest === packet.digest, 'Review the exact packet digest', 409, 'closeout_revision')
+  const followUp = packet.follow_ups?.find(row => row.draft_id === draft.id)
+  if (parts[5] === 'assign' && followUp) return json({ record: followUp, version: previous.version })
+  need(input.expected_version === previous.version, 'Job changed; reload handover before saving', 409, 'stale_version')
+  active(job)
+  let record: CloseoutFollowUp
+  if (parts[5] === 'assign') {
+   await reviewed(env.DB, job, packet)
+   record = await assignFollowUp(env.DB, job, actor, packet, draft, input)
+  } else {
+   need(followUp, 'Assign this follow-up first', 409, 'closeout_assignment')
+   reviewFollowUpEvidence(actor, packet, draft, followUp, inventory(job), input)
+   record = followUp
+  }
+  await saveJob(env.DB, actor, previous, job, [], clock)
+  return json({ record, version: job.version })
+ }
  need(input.expected_version === previous.version, 'Job changed; reload before preparing closeout evidence', 409, 'stale_version')
  active(previous)
  const job = structuredClone(previous), packets = job.agent_closeout ??= []
- let record: CloseoutPacket | Draft
+ let record: CloseoutPacket | CloseoutDraft
  const writes: D1PreparedStatement[] = []
  if (parts.length === 3) {
   requireOwner(actor); need(packets.length < 100, 'This job has one hundred retained closeout packets')
@@ -125,7 +163,7 @@ export async function closeoutResponse(request: Request, env: Bindings, actor: A
    record = { id: crypto.randomUUID(), job_id: job.id, request_id, kind: input.kind, requirement_ids, proposed_owner: text(input.proposed_owner, 'Proposed owner', 250), message: text(input.message, 'Unsent follow-up', 4000), proposed_window: input.kind === 'visit' ? text(input.proposed_window, 'Proposed visit window', 500) : '', status: 'unsent', by: stamp(actor) }
    const earlier = packet.drafts.find(d => d.request_id === request_id)
    if (earlier) {
-    const terms = ({ kind, requirement_ids, proposed_owner, message, proposed_window }: Draft) => ({ kind, requirement_ids, proposed_owner, message, proposed_window })
+    const terms = ({ kind, requirement_ids, proposed_owner, message, proposed_window }: CloseoutDraft) => ({ kind, requirement_ids, proposed_owner, message, proposed_window })
     need(JSON.stringify(terms(earlier)) === JSON.stringify(terms(record)), 'This request id already names different draft terms', 409, 'closeout_replay')
     return json({ record: earlier, version: previous.version })
    }
