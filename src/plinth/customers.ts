@@ -34,15 +34,17 @@ async function body(request:Request):Promise<Input> {
  try { return object(JSON.parse(new TextDecoder().decode(bytes))) }
  catch(error) { if(error instanceof DomainError) throw error; throw new DomainError('invalid_json','Invalid JSON body') }
 }
-async function save(db:D1Database,actor:Actor,customer:Customer,clock:number,previous?:Customer) {
+export function customerWrites(db:D1Database,customer:Customer,previous?:Customer) {
  customer.version = previous ? previous.version + 1 : 1
  const data = JSON.stringify(customer)
  need(new TextEncoder().encode(data).byteLength <= 8_000_000,'Customer history is too large',413,'body_size')
- const writes = previous ? [
+ return previous ? [
   db.prepare('INSERT INTO pl_guard(ok) SELECT CASE WHEN EXISTS(SELECT 1 FROM pl_customers WHERE id=? AND version=?) THEN 1 ELSE 0 END').bind(previous.id,previous.version),
   db.prepare('UPDATE pl_customers SET version=?,data=? WHERE id=? AND version=?').bind(customer.version,data,customer.id,previous.version),
  ] : [db.prepare('INSERT INTO pl_customers(id,version,data) VALUES(?,?,?)').bind(customer.id,customer.version,data)]
- await transaction(db,actor,null,writes,clock)
+}
+async function save(db:D1Database,actor:Actor,customer:Customer,clock:number,previous?:Customer) {
+ await transaction(db,actor,null,customerWrites(db,customer,previous),clock)
 }
 async function handle(request:Request,original:Bindings):Promise<Response> {
  const env = runtimeBindings(original),actor = await authorize(request,env)

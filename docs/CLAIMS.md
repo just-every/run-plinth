@@ -20,7 +20,7 @@ Generated from CONTRACT.md. These are implementation statuses for the contract c
 | NATIVE-014 | done |  |
 | US-001 | done |  |
 | CRM-001 | done |  |
-| CRM-002 | missing | No residential lead pipeline and follow-up workflow exists. |
+| CRM-002 | partial | Website and Houzz intake, provider deduplication, structured referral attribution and source reporting, scheduled visits, opportunity value, proposal linkage, lost reasons and consent-aware follow-up remain owed. A won lead starts a quoting job through the normal job workflow. |
 | SET-001 | missing | No templates branding and team adoption workflow exists. |
 | ROLE-001 | done |  |
 | ROLE-002 | done |  |
