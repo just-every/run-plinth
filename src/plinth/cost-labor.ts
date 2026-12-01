@@ -42,7 +42,14 @@ export async function sourceAction(job:Job,actor:Actor,input:Input,id?:string,ac
  need(!(state.policy?.separate_approval??true)||actor.id!==row.prepared_by.id,'A different authorized person must approve this source',403,'cost_separation')
  const posting_period=period(input.posting_period??row.period);requireOpenCostPeriod(job,posting_period)
  if(!row.detail.warranty_cost_id)appendEntry(job,actor,{source_id:row.id,source_line_id:row.id,source_kind:row.kind,cost_code:row.cost_code,amount_cents:row.amount_cents,dated_on:row.dated_on,period:posting_period,matches:[]})
- row.posted_period=posting_period;row.approved_by=stamp(actor);recordApproval(job,actor,'cost.source.approve',{id:row.id,prepared_by:row.prepared_by},{id:row.id,kind:row.kind,cost_code:row.cost_code,amount_cents:row.amount_cents,period:row.period,detail:row.detail,...(row.receipt?{receipt:row.receipt}:{}),document_checksum:row.receipt?.checksum??row.document?.checksum??state.workbook_imports?.find(i=>i.id===row.workbook_import_id)?.document.checksum});return row
+ row.posted_period=posting_period
+ row.approved_by=stamp(actor)
+ recordApproval(job,actor,'cost.source.approve',{id:row.id,prepared_by:row.prepared_by},{
+  id:row.id,kind:row.kind,cost_code:row.cost_code,amount_cents:row.amount_cents,period:row.period,detail:row.detail,
+  ...(row.receipt?{receipt:row.receipt,dated_on:row.dated_on,posted_period:posting_period}:{}),
+  document_checksum:row.receipt?.checksum??row.document?.checksum??state.workbook_imports?.find(i=>i.id===row.workbook_import_id)?.document.checksum,
+ })
+ return row
 }
 /** Deliberately narrow documented CSV, not a provider export claim. Whole-file review is atomic. */
 export async function payrollAction(job:Job,actor:Actor,input:Input){

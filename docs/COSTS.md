@@ -34,6 +34,8 @@ On an accepted USD job, open **Receipts** to take a photo or choose an existing 
 
 Assigned field staff and project managers can submit and retrieve their own receipts. Owners and authorized administrators can review job receipts, download the exact originals and approve posting under the job's approval separation policy. The receipt month is the default posting period. A reviewer can specify an open posting month for a late expense. The same image bytes identify an existing submission even if the file is renamed. Repeating an upload of your receipt returns its existing expense, and the company refuses the same photo on a second job.
 
+Authorized office staff can enter the company's financial custom fields on drafts and at approval. If the company requires those fields at the draft stage, submit the receipt through the office. The approval history retains the receipt date, reviewed amount and tax, original checksum and actual posting month.
+
 `POST costs/payroll` accepts `csv`, a reviewed register `reference`, date and period. This is a documented native allocation CSV, not a claim of compatibility with a provider export:
 
 ```csv

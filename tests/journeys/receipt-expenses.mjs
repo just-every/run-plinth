@@ -36,6 +36,11 @@ try {
   method: 'PUT', body: { expected_version: 0, role: 'crew', job_ids: [c.job.id], po_limit_cents: 0 },
  })).status, 200)
  const other = await costFixture(f)
+ const officeField = { id: 'posting_period', name: 'Office expense reference', record_scope: 'financial', type: 'text' }
+ const saveField = (expected_version, stage) => f.json('/api/plinth/reports/fields', {
+  method: 'POST', body: { ...officeField, expected_version, required_at_stages: [stage] },
+ })
+ assert.equal((await saveField(0, 'approved')).status, 201)
  const costs = base + `/api/plinth/jobs/${c.job.id}/costs`, receipts = costs + '/receipts'
  const app = base + `/app?job=${c.job.id}`
  const capture = async (target, name) => {
@@ -78,11 +83,19 @@ try {
  await expect(page.getByLabel('Total including tax (USD)', { exact: true })).toHaveValue('129.60')
  await expect(page.getByLabel('Tax included in total (USD)', { exact: true })).toHaveValue('9.60')
  await expect(page.getByText(/line confidence/)).toHaveCount(4)
+ await expect(page.getByLabel(officeField.name)).toHaveCount(0)
  await capture(page, 'COST-007-ocr-390')
  assert.equal((await c.ledger()).totals.posted_actual_cents, 0)
  assert.deepEqual((await (await field.request.get(receipts)).json()).receipts, [], 'Local OCR creates no expense')
  const confirm = page.getByRole('checkbox', { name: 'I reviewed the receipt, total, tax and cost code.' })
  const submit = page.getByRole('button', { name: 'Submit expense draft', exact: true })
+ const fieldUpload = (custom_fields) => field.request.post(receipts, {
+  headers: { origin: base }, multipart: { photo: file, review: JSON.stringify({
+   expected_version: c.job.version, confirm: true, vendor, dated_on: '2026-10-23',
+   amount_cents: 12560, tax_cents: 960, cost_code: '06-100', custom_fields,
+  }) },
+ })
+ assert.equal((await fieldUpload({ [officeField.id]: 'Unauthorized field value' })).status(), 403)
  await page.getByLabel('Cost code', { exact: true }).selectOption('06-100')
  await confirm.check()
  await page.getByLabel('Total including tax (USD)', { exact: true }).fill('125.60')
@@ -118,14 +131,31 @@ try {
  assert.equal(download.suggestedFilename(), file.name)
  assert.deepEqual(await readFile(await download.path()), buffer)
  await capture(officePage, 'COST-007-review-1440')
- await row.getByRole('button', { name: 'Approve and post expense', exact: true }).click()
- await expect(row).toContainText('Posted in 2026-10')
+ const post = row.getByRole('button', { name: 'Approve and post expense', exact: true })
+ await post.click()
+ await expect(row.getByRole('alert')).toContainText('Complete required fields before approved')
+ assert.equal((await c.ledger()).totals.posted_actual_cents, 0)
+ await row.getByLabel(officeField.name, { exact: true }).fill('Reviewed expense reference 104')
+ await row.getByLabel('Posting month (defaults to 2026-10)', { exact: true }).fill('2026-11')
+ await post.click()
+ await expect(row).toContainText('Posted in 2026-11')
  const posted = await c.ledger()
  assert.equal(posted.totals.posted_actual_cents, 12560)
  assert.equal(posted.rows.find(row => row.cost_code === '06-100').sources.actual[0].source_id, draft.id)
+ const { job: postedJob } = (await f.json('/api/plinth/jobs/' + c.job.id)).value
+ const { snapshot } = postedJob.approvals.find(approval => approval.kind === 'cost.source.approve' && approval.subject_id === draft.id)
+ assert.equal(snapshot.dated_on, '2026-10-23')
+ assert.equal(snapshot.posted_period, '2026-11')
+ assert.deepEqual(snapshot.receipt, draft.receipt)
+ const officeReceipts = (await (await owner.request.get(receipts)).json()).receipts
+ assert.equal(officeReceipts[0].custom_fields[officeField.id], 'Reviewed expense reference 104')
+ const fieldInbox = await (await field.request.get(receipts)).json()
+ assert.equal(fieldInbox.fields, undefined)
+ assert.equal(fieldInbox.receipts[0].custom_fields, undefined)
 
  // Retry from the phone's file picker with the same bytes under a different name.
  await page.getByLabel('Choose saved receipt photo', { exact: true }).setInputFiles({ ...file, name: 'renamed-receipt.png' })
+ await expect(page.getByLabel('Cost code', { exact: true })).toHaveValue('')
  await page.getByLabel('Vendor', { exact: true }).fill(vendor)
  await page.getByLabel('Receipt date', { exact: true }).fill('2026-10-23')
  await page.getByLabel('Total including tax (USD)', { exact: true }).fill('230.00')
@@ -145,6 +175,13 @@ try {
  assert.equal(crossJob.status(), 409)
  assert.equal((await other.ledger()).totals.posted_actual_cents, 0)
  await capture(page, 'COST-007-posted-390')
+
+ assert.equal((await saveField(1, 'draft')).status, 201)
+ await page.reload()
+ await expect(page.getByText('Ask the office to submit this receipt with the required financial fields.')).toBeVisible()
+ await expect(page.getByLabel(officeField.name)).toHaveCount(0)
+ await officePage.reload()
+ await expect(officePage.getByRole('form', { name: 'Submit expense draft' }).getByLabel(officeField.name)).toBeVisible()
  console.log('COST-007 PASS: local photo OCR, exact private original, field submission, office posting, and duplicate retry at 390 and 1440')
 } finally {
  await browser.close()

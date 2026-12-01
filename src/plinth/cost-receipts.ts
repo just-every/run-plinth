@@ -5,6 +5,7 @@ import { prepareCostSource, sourceAction } from './cost-labor'
 import { refreshExceptions } from './cost-exceptions'
 import { costs, type CostSource, type ExpenseReceipt } from './cost-model'
 import { active, cents, DomainError, need, object, text, usdOnly, type Actor, type Input, type Job } from './model'
+import { fieldConfig } from './report-store'
 import { jobOf, readClock, saveJob } from './store'
 
 const maxPhotoBytes = 10 * 1024 * 1024
@@ -19,6 +20,7 @@ function receiptView(job: Job, row: CostSource, actor: Actor) {
  const { id, dated_on, period, cost_code, amount_cents, prepared_by, approved_by, posted_period, receipt } = row
  const separate = job.cost_records?.policy?.separate_approval ?? true
  return { id, dated_on, period, cost_code, amount_cents, prepared_by, approved_by, posted_period, receipt: receipt!,
+  ...(office(actor) ? { custom_fields: job.cost_records?.record_fields?.[id]?.values ?? {} } : {}),
   can_approve: job.status === 'active' && !approved_by && office(actor) && canEdit(actor, 'approve') && (!separate || prepared_by.id !== actor.id) }
 }
 export type ReceiptView = ReturnType<typeof receiptView>
@@ -94,8 +96,12 @@ export async function receiptResponse(db: D1Database, actor: Actor, jobId: strin
  usdOnly(previous)
  const rows = previous.cost_records?.sources ?? []
  if (request.method === 'GET') {
-  if (!id) return json({ receipts: rows.filter(row => visible(row, actor)).map(row => receiptView(previous, row, actor)),
-   codes: previous.budgets?.at(-1)?.codes.map(code => code.cost_code) ?? [], can_create: previous.status === 'active' && canEdit(actor, 'create') })
+  if (!id) {
+   const fields = (await fieldConfig(db)).fields.filter(field => field.record_scope === 'financial')
+   return json({ receipts: rows.filter(row => visible(row, actor)).map(row => receiptView(previous, row, actor)),
+    codes: previous.budgets?.at(-1)?.codes.map(code => code.cost_code) ?? [], can_create: previous.status === 'active' && canEdit(actor, 'create'),
+    ...(office(actor) ? { fields } : { requires_office_submission: fields.some(field => field.required_at_stages.includes('draft')) }) })
+  }
   need(action === 'original', 'Unknown receipt route', 404, 'not_found')
   const row = rows.find(row => row.id === id && visible(row, actor))
   need(row, 'Receipt not found', 404, 'not_found')
@@ -125,6 +131,7 @@ export async function receiptResponse(db: D1Database, actor: Actor, jobId: strin
  active(previous)
  need(input.expected_version === previous.version, 'Job changed; reload before submitting this receipt', 409, 'stale_version')
  need(input.confirm === true, 'Confirm that you reviewed the receipt fields and coding')
+ need(office(actor) || input.custom_fields === undefined, 'Only authorized office staff can set financial fields', 403, 'forbidden')
  const receipt = { ...photo, vendor: text(input.vendor, 'Vendor', 200), tax_cents: cents(input.tax_cents, 'tax_cents') }
  const job = structuredClone(previous)
  const row = await prepareCostSource(job, actor, {
@@ -132,7 +139,13 @@ export async function receiptResponse(db: D1Database, actor: Actor, jobId: strin
   dated_on: input.dated_on, period: String(input.dated_on).slice(0, 7), cost_code: input.cost_code, amount_cents: input.amount_cents,
  }, undefined, undefined, receipt)
  costs(job).sources.push(row)
- await costFields(db, job, row.id, input, 'draft')
+ try { await costFields(db, job, row.id, input, 'draft') }
+ catch (error) {
+  if (!office(actor) && error instanceof DomainError && error.code === 'required_fields') {
+   throw new DomainError('required_fields', 'Ask the office to submit this receipt with the required financial fields', 409)
+  }
+  throw error
+ }
  refreshExceptions(job)
  // The installation clock fences the cross-job duplicate lookup as well as the same-job write.
  await saveJob(db, actor, previous, job, photoWrites(db, job.id, row.id, bytes, receipt), clock)

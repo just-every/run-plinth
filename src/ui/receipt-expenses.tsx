@@ -1,9 +1,11 @@
 import './receipt-expenses.css'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReceiptView } from '../plinth/cost-receipts'
+import type { ReportFieldDefinition } from '../plinth/report-field-model'
 import { recognizeReceiptPhoto, untilStopped } from './attachment-text'
 import { suggestReceipt, type ReceiptSuggestions } from './receipt-ocr'
 import type { JobProps } from './job'
+import { CustomValueFields, fieldFormValue } from './report-values'
 import { api, cents, Field, Form, money, ReadState } from './shared'
 
 const fields = [
@@ -13,12 +15,16 @@ const fields = [
  { key: 'tax', label: 'Tax included in total (USD)', type: 'text', inputMode: 'decimal' },
 ] as const
 const empty = { vendor: '', date: '', total: '', tax: '' }
+const fieldPrefix = 'custom:'
+const reviewedFields = (fields: ReportFieldDefinition[], form: FormData) => fields.length
+ ? { custom_fields: Object.fromEntries(fields.map(field => [field.id, fieldFormValue(field, form.get(fieldPrefix + field.id))])) }
+ : {}
 
-function Capture({ codes, save }: { codes: string[]; save: (form: FormData) => Promise<void> }) {
+function Capture({ codes, customFields, save }: { codes: string[]; customFields: ReportFieldDefinition[]; save: (form: FormData) => Promise<void> }) {
  const [photo, setPhoto] = useState<File>(), [preview, setPreview] = useState('')
  const [values, setValues] = useState(empty), [suggestions, setSuggestions] = useState<ReceiptSuggestions>({})
  const [status, setStatus] = useState(''), [busy, setBusy] = useState(false), [extracted, setExtracted] = useState('')
- const [confirmed, setConfirmed] = useState(false)
+ const [confirmed, setConfirmed] = useState(false), [code, setCode] = useState('')
  const codeLabel = useId()
  const scan = useRef<AbortController | null>(null)
  const camera = useRef<HTMLInputElement>(null), picker = useRef<HTMLInputElement>(null)
@@ -55,7 +61,7 @@ function Capture({ codes, save }: { codes: string[]; save: (form: FormData) => P
  function selectPhoto(file: File | undefined, other: HTMLInputElement | null) {
   if (!file) return
   if (other) other.value = ''
-  setPhoto(file); setPreview(''); setValues(empty); setSuggestions({}); setExtracted(''); setConfirmed(false)
+  setPhoto(file); setPreview(''); setValues(empty); setSuggestions({}); setExtracted(''); setConfirmed(false); setCode('')
   setStatus(file.size > 10 * 1024 * 1024 ? 'Choose a receipt photo up to 10 MB.' : '')
  }
  return <section className="card narrow receipt-capture">
@@ -86,19 +92,22 @@ function Capture({ codes, save }: { codes: string[]; save: (form: FormData) => P
       }}/>
      {suggestions[key] && suggestions[key].value === values[key] && <small>Suggested from OCR · {suggestions[key].confidence}% line confidence</small>}
     </div>)}
-    <label><span id={codeLabel}>Cost code</span><select aria-labelledby={codeLabel} name="cost_code" required defaultValue="" onChange={() => setConfirmed(false)}>
+    <label><span id={codeLabel}>Cost code</span><select aria-labelledby={codeLabel} name="cost_code" required value={code} onChange={event => {
+     setCode(event.target.value); setConfirmed(false)
+    }}>
      <option value="">Choose a job cost code</option>
      {codes.map(code => <option key={code}>{code}</option>)}
     </select></label>
    </div>
    <p>Enter zero tax if the receipt shows none. The total includes tax.</p>
+   {customFields.length > 0 && <CustomValueFields key={preview} fields={customFields} values={{}} namePrefix={fieldPrefix}/>}
    <label className="check"><input name="confirm" type="checkbox" required checked={confirmed} disabled={busy}
     onChange={event => setConfirmed(event.target.checked)}/>I reviewed the receipt, total, tax and cost code.</label>
   </Form>
  </section>
 }
 
-type Inbox = { receipts: ReceiptView[]; codes: string[]; can_create: boolean }
+type Inbox = { receipts: ReceiptView[]; codes: string[]; can_create: boolean; fields?: ReportFieldDefinition[]; requires_office_submission?: boolean }
 export function ReceiptExpenses({ job, mutate, refresh }: JobProps) {
  const [inbox, setInbox] = useState<Inbox>(), [loading, setLoading] = useState(true), [error, setError] = useState('')
  const [notice, setNotice] = useState('')
@@ -110,6 +119,7 @@ export function ReceiptExpenses({ job, mutate, refresh }: JobProps) {
   finally { setLoading(false) }
  }
  useEffect(() => { void load() }, [root, job.version])
+ const customFields = inbox?.fields ?? []
  const save = async (form: FormData) => {
   setNotice('')
   const payload = new FormData()
@@ -117,18 +127,24 @@ export function ReceiptExpenses({ job, mutate, refresh }: JobProps) {
   payload.set('review', JSON.stringify({
    expected_version: job.version, vendor: form.get('vendor'), dated_on: form.get('date'), cost_code: form.get('cost_code'),
    amount_cents: cents(form.get('total'), 'total'), tax_cents: cents(form.get('tax'), 'tax'), confirm: form.get('confirm') === 'on',
+   ...reviewedFields(customFields, form),
   }))
   try {
    const result = await api(root, payload)
    setNotice(result.reused ? 'This exact photo is already on file. The existing expense is shown below.' : 'Expense draft submitted for approval.')
+  } catch (error) {
+   await load()
+   throw error
   } finally {
    await refresh().catch(() => {})
   }
  }
  return <div className="stack">
   {(!inbox || error) && <ReadState label="Receipt expenses" loading={loading} error={error} retry={load}/>}
-  {inbox?.can_create && (inbox.codes.length ? <Capture codes={inbox.codes} save={save}/> :
-   <p className="notice">This job needs an accepted budget cost code before you can submit a receipt.</p>)}
+  {inbox?.can_create && (inbox.requires_office_submission
+   ? <p className="notice">Ask the office to submit this receipt with the required financial fields.</p>
+   : inbox.codes.length ? <Capture codes={inbox.codes} customFields={customFields} save={save}/>
+    : <p className="notice">This job needs an accepted budget cost code before you can submit a receipt.</p>)}
   {notice && <p role="status">{notice}</p>}
   {inbox && <section className="card">
    <h2>Receipt expenses</h2>
@@ -140,9 +156,15 @@ export function ReceiptExpenses({ job, mutate, refresh }: JobProps) {
     <a href={'/api/plinth' + root + '/' + row.id + '/original'}>Download original receipt photo</a>
     {row.can_approve && <Form submit="Approve and post expense" action={async form => {
      const month = form.get('posting_period')
-     await mutate('/costs/receipts/' + row.id + '/approve', month ? { posting_period: month } : {})
+     try {
+      await mutate('/costs/receipts/' + row.id + '/approve', { ...(month ? { posting_period: month } : {}), ...reviewedFields(customFields, form) })
+     } catch (error) {
+      await load()
+      throw error
+     }
     }}>
      <Field name="posting_period" label={`Posting month (defaults to ${row.period})`} type="month" required={false}/>
+     {customFields.length > 0 && <CustomValueFields fields={customFields} values={row.custom_fields ?? {}} namePrefix={fieldPrefix}/>}
     </Form>}
    </article>)}
   </section>}

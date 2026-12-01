@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "18f588995543fbdbf9ec415af1748b0ce3886a9785b4dd4f767ec4f694a364a0",
+      "sha256": "6b7693c128cd63b554d14bec19aed79be11ca6ddf59d23b28a2d266d58ab9e39",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "69ea09798344ac13bf6e697461f4e29b4f22a7e3d07ba8bcd6103bf6ae073659",
+      "sha256": "86339285bf06132f063e550f1275e23255defd488e96037980f79fc9ebaef5fb",
       "executable": false
     },
     "DEMO.md": {
@@ -197,7 +197,7 @@
       "executable": false
     },
     "docs/COSTS.md": {
-      "sha256": "f5c389e316bf72539ddeb7f4b66269543925f599241452a3c8dbbcaa0a669bb8",
+      "sha256": "8152d6e70f66119c7432935e19c25996831004d8c19050a703b97ec3aa8de371",
       "executable": false
     },
     "docs/DECISION-SEARCH.md": {
@@ -3549,7 +3549,7 @@
       "executable": false
     },
     "src/plinth/cost-labor.ts": {
-      "sha256": "d8d1dc96fb158bcabe4e147c7aff3da52f5ba6906a290ccde5e59d74de3a7125",
+      "sha256": "a8ae17ffc9f86af2624a518246ee85b93601a311770d79065afa57ba409f6ed1",
       "executable": false
     },
     "src/plinth/cost-ledger.ts": {
@@ -3565,7 +3565,7 @@
       "executable": false
     },
     "src/plinth/cost-receipts.ts": {
-      "sha256": "90b031da44cea55cb87aef384c8fd6893d043c9205a4ec5d873d6812be0ed7d6",
+      "sha256": "f53b723228c0e1ab59ee3f33160600458d16a7a697e4db940e2d4f163c806326",
       "executable": false
     },
     "src/plinth/cost-transfer.ts": {
@@ -5017,7 +5017,7 @@
       "executable": false
     },
     "src/ui/receipt-expenses.tsx": {
-      "sha256": "d74c79dc77297fefe363b487ce19645ab22cd33393483b67c8ea6b88752b359c",
+      "sha256": "5e020fe6f249ddd40e14f69bd8cf758d5bc85fd0546d2ec6f4973c3f62a29f70",
       "executable": false
     },
     "src/ui/receipt-ocr.ts": {
@@ -5029,7 +5029,7 @@
       "executable": false
     },
     "src/ui/report-values.tsx": {
-      "sha256": "76f428e774ca641b8af22ef84fd346e27d1f01d8b1d54796747a22d837c1d3fc",
+      "sha256": "0d6245a855153f1b6704ae9e0fba5fb79fe591b9ee4c6209933b6a418a87c083",
       "executable": false
     },
     "src/ui/reports.tsx": {
@@ -5521,7 +5521,7 @@
       "executable": false
     },
     "tests/journeys/receipt-expenses.mjs": {
-      "sha256": "8796618ba3fcc2fe4318e15bb88da21b8272439e19bcb8689720144e96db1b1b",
+      "sha256": "4d2b5cbf5afe085cc54f395b56fda7f9bdf20ed05e2fe9dea57d99c6b17c86e2",
       "executable": false
     },
     "tests/journeys/report-packets.mjs": {
@@ -5745,7 +5745,7 @@
       "executable": false
     },
     "tests/plinth/portable.test.mjs": {
-      "sha256": "36c0343742d7931713da9d957890ef70787d0681078112b88a4d499da6714728",
+      "sha256": "8605d4b55f42fd086d7103d06846aa77f7cbb6be200e31b745b0631e5c281d03",
       "executable": false
     },
     "tests/plinth/portfolio-support.mjs": {
