@@ -565,7 +565,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "80222bae47d8d63a77c65fa171ebc475cfa5ce1bf140d0eb60d82f0fc507e695",
+      "sha256": "2cb417aa5e541086d02785e8709fbe8761570b7abf6e0b873a7af48a241814d3",
       "executable": false
     },
     "packaging.json": {
@@ -1082,6 +1082,10 @@
     },
     "scripts/verify/provider-edge.mjs": {
       "sha256": "91ffffcc3649ac143d81164dc620617e21d361f0497a78bf713c54ef3e4c69d1",
+      "executable": false
+    },
+    "scripts/verify/test-budget.mjs": {
+      "sha256": "500f9557260c3a9c707c29fe030aad7d822e29e6b7ee5dfc4cdef08097ad4fd2",
       "executable": false
     },
     "SEED-COMMAND-CONTRACT.md": {
@@ -5213,7 +5217,7 @@
       "executable": false
     },
     "test-budget.json": {
-      "sha256": "4cd666d2e04a170834554c31ba2a0c88d8d2803475e931e2e1993a5c1d1339f8",
+      "sha256": "14c61843e7bbe4d1d2e90f9092541d1ec996735bd7265dfd09b03b0fc723f078",
       "executable": false
     },
     "tests/email-link.mjs": {
@@ -5665,7 +5669,7 @@
       "executable": false
     },
     "tests/plinth/domain.test.mjs": {
-      "sha256": "05d218eb1da3bea1b3c43f417517d710b771f306616c2a823cdd3009dd75585c",
+      "sha256": "87c8d366b327f21b55c31c0bd6e2e5b67cfa073798b23d6f4b0892f6bc8e6736",
       "executable": false
     },
     "tests/plinth/drawing-review-support.mjs": {
