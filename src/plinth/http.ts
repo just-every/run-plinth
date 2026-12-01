@@ -40,7 +40,7 @@ import { handoverResponse } from './handover'
 import { handoverClient } from './handover-model'
 import { punchResponse } from './punch-http'
 import { punchClientProjection } from './punch-model'
-import { rfiAction, rfiAccess, rfiFile } from './rfis'
+import { rfiAction, rfiAccess, rfiFile, rfiModelView } from './rfis'
 import { rfiInboxResponse } from './rfi-inbox'
 import { travelFields } from './schedule-travel'
 import { tradePortalResponse, inviteTrade } from './trade-confirmations'
@@ -118,6 +118,7 @@ async function resourcePreview(db:D1Database,job:Job,actor:Actor,preview:import(
 async function named(db:D1Database,list:Job[]):Promise<Job[]>{const rows=await db.prepare("SELECT lower(email) AS email,display_name FROM oa_operators WHERE role='member'").all<{email:string;display_name:string}>();const names=new Map(rows.results.map(r=>[r.email,r.display_name]));return list.map(job=>names.has(job.client_email)?{...job,client_name:names.get(job.client_email)}:job)}
 function display(job:Job,actor:Actor):any {
  job={...job,collection_reviews:undefined,agent_forecasts:undefined,recovery_evidence:undefined,agent_closeout:undefined,agent_answers:undefined,room_boards:actor.role==='owner'&&!actor.agent_door?job.room_boards:undefined,signed_changes:undefined,approvals:job.approvals.filter(a=>!a.kind.startsWith('signed-change.'))}
+ if(job.rfis)job.rfis=job.rfis.map(rfi=>rfiModelView(rfi,actor))
  if(actor.agent_native_role) {
   const native=display(job,{...actor,role:actor.agent_native_role,agent_door:undefined,agent_native_role:undefined})
   return {...native,meetings:undefined,meeting_shares:undefined,meeting_office_access:false,bids:undefined,bid_comparisons:undefined,bid_cost_adjustments:undefined,bid_comparison_awards:undefined,portal_submissions:undefined,warranties:native.warranties?warrantyAgentProjection(native):undefined}
@@ -288,7 +289,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  else if(category==='meetings'&&(parts.length===3||parts.length===5)){const result=await meetingAction(env.DB,job,actor,input,id,action);record=result.record;writes=result.writes}
  else if(category==='portal-policy'&&parts.length===3)record=portalPolicy(job,actor,input)
  else if(category==='rfi-access'&&parts.length===3)record=await rfiAccess(env.DB,job,actor,input)
- else if(category==='rfis'&&(parts.length===3||parts.length===5)){const result=await rfiAction(env.DB,job,actor,input,id,action);record=result.record;writes=result.writes}
+ else if(category==='rfis'&&(parts.length===3||parts.length===5)){const result=await rfiAction(env.DB,job,actor,input,id,action);record=rfiModelView(result.record,actor);writes=result.writes}
  else if(category==='schedules'&&parts.length===5&&action==='invite')record=await inviteTrade(env.DB,job,actor,input,id!)
  else if(category==='schedules'&&parts.length===5&&action==='resources'){requireJobManager(actor);const row=job.schedules.find(t=>t.id===id);need(row,'Task not found',404,'not_found');Object.assign(row,allocations(input,row),travelFields(input,row));checkConflicts(await jobs(env.DB),job,row);requireScheduleClearance(job,[row]);row.revision=(row.revision??0)+1;row.updated_at=new Date().toISOString();recordApproval(job,actor,'schedule.resources',row,row);record=row}
  else if(category==='continuity'&&parts.length===5&&action==='resume')record=resumeContinuity(job,actor,id!)

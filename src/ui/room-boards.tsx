@@ -5,6 +5,7 @@ import type { JobProps } from './job'
 import { Field, Form, money } from './shared'
 import { openDrawing } from './takeoff-viewer'
 import { RoomModelViewer } from './room-model-viewer'
+import { RoomModelRfi } from './rfis'
 import './room-boards.css'
 const originalUrl=(jobId:string,id:string)=>`/api/plinth/jobs/${jobId}/room-boards/files/${id}`
 async function uploads(form:FormData){const result=[];for(const entry of form.getAll('files')){if(!(entry instanceof File)||!entry.size)continue;if(entry.size>2097152)throw Error('Each original must be at most 2 MB');const data=new Uint8Array(await entry.arrayBuffer());let raw='';for(const n of data)raw+=String.fromCharCode(n);result.push({name:entry.name,base64:btoa(raw)})}return result}
@@ -35,8 +36,13 @@ function Original({jobId,file,annotations}:{jobId:string;file:RoomFile;annotatio
  </section>
 }
 function Board({board,job,mutate}:{board:RoomBoard;job:Job;mutate:JobProps['mutate']}){
- const latest=board.revisions.at(-1)!,params=new URLSearchParams(window.location.search),[selected,setSelected]=useState(params.get('board')===board.id?params.get('revision')||latest.id:latest.id),[opened,setOpened]=useState('')
- const r=board.revisions.find(r=>r.id===selected)??latest,save=(body:Record<string,unknown>)=>mutate(`/room-boards/${board.id}/revise`,{title:latest.title,measurements:latest.measurements,base_revision_id:latest.id,...body})
+ const latest=board.revisions.at(-1)!,params=new URLSearchParams(window.location.search)
+ const linkedRevision=params.get('board')===board.id?board.revisions.find(r=>r.id===params.get('revision')):undefined
+ const [selected,setSelected]=useState(linkedRevision?.id??latest.id)
+ const [opened,setOpened]=useState(linkedRevision?.files.find(file=>file.id===params.get('file'))?.id??'')
+ const r=board.revisions.find(r=>r.id===selected)??latest
+ const openedFile=r.files.find(file=>file.id===opened)
+ const save=(body:Record<string,unknown>)=>mutate(`/room-boards/${board.id}/revise`,{title:latest.title,measurements:latest.measurements,base_revision_id:latest.id,...body})
  return <article className="record room-board" aria-label={latest.title}>
   <h3>{latest.title}</h3><label>Board revision<select aria-label="Board revision" value={r.id} onChange={e=>{setSelected(e.target.value);setOpened('')}}>{board.revisions.map(r=><option key={r.id} value={r.id}>Revision {r.revision} · {r.title}</option>)}</select></label>
   <p>Revision {r.revision} · {r.by.name} · {new Date(r.by.at).toLocaleString()}</p><p>Measurements: {r.measurements.length} × {r.measurements.width} × {r.measurements.height} {r.measurements.unit}</p>
@@ -47,7 +53,8 @@ function Board({board,job,mutate}:{board:RoomBoard;job:Job;mutate:JobProps['muta
   {r.products.map(p=><p key={p.id}>Pinned product: {p.name} · SKU {p.sku} · capture {p.revision} · supplier cost {money(p.cost_quote_cents)} · {p.dimensions}</p>)}
   {r.selections.map(s=><section key={s.revision_id} aria-label={'Pinned selection '+s.category}><h4>{s.room} · {s.category} · selection revision {s.value.revision}</h4><p>Cost code {s.value.cost_code} · {s.value.status}</p>{s.value.signature?<p>Signed specification: {s.value.signature.option.name} · {s.value.signature.option.specifications} · client price {money(s.value.signature.option.price_cents)} · {s.value.signature.by.name}</p>:s.value.options.map(o=><p key={o.id}>{o.name} · {o.specifications} · client price {money(o.price_cents)}</p>)}</section>)}
   <ul>{r.files.map(file=><li key={file.id}><button type="button" className="secondary" onClick={()=>setOpened(file.id)}>Open {file.name}</button> <a href={originalUrl(job.id,file.id)+'?download=1'}>Download original {file.name}</a> · {file.size} bytes{file.model_status&&<p>{file.model_status}</p>}</li>)}</ul>
-  {r.files.filter(f=>f.id===opened).map(file=><Original key={file.id} jobId={job.id} file={file} annotations={r.annotations}/>)}
+  {openedFile&&<Original key={openedFile.id} jobId={job.id} file={openedFile} annotations={r.annotations}/>}
+  {openedFile?.format==='ifc'&&<RoomModelRfi key={r.id+':'+openedFile.id} job={job} mutate={mutate} model={{board_id:board.id,revision_id:r.id,file_id:openedFile.id}}/>}
   <ol>{r.annotations.map((a,i)=><li key={i}>{a.text} · {r.files.find(f=>f.id===a.file_id)?.name}, page {a.page} · {a.x}%, {a.y}%</li>)}</ol>
   {r.id===latest.id&&<>
    <details><summary>Annotate a finish</summary><Form submit="Save finish revision" action={async f=>{const result=await save({annotations:[...latest.annotations,{file_id:f.get('file_id'),page:Number(f.get('page')),x:Number(f.get('x')),y:Number(f.get('y')),text:f.get('annotation')}]});setSelected(result.record.revisions.at(-1).id)}}>

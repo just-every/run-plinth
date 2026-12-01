@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "0a6e3a6d581b1c69c3fe8cf527eafa5069b1c906afb9e6e4374934427eba86ba",
+      "sha256": "10e5e93ba92e3340b1f64c13af807e6d7daf7b66cc5a01cf389a364959f47d06",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e5fac34ec51e20f062caa9f841b5051ab0707cdebcc540cbd481bc7cc9dbf654",
+      "sha256": "d9af78260bd4b52d56c285f591a885f3db800d8f8531358ab7d12b820fd8560a",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "1dd727eb8d9efe118b4cf5330018b56882b8e7d77628b95381e0bb82ec30dc36",
+      "sha256": "ae624303317dc986a838524a1d6f2865b274ca8cbab4693e5f22129e0f51710f",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -3689,7 +3689,7 @@
       "executable": false
     },
     "src/plinth/http.ts": {
-      "sha256": "b88d1e7ec07da9a27078b9a6db6bc5dceef64387deaad5160d34a63ff9c3a9a8",
+      "sha256": "1c30d49e76a4ce4ebca3f61d201befe263ac71ad56c7eeb5e8ed388b3d1a0ecd",
       "executable": false
     },
     "src/plinth/import-context.ts": {
@@ -4009,11 +4009,11 @@
       "executable": false
     },
     "src/plinth/rfi-model.ts": {
-      "sha256": "d6dc732c9f1d18ec0b9abe73d7a6c58650166ab9fed3d668cb12a8523821b523",
+      "sha256": "75d451e87771b038fa2a8757ca373b4918a46e75ce821eac782969edc56ee675",
       "executable": false
     },
     "src/plinth/rfis.ts": {
-      "sha256": "8b145979aa4276885f17bc70c48d0c3307b83bf73c2d11ebada5d669331c12cd",
+      "sha256": "b30253cd98d8475309e04c69c97bd7de927e25ba80a51a91febe962e9d70eb1e",
       "executable": false
     },
     "src/plinth/role-gate.ts": {
@@ -5025,7 +5025,7 @@
       "executable": false
     },
     "src/ui/rfis.tsx": {
-      "sha256": "e7234a72e75d1392993af3dbc30935976424f57f476161e0928374697d8a5725",
+      "sha256": "6a9a0d263014b5f48268eca88be4ceea7770edadce51fe6f8892dc588fcf4a3c",
       "executable": false
     },
     "src/ui/roles.tsx": {
@@ -5037,7 +5037,7 @@
       "executable": false
     },
     "src/ui/room-boards.tsx": {
-      "sha256": "7790ec5899e5676c79895f3b2d3021d01510064827433a34bab990bf56ec04bb",
+      "sha256": "d3136bd1c06131ae98a96315f0de466f5361b3036223f8088db7bde1c8c5b0a4",
       "executable": false
     },
     "src/ui/room-model-viewer.tsx": {
@@ -5533,7 +5533,7 @@
       "executable": false
     },
     "tests/journeys/room-boards.mjs": {
-      "sha256": "0fc19c7e7a7e8d16b99e717f164975ade01951bf73066b545d2aefd5e80740eb",
+      "sha256": "8f92d932ddc4bd70359543cbd03dfafadd75fd7c12d705e41249c32b0dd3346b",
       "executable": false
     },
     "tests/journeys/satisfaction.mjs": {

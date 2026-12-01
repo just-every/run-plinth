@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { roomFiles, roomIfc } from '../fixtures/room-board.mjs'
+import { takeoffPlan } from '../fixtures/takeoff-plan.mjs'
+import { nativeSignIn } from '../../scripts/verify/native-signin.mjs'
 const base=process.env.PLINTH_URL,shots=process.env.PLINTH_SCREENSHOTS
 assert.ok(base&&process.env.PLINTH_STATE&&process.env.PLINTH_CLIENT_STATE&&shots,'Installed owner and client states are required')
 await mkdir(shots,{recursive:true})
@@ -14,8 +16,16 @@ try{
  const root='/jobs/'+job.id
  const read=async()=>(await (await owner.request.get(base+'/api/plinth'+root)).json()).job
  const act=async(path,body)=>{job=await read();const r=await post(root+path,{expected_version:job.version,...body});job=await read();return r.record}
- await act('/quotes',{lines:[{description:'Kitchen construction scope',quantity:'1',unit_cents:15000}]})
+ await act('/quotes',{lines:[{description:'Kitchen construction scope',quantity:'1',unit:'job',unit_cents:15000,cost_code:'06-400',phase:'Finishes',category:'material',cost_unit_cents:12000}]})
  await act(`/quotes/${job.quotes[0].id}/accept`,{method:'signed',evidence:'Exact construction specification reviewed',schedule_choice:{kind:'none',reason:'Schedule follows room review'}})
+ const designerEmail='room-designer@example.com',drawing=takeoffPlan()
+ const invite=await owner.request.post(base+'/auth/invite',{headers:{origin:base},data:{email:designerEmail,displayName:'Synthetic room designer',role:'member',returnTo:'/app'}})
+ assert.equal(invite.status(),202)
+ const designer=await browser.newContext()
+ await nativeSignIn(await designer.newPage(),designerEmail)
+ const sheetInput={name:'A1 Kitchen coordination',page:1,width:400,height:400,document:{name:'coordination-sheet.pdf',base64:drawing.toString('base64')}}
+ const sheet=await act('/takeoff',sheetInput),sheetRevision=sheet.revisions[0]
+ await act('/rfi-access',{email:designerEmail,role:'designer',sheet_ids:[]})
  const product={name:'Oak cabinet finish',sku:'synthetic-plinth-1',supplier:'Synthetic supply',source_url:'https://example.com/synthetic-plinth',dimensions:'24 mm matte oak panel',cost_quote_cents:12000,lead_days:7,captured_on:'2026-10-01',valid_until:'2099-01-01',discontinued:false,evidence:'Reviewed supplier original',image:{name:'synthetic-plinth.png',base64:roomFiles()[1].bytes.toString('base64')}}
  const captured=await act('/products',product),pid=captured.id,pr=captured.revisions[0].id
  await act(`/products/${pid}/review`,{revision_id:pr,confirm:true})
@@ -44,7 +54,31 @@ try{
  await expect(board.getByText('Measurements: 4 × 3 × 2.7 m',{exact:true})).toBeVisible()
  await expect(board.getByText('Signed specification: Approved oak · 24 mm matte oak · client price $150.00 · Synthetic Plinth client',{exact:true})).toBeVisible()
  await expect(board.getByText('Cost code 06-400 · signed',{exact:true})).toBeVisible()
- const first=(await read()).room_boards[0].revisions[0]
+ const room=(await read()).room_boards[0],first=room.revisions[0]
+ const ifc=first.files.find(f=>f.name==='synthetic-plinth-room.ifc')
+ await board.getByRole('button',{name:'Open '+ifc.name,exact:true}).click()
+ await board.getByText('Raise an RFI from this IFC model',{exact:true}).click()
+ const rfiForm=board.getByRole('form',{name:'Raise RFI',exact:true})
+ const rfiTitle='Resolve model clearance at the cabinet wall'
+ await rfiForm.getByLabel('RFI title',{exact:true}).fill(rfiTitle)
+ await rfiForm.getByLabel('RFI question',{exact:true}).fill('What clearance does the revised detail require?')
+ await rfiForm.getByLabel('Exact source sheet',{exact:true}).selectOption(sheetRevision.id)
+ await rfiForm.getByLabel('Cost code',{exact:true}).selectOption('06-400')
+ await rfiForm.getByLabel('Assigned designer',{exact:true}).selectOption(designerEmail)
+ await rfiForm.getByLabel('RFI due date',{exact:true}).fill('2026-11-04')
+ await rfiForm.getByRole('button',{name:'Raise RFI',exact:true}).click()
+ await expect(rfiForm.getByRole('status')).toHaveText('Saved.')
+ const raised=(await read()).rfis[0]
+ assert.deepEqual(raised.model,{board_id:room.id,revision_id:first.id,file_id:ifc.id,revision:1,room:first.title,name:ifc.name,checksum:ifc.checksum})
+ assert.equal(raised.sheet.revision_id,sheetRevision.id)
+ assert.deepEqual(raised.sheet.document,sheetRevision.document)
+ assert.equal(raised.cost_code,'06-400')
+ const inbox=await designer.request.get(base+'/api/plinth/rfi-inbox')
+ assert.equal(inbox.status(),200)
+ const shared=(await inbox.json()).jobs.find(j=>j.id===job.id).rfis[0]
+ assert.equal(shared.id,raised.id)
+ assert.equal(shared.model,undefined,'The RFI inbox does not grant access to private room models')
+ assert.equal((await designer.request.get(base+'/api/plinth'+root+'/room-boards/files/'+ifc.id)).status(),404)
  await board.getByText('Annotate a finish',{exact:true}).click()
  const annotate=board.locator('form').filter({has:page.getByRole('button',{name:'Save finish revision',exact:true})})
  await annotate.getByLabel('Finish original',{exact:true}).selectOption(first.files.find(f=>f.format==='pdf').id)
@@ -63,17 +97,26 @@ try{
  }
  await board.getByText('Revise this room board',{exact:true}).click()
  const revision=board.locator('form').filter({has:page.getByRole('button',{name:'Save room revision',exact:true})})
- await revision.getByLabel('Room length',{exact:true}).fill('4.5');await revision.getByLabel('Additional room originals',{exact:true}).setInputFiles([{name:'synthetic-plinth-plan-revised.pdf',mimeType:'application/pdf',buffer:(await import('../fixtures/takeoff-plan.mjs')).takeoffPlan(true)},{name:'synthetic-plinth-unsupported.ifc',mimeType:'application/x-step',buffer:roomIfc('unsupported')}])
+ await revision.getByLabel('Room length',{exact:true}).fill('4.5');await revision.getByLabel('Additional room originals',{exact:true}).setInputFiles([{name:'synthetic-plinth-plan-revised.pdf',mimeType:'application/pdf',buffer:takeoffPlan(true)},{name:'synthetic-plinth-unsupported.ifc',mimeType:'application/x-step',buffer:roomIfc('unsupported')},{name:ifc.name,mimeType:'application/x-step',buffer:roomIfc('extrusion')}])
  await revision.getByRole('button',{name:'Save room revision',exact:true}).click()
  await expect(board.getByText('Measurements: 4.5 × 3 × 2.7 m',{exact:true})).toBeVisible()
  await board.getByRole('button',{name:'Open synthetic-plinth-unsupported.ifc',exact:true}).click()
  await expect(board.getByRole('alert')).toContainText('Unsupported IFC body: IFCBOOLEANRESULT')
  await capture('unsupported-ifc')
  await act(`/products/${pid}/revise`,{...product,cost_quote_cents:18000})
+ await act(`/takeoff/${sheet.id}/revise`,{...sheetInput,document:{...sheetInput.document,base64:takeoffPlan(true).toString('base64')}})
  job=await read();const current=job.room_boards[0].revisions.at(-1),rootUrl=base+'/api/plinth'+root
  assert.deepEqual(job.room_boards[0].revisions[0],first);assert.equal(current.products[0].cost_quote_cents,12000);assert.deepEqual(job.selections[0].revisions[0].signature,signed);assert.deepEqual(job.quotes,quotes)
  const stale=await request(root+'/room-boards/'+job.room_boards[0].id+'/revise',{expected_version:job.version-1,base_revision_id:current.id,title:'Lost change'});assert.equal(stale.status(),409);assert.deepEqual(await read(),job)
  const other=(await post('/jobs',{name:'Other private room',client_email:['client','dev.localhost'].join('@')})).job
+ const foreign=(await post(`/jobs/${other.id}/room-boards`,{expected_version:other.version,title:'Other job IFC',measurements:first.measurements,files:[{name:ifc.name,base64:roomIfc().toString('base64')}]})).record
+ const rfiInput={expected_version:job.version,title:rfiTitle,question:raised.question,assignee_email:designerEmail,due_on:raised.due_on,model:raised.model,sheet:{sheet_id:sheet.id,revision_id:sheetRevision.id},cost_code:'06-400'}
+ const foreignModel={board_id:foreign.id,revision_id:foreign.revisions[0].id,file_id:foreign.revisions[0].files[0].id}
+ assert.equal((await request(root+'/rfis',{...rfiInput,model:foreignModel})).status(),404,'A different job’s complete model reference is refused')
+ const replacement=current.files.findLast(file=>file.name===ifc.name)
+ assert.equal((await request(root+'/rfis',{...rfiInput,model:{...raised.model,file_id:replacement.id}})).status(),404,'The IFC must belong to the selected room revision')
+ for(const missing of ['sheet','cost_code'])assert.equal((await request(root+'/rfis',{...rfiInput,[missing]:undefined})).status(),400)
+ assert.deepEqual((await read()).rfis,[raised],'Refused links do not change the job’s RFIs')
  for(const original of roomFiles()){
   const metadata=first.files.find(f=>f.name===original.name),url=rootUrl+'/room-boards/files/'+metadata.id
   const downloaded=await owner.request.get(url+'?download=1');assert.equal(downloaded.status(),200);assert.deepEqual(await downloaded.body(),original.bytes)
@@ -85,10 +128,22 @@ try{
  await board.getByRole('button',{name:'Open synthetic-plinth-plan.pdf',exact:true}).click();await expect(board.getByRole('status').filter({hasText:'Original opened:'})).toBeVisible()
  await capture('retained-revision')
  // The revision link is an authenticated owner entry, usable in the phone viewport.
- await page.setViewportSize({width:390,height:1000});await page.goto(base+`/app?job=${job.id}&tab=Room+boards&board=${job.room_boards[0].id}&revision=${first.id}`)
+ await page.setViewportSize({width:390,height:1000})
+ await page.getByRole('button',{name:'RFIs',exact:true}).click()
+ const rfiRecord=page.getByRole('heading',{name:`RFI ${raised.number} · ${rfiTitle}`,exact:true}).locator('..')
+ await expect(rfiRecord.getByText('Cost code 06-400',{exact:true})).toBeVisible()
+ await expect(rfiRecord.getByText('Source: A1 Kitchen coordination · revision 1 · page 1',{exact:false})).toBeVisible()
+ const exactDrawing=await owner.request.get(base+await rfiRecord.getByRole('link',{name:'Download exact source drawing'}).getAttribute('href'))
+ assert.equal(exactDrawing.status(),200);assert.deepEqual(await exactDrawing.body(),drawing)
+ await rfiRecord.getByRole('link',{name:'Open exact IFC model',exact:true}).click()
  await expect(page.getByRole('article',{name:'Kitchen finish board',exact:true}).getByText('Measurements: 4 × 3 × 2.7 m',{exact:true})).toBeVisible()
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Room board fits the phone viewport')
  const revisionBoard=page.getByRole('article',{name:'Kitchen finish board',exact:true})
+ await expect(revisionBoard.getByLabel('Board revision',{exact:true})).toHaveValue(first.id)
+ const exactModel=revisionBoard.getByRole('region',{name:'Model viewer '+ifc.name,exact:true})
+ await expect(exactModel.getByRole('status')).toHaveText('4 vertices · 2 triangles · Static geometry')
+ const modelOriginal=await owner.request.get(base+await revisionBoard.getByRole('link',{name:'Download original '+ifc.name,exact:true}).getAttribute('href'))
+ assert.equal(modelOriginal.status(),200);assert.deepEqual(await modelOriginal.body(),roomIfc())
  const exportLink=revisionBoard.getByRole('link',{name:'Export this room revision',exact:true})
  const exported=await owner.request.get(base+await exportLink.getAttribute('href'));assert.equal(exported.status(),200)
  const packageOne=await (await import('jszip')).default.loadAsync(await exported.body()),manifest=JSON.parse(await packageOne.file('board.json').async('string'))
@@ -98,6 +153,7 @@ try{
  await owner.route('https://example.com/synthetic-plinth-tour',async route=>{assert.equal(route.request().headers().referer,undefined);await route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width"><title>Synthetic authorized tour</title><h1>Synthetic authorized kitchen walkthrough</h1><p>Design-tool boundary fixture; no provider authorization receipt.</p>'})})
  const opened=page.waitForEvent('popup');await revisionBoard.getByRole('link',{name:'Authorized kitchen tour (external walkthrough)',exact:true}).click();const tour=await opened;await tour.waitForLoadState();await expect(tour.getByRole('heading',{name:'Synthetic authorized kitchen walkthrough'})).toBeVisible();assert.equal(new URL(tour.url()).pathname,'/synthetic-plinth-tour');await tour.close()
  const menu=page.getByRole('button' ,{name:'Open menu',exact:true});await menu.hover();await expect.poll(()=>menu.evaluate(e=>getComputedStyle(e,'::after').visibility)).toBe('visible');await menu.focus();assert.equal(await menu.evaluate(e=>getComputedStyle(e,'::after').visibility),'visible')
- await owner.close();await client.close()
+ await owner.close();await client.close();await designer.close()
+ console.log('DOC-006 PASS: IFC RFI pins the original room revision, drawing sheet and accepted cost code; refuses cross-job model references and keeps model custody private')
  console.log('EST-008 PASS: original PDF, PNG and JPEG opening, real GLB and OBJ geometry, immutable finish and room revisions, pinned signed sources, exact revision export packages, IFC tessellation and extrusions, unsupported-body refusal, explicit external link opening without referrer, stale refusal and private access; screens at 1440 and 390')
 }finally{await browser.close()}
