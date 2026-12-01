@@ -3585,7 +3585,7 @@
       "executable": false
     },
     "src/plinth/cost-http.ts": {
-      "sha256": "ff6806ce15621d2377b8cccfd49be8c1033558b2e909f97dd1de13a0fbc829c1",
+      "sha256": "b4961d0b79ba144641375fbc21151bd7582c0319c5c198a93ff58d655d3850eb",
       "executable": false
     },
     "src/plinth/cost-labor.ts": {
