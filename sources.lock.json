@@ -109,7 +109,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "ac441c53d7b5dd1a631629974f1ac8914d50026aa5f297d102336c1932b2d67c",
+      "sha256": "6c67dd3a37a410bab60ff77fa15972e241d7c5e6151aa988e0c235342925c6ce",
       "executable": false
     },
     ".gitignore": {
@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "f33b682f7b800f5665be2573f5fd60841a2294e3f52c362826161e21cca69bd8",
+      "sha256": "92406804b0dbe4a3a29aceca58a078245294a41a262fe3e02d270946956ac98b",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "7f7c1591416cbdbbc357b992b7468eaba6c1dab3707b57aa8235970fd862ec12",
+      "sha256": "b89af16ad238b6bacd9e912597e9fcfd99b90cec1262390d03514be13c1ea2a6",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "42b9eb9096d673594b111500916def607fe8108a4190ba26434a82135189799b",
+      "sha256": "dfc9e7a6326a14ae36e9fe41e6d0b26bdbe9772b4a5e5f4f3ea257b3a3590f92",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -209,7 +209,7 @@
       "executable": false
     },
     "docs/FIELD-TIME.md": {
-      "sha256": "10b1bdabba76ac1d5362f53e72a8553774f9a9ea7b000734c36da4dbcf3a14fe",
+      "sha256": "f29f6149490a9ec6444a9301f5cc40ff893a5203a0dab3b5a53fc1e0bd256440",
       "executable": false
     },
     "docs/FOLLOW-UP-RULES.md": {
@@ -1081,7 +1081,7 @@
       "executable": false
     },
     "scripts/verify/installed.mjs": {
-      "sha256": "28206cab1ab21bae3af0f560be426318a70ba986e94db12ce1726cb4d72dfbbc",
+      "sha256": "020f33f21f5cc8ce498edf57a33959b6b343be9730c5557538eb953496e91979",
       "executable": false
     },
     "scripts/verify/native-signin.mjs": {
@@ -3669,11 +3669,11 @@
       "executable": false
     },
     "src/plinth/field-time-model.ts": {
-      "sha256": "952a2567813bd370e6e30b8a288ad144ecd00a4e5ac2232e13d718893735c2f9",
+      "sha256": "a4db46be6f9df9695db24b522a96abfd2d834bfc96ed3d48fa9d349e998d67d7",
       "executable": false
     },
     "src/plinth/field-time.ts": {
-      "sha256": "e93bc5d0c02d89fae3a0ffefddd18da8f5dfe54b4d6d6c32f76a3c184d9b8702",
+      "sha256": "0c1f1164a078c8570af2969bb94e66215777994e045bc583f6bb821b15f42666",
       "executable": false
     },
     "src/plinth/file-extraction-work.ts": {
@@ -4893,7 +4893,7 @@
       "executable": false
     },
     "src/ui/daily-work.tsx": {
-      "sha256": "78a4986c9b9f7ff207954c1bbb97eff03c4cc47f18d46f7c662cfceb2c33444c",
+      "sha256": "c80c719b9ee3fa10e1e6c88b1642b2974f0b11ed7c334582e1723446586a765c",
       "executable": false
     },
     "src/ui/decision-search.tsx": {
@@ -4926,6 +4926,10 @@
     },
     "src/ui/estimate-revisions.tsx": {
       "sha256": "af5428011c530737d93b39929ee5ce0f4367cbcae768076765af678518d7a1b8",
+      "executable": false
+    },
+    "src/ui/field-time.tsx": {
+      "sha256": "5520378b00a62113ca4f8e6adef8fc841bf72f40d7b858615854b0c246e1fe8c",
       "executable": false
     },
     "src/ui/file-extraction-progress.tsx": {
@@ -5189,7 +5193,7 @@
       "executable": false
     },
     "src/ui/shared.tsx": {
-      "sha256": "787aca5c2cded37649f7914d07a77de43374db3e68631c4849a1c25b265c5344",
+      "sha256": "0db339209b4d7954c3d6da5e3afc8df2675caaa3fc144a3e5ad8a8055ab965f4",
       "executable": false
     },
     "src/ui/shell.tsx": {
@@ -5509,7 +5513,7 @@
       "executable": false
     },
     "tests/journeys/field-time.mjs": {
-      "sha256": "65aa2a4a02acae128844e85b4b4e465b24b35b9f145afc115fd61174a85b562c",
+      "sha256": "215c3fc4bc0700a7ace757e307724d4d6e97f7c770b7ba19f9a2a615d6a36966",
       "executable": false
     },
     "tests/journeys/file-extraction.mjs": {
@@ -5857,7 +5861,7 @@
       "executable": false
     },
     "tests/plinth/portable.test.mjs": {
-      "sha256": "d2ef2b0f4ff9129c4c0587eae37c8ee44ad11cb42165c7de7e1316bb6166cfb2",
+      "sha256": "00054506e43e8948d3ef713d821f02d06fa9d52e28b74574111d715bf6c8169c",
       "executable": false
     },
     "tests/plinth/portfolio-support.mjs": {

@@ -2,6 +2,10 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { flushSync } from 'react-dom'
 import type { Job } from '../plinth/model'
 
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message) }
+}
+
 export async function api(path: string, body?: unknown, method = 'POST') {
   const multipart = body instanceof FormData
   const response = await fetch(path.startsWith('/auth/') ? path : '/api/plinth' + path, {
@@ -10,7 +14,7 @@ export async function api(path: string, body?: unknown, method = 'POST') {
     ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
   })
   const data: any = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.message || data.error?.message || data.error || data.code || `Request failed (${response.status})`)
+  if (!response.ok) throw new ApiError(data.message || data.error?.message || data.error || data.code || `Request failed (${response.status})`, response.status)
   return data
 }
 /** Plinth keeps money in cents of the job's currency: USD, or AUD on a labelled historical import. The screen, the pay app CSV and the export all say which. */
