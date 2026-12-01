@@ -1,6 +1,8 @@
 # Native field time
 
-The native HTTP time workflow is available for manual entry. Installed employee entry, supervisor review and browser location-reminder screens are still pending. This is not a payroll service, a payroll-law determination or proof that a person worked at a location.
+Open an active job and select **Today**. Crew and superintendents can enter a shift against a code from the accepted job budget, deduct an unpaid break and correct an entry before approval. The shift shows paid minutes and keeps each revision with its reason. To split a day across jobs or codes, enter the time separately on each job and code.
+
+On the same screen, the owner can set a reviewed employee rate. An independent owner or authorized administrator can approve the latest revision, see the posted labor and burden, and download the job's payroll allocation CSV. Crew see their own time and approval status. Site consent and reminders are available through the HTTP routes below.
 
 All routes below require a current human session and an assigned job for a crew member or superintendent. Writes require a matching Origin, JSON content and the current job `expected_version`. Read the current version from `GET /api/plinth/jobs/:job/time` before writing. Bearer agents, clients, estimators, project managers, bookkeepers and readers have no time door. Custom roles must also hold the corresponding time switch; a copied preset cannot expand its own doors.
 

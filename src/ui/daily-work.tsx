@@ -4,6 +4,7 @@ import type { TodoView } from '../plinth/todo-model'
 import type { JobProps } from './job'
 import { Action, api, Badge } from './shared'
 import { ProgressForm, type Forecast } from './daily-progress'
+import { FieldTime } from './field-time'
 import { logging } from './authority'
 
 /** SCH-005: today's assigned work and a rolling look-ahead with the site, contacts, current sheet, prerequisites, materials due and the worker's own checklist items. */
@@ -31,6 +32,7 @@ export function DailyWork({ job, role, mutate }: JobProps) {
   {progress && canRecord && <ProgressForm task={s} actual={actualOf(s.id)} mutate={mutate} onForecast={setForecast} />}</article>
  return <div className="split"><section className="card"><h2>My job day</h2><p>{today} · {zone} · {job.name} · {job.address}</p>
   {job.site_contacts && job.site_contacts.length > 0 && <><h3>Site contacts</h3><ul className="rows">{job.site_contacts.map(c => <li className="row" key={c.email}><div className="row-main"><strong>{c.name}</strong><span className="muted">{c.role} · <a href={`mailto:${c.email}`}>{c.email}</a></span></div></li>)}</ul></>}
+  {['owner', 'admin', 'crew', 'superintendent'].includes(role) && job.currency !== 'AUD' && <FieldTime key={job.id} job={job} mutate={mutate} today={today}/>}
   <h3>My open and overdue checklist items</h3>{error && <p role="alert">{error}</p>}{!assigned.length && !error && <p>No open checklist items assigned to you on this job.</p>}
   {assigned.map(t => <article className="record" key={t.id}><h4><a href={`/app?job=${job.id}&tab=To-dos#todo-${t.id}`}>{t.title}</a></h4><p>{t.due_at && <>Due {localTime(t.due_at)} · {Date.parse(t.due_at) < Date.now() ? 'Overdue' : 'Open'}</>}</p>
    <ul className="rows">{t.items.map(i => <li className="row" key={i.id}><div className="row-main"><span>{i.title}</span><Action className="secondary" action={async () => { await mutate(`/todos/${t.id}/complete`, { expected_revision: t.revision, operation_id: crypto.randomUUID(), item_id: i.id }); setTick(n => n + 1) }}>Mark “{i.title}” done</Action></div></li>)}</ul></article>)}

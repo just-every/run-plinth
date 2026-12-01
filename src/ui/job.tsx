@@ -34,7 +34,7 @@ import { Subcontracts } from './job-subcontracts'
 
 export const sections = ['Quote', 'Room boards', 'Plans', 'Schedule', 'Daily logs', 'Changes', 'Selections', 'Purchasing', 'Billing', 'Customer', 'Warranty', 'RFIs', 'Punch', 'Bids', 'Today', 'To-dos', 'Handover', 'Messages', 'Meetings', 'Decision search', 'Financial review', 'History'] as const
 export type Section = typeof sections[number]
-export type JobProps = { job: Job; manager: boolean; role: string; refresh: () => Promise<void>; mutate: (path: string, body?: Record<string, unknown>) => Promise<any>; go: (section: Section) => void }
+export type JobProps = { job: Job; manager: boolean; role: string; refresh: () => Promise<void>; mutate: (path: string, body?: Record<string, unknown>, expectedVersion?: number) => Promise<any>; go: (section: Section) => void }
 export const contractTotal = (job: Job) => (job.quotes.find(q => q.status === 'accepted')?.total_cents || 0) + job.variations.filter(v => v.status === 'approved').reduce((sum, v) => sum + v.amount_cents, 0)
 
 export function JobWorkspace({ id, role, onBack, onChange }: {id: string; role: string; onBack: () => void; onChange: () => Promise<void>}) {
@@ -52,9 +52,9 @@ export function JobWorkspace({ id, role, onBack, onChange }: {id: string; role: 
   useEffect(() => { const tab = new URLSearchParams(window.location.search).get('tab'); setJob(undefined); setSection(sections.find(s => s === tab)); refresh().catch(e => setError(e.message)) }, [id])
   useEffect(() => { if (!section) return; const url = new URL(window.location.href); url.searchParams.set('tab', section); window.history.replaceState(null, '', url) }, [section])
   useEffect(() => { heading.current?.focus() }, [job?.id])
-  async function mutate(path: string, body: Record<string, unknown> = {}) {
+  async function mutate(path: string, body: Record<string, unknown> = {}, expectedVersion = job?.version) {
     try {
-      const result = await api('/jobs/' + id + path, { ...body, expected_version: job?.version })
+      const result = await api('/jobs/' + id + path, { ...body, expected_version: expectedVersion })
       if (result.job) setJob(result.job); else await refresh()
       await onChange().catch(() => {}); return result
     } catch (e) { await refresh().catch(() => {}); throw e }
