@@ -22,6 +22,7 @@ const common: Rule[] = [
  rule('GET', `jobs/${id}/punch`), rule('GET', `jobs/${id}/punch/export\\.(?:json|csv)`), rule('GET', `jobs/${id}/punch/files/${id}`),
 ]
 const rawMeetingReads: Rule[] = [rule('GET', `jobs/${id}/meetings(?:/${id})?(?:/export\\.json)?`), rule('GET', `jobs/${id}/decision-search`), rule('GET', `meeting-inbox(?:/${id})?(?:/decision-search)?`)]
+const ownReceipts: Rule[] = [rule('GET', `jobs/${id}/costs/receipts(?:/${id}/original)?`), rule('POST', `jobs/${id}/costs/receipts`)]
 const rules: Record<Exclude<TeamRole, 'project_manager'>, Rule[]> = {
  // Leads are jobs still in quoting until CRM-002 adds the pipeline; proposals are quote revisions. Acceptance, selections, change orders, money records and award decisions stay with the office.
  estimator: [
@@ -34,10 +35,10 @@ const rules: Record<Exclude<TeamRole, 'project_manager'>, Rule[]> = {
   rule('POST', `bids/${id}/${id}/review-follow-up`),
  ],
  // Superintendents record the day: logs are saved as drafts for the office to publish, and observations are captured with photos.
- superintendent: [...common, rule('GET', `jobs/${id}/time`), rule('POST', `jobs/${id}/time`), rule('POST', `jobs/${id}/time/${id}/correct`), rule('POST', `jobs/${id}/time/(?:consent|location)`), rule('POST', `jobs/${id}/diary`), rule('POST', `jobs/${id}/punch/issues`), rule('POST', `jobs/${id}/schedule-actuals`)],
+ superintendent: [...common, ...ownReceipts, rule('GET', `jobs/${id}/time`), rule('POST', `jobs/${id}/time`), rule('POST', `jobs/${id}/time/${id}/correct`), rule('POST', `jobs/${id}/time/(?:consent|location)`), rule('POST', `jobs/${id}/diary`), rule('POST', `jobs/${id}/punch/issues`), rule('POST', `jobs/${id}/schedule-actuals`)],
  bookkeeper: [rule('GET', `meeting-inbox(?:/${id})?`),rule('POST', `meeting-inbox/${id}/actions/${id}/complete`),rule('GET', `jobs/${id}/costs/period-preview`), rule('POST', `jobs/${id}/costs/period-reviews`), rule('GET', `jobs/${id}/costs/access`), rule('GET', 'jobs'), rule('GET', `jobs/${id}`), rule('GET', `jobs/${id}/costs(?:/(?:ledger|bills|forecasts|cash|periods))?`), rule('GET', `jobs/${id}/costs/bills/${id}/original`), rule('POST', `jobs/${id}/costs/bills`), rule('POST', `jobs/${id}/costs/bills/${id}/(?:recode|review|route)`), rule('POST', `jobs/${id}/costs/reconcile`)],
  reader: [rule('GET', `meeting-inbox(?:/${id})?`),rule('POST', `meeting-inbox/${id}/actions/${id}/complete`),rule('GET', `report-schedules(?:/${id}/downloads/${id})?`),rule('GET', `jobs/${id}/costs/access`), rule('GET', 'jobs'), rule('GET', `jobs/${id}`), rule('GET', `jobs/${id}/costs/draw-packet`)],
- crew: [...common, rule('GET', `jobs/${id}/time`), rule('POST', `jobs/${id}/time`), rule('POST', `jobs/${id}/time/${id}/correct`), rule('POST', `jobs/${id}/time/(?:consent|location)`)],
+ crew: [...common, ...ownReceipts, rule('GET', `jobs/${id}/time`), rule('POST', `jobs/${id}/time`), rule('POST', `jobs/${id}/time/${id}/correct`), rule('POST', `jobs/${id}/time/(?:consent|location)`)],
 }
 export function roleGate(actor: Actor, request: Request) {
  if (actor.permissions) enforce(actor, request)

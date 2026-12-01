@@ -6,6 +6,7 @@ import { auditStatement } from './audit'
 import { costRecords, costFields, costQuery, costView, runCostView } from './cost-fields'
 import { reportCsv } from './report-query'
 import { sourceAction, payrollAction } from './cost-labor'
+import { receiptDownload, receiptResponse } from './cost-receipts'
 import { transferCost } from './cost-transfer'
 import { forecastAction } from './cost-forecast'
 import { exceptionAction, exceptionView, refreshExceptions } from './cost-exceptions'
@@ -23,7 +24,9 @@ export function withoutCosts(job:Job,actor:Actor):Job{const {cost_records:_,acco
 async function body(request:Request):Promise<Input>{need(request.headers.get('content-type')?.split(';')[0]?.trim()==='application/json','Send application/json',415,'content_type');const reader=request.body?.getReader();need(reader,'JSON body required');const chunks:Uint8Array[]=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>1_500_000){await reader.cancel();throw new DomainError('body_size','Cost request too large',413)}chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}try{return object(JSON.parse(new TextDecoder().decode(bytes)))}catch(e){if(e instanceof DomainError)throw e;throw new DomainError('invalid_json','Invalid JSON')}}
 export async function costResponse(request:Request,original:Bindings):Promise<Response|null>{
  const m=/^\/api\/plinth\/jobs\/([^/]+)\/costs(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(new URL(request.url).pathname);if(!m)return null
- const env=runtimeBindings(original),actor=await authorize(request,env);if(request.method==='GET'&&m[2]==='access'&&!m[3]){const accessJob=await jobOf(env.DB,actor,m[1]!);return json(costCapabilities(actor,accessJob))}if(m[2]!=='accountant')costAccess(actor, request)
+ const env=runtimeBindings(original),actor=await authorize(request,env)
+ if(m[2]==='receipts')return receiptResponse(env.DB,actor,m[1]!,request,()=>body(request),m[3],m[4])
+ if(request.method==='GET'&&m[2]==='access'&&!m[3]){const accessJob=await jobOf(env.DB,actor,m[1]!);return json(costCapabilities(actor,accessJob))}if(m[2]!=='accountant')costAccess(actor, request)
  const clock=await readClock(env.DB),previous=await jobOf(env.DB,actor,m[1]!);usdOnly(previous)
  if(request.method==='GET'){
   const accounting=await accountingRead(previous,actor,m[2],Object.fromEntries(new URL(request.url).searchParams));if(accounting)return json(accounting)
@@ -37,7 +40,7 @@ export async function costResponse(request:Request,original:Bindings):Promise<Re
   if(m[2]==='views'&&!m[3])return json({views:(costs(previous).views??[]).filter(v=>v.sharing==='shared'||v.created_by===actor.id)})
   if(m[2]==='views'&&m[3]){const result=await runCostView(env.DB,previous,actor,m[3]);return m[4]==='export.csv'?new Response(reportCsv(result.report),{headers:{...headers,'content-type':'text/csv; charset=utf-8','content-disposition':'attachment; filename=job-cost-view.csv'}}):json(result)}
   if(m[2]==='sources'&&!m[3])return json({version:previous.version,sources:costs(previous).sources.map(({document,...s})=>({...s,document:document?{...document,base64:undefined}:undefined}))})
-  if(m[2]==='sources'&&m[3]&&m[4]==='original'){const source=find(costs(previous).sources,m[3]),d=source.document??costs(previous).workbook_imports?.find(i=>i.id===source.workbook_import_id)?.document;need(d,'Source has no original',404,'not_found');await env.DB.batch([auditStatement(env.DB,actor,{kind:'export',action:'cost.source.original',job_id:previous.id,subject_kind:'cost_source',subject_id:m[3],detail:{checksum:d.checksum}})]);return new Response(Uint8Array.from(atob(d.base64),c=>c.charCodeAt(0)),{headers:{...headers,'content-type':d.mime,'content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(d.name),'content-security-policy':"default-src 'none'; sandbox"}})}
+  if(m[2]==='sources'&&m[3]&&m[4]==='original'){const source=find(costs(previous).sources,m[3]);if(source.receipt)return receiptDownload(env.DB,previous,actor,source);const d=source.document??costs(previous).workbook_imports?.find(i=>i.id===source.workbook_import_id)?.document;need(d,'Source has no original',404,'not_found');await env.DB.batch([auditStatement(env.DB,actor,{kind:'export',action:'cost.source.original',job_id:previous.id,subject_kind:'cost_source',subject_id:m[3],detail:{checksum:d.checksum}})]);return new Response(Uint8Array.from(atob(d.base64),c=>c.charCodeAt(0)),{headers:{...headers,'content-type':d.mime,'content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(d.name),'content-security-policy':"default-src 'none'; sandbox"}})}
   if(m[2]==='payroll'&&m[3]&&m[4]==='original'){const d=find(costs(previous).payroll_imports??[],m[3]).document;await env.DB.batch([auditStatement(env.DB,actor,{kind:'export',action:'cost.payroll.original',job_id:previous.id,subject_kind:'cost_payroll',subject_id:m[3],detail:{checksum:d.checksum}})]);return new Response(Uint8Array.from(atob(d.base64),c=>c.charCodeAt(0)),{headers:{...headers,'content-type':'text/csv','content-disposition':'attachment; filename=payroll.csv'}})}
   if(m[2]==='forecasts'&&!m[3])return json({version:previous.version,forecasts:costs(previous).forecasts.map(f=>({...f,stale:f.source_version!==previous.version}))})
   if(m[2]==='exceptions'&&!m[3])return json(exceptionView(previous))

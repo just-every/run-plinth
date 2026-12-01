@@ -65,6 +65,11 @@ export function costRequirement(method: string, relative: string): Requirement |
  const m = /^jobs\/[^/]+\/costs(?:\/([^/]+))?(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(relative)
  if (!m) return null
  const [, category = 'ledger', id, verb] = m
+ if (category === 'receipts') {
+  if (method === 'GET' && (!id || verb === 'original')) return { feature: 'time', action: 'view' }
+  if (method === 'POST' && !id) return { feature: 'time', action: 'create' }
+  if (method === 'POST' && id && verb === 'approve') return { feature: 'time', action: 'approve', financial: true }
+ }
  if (category === 'bills') {
   if (method === 'GET' && (!id || verb === 'original')) return { feature: 'bills', action: 'view', financial: true }
   if (method === 'POST' && !id) return { feature: 'bills', action: 'create', financial: true }

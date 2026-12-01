@@ -245,6 +245,21 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     const fieldWorker=await f.invite('synthetic-plinth-archive-field@example.com','Archive field worker','admin')
     const fieldPerson=(await f.json('/api/plinth/team',{cookie:f.owner})).value.team.find(p=>p.email==='synthetic-plinth-archive-field@example.com')
     assert.equal((await f.json('/api/plinth/team/'+fieldPerson.id,{method:'PUT',cookie:f.owner,body:{expected_version:0,role:'crew',job_ids:[c.job.id],po_limit_cents:0}})).status,200)
+    const receiptRoot = '/api/plinth/jobs/' + c.job.id + '/costs/receipts'
+    const receiptPhoto = Buffer.from(png, 'base64')
+    const receiptUpload = new FormData()
+    receiptUpload.set('photo', new Blob([receiptPhoto], { type: 'image/png' }), 'archive-receipt.png')
+    receiptUpload.set('review', JSON.stringify({
+      expected_version: c.job.version, confirm: true, vendor: 'Archive hardware store',
+      dated_on: '2026-11-06', amount_cents: 2488, tax_cents: 188, cost_code: '06-100',
+    }))
+    const receiptCreated = await fetch(f.origin + receiptRoot, {
+      method: 'POST', headers: { origin: f.origin, cookie: fieldWorker }, body: receiptUpload,
+    })
+    const receiptResult = await receiptCreated.json()
+    assert.equal(receiptCreated.status, 200, JSON.stringify(receiptResult))
+    const archivedReceipt = receiptResult.record
+    await c.read()
     const field=async(path,body,cookie=f.owner)=>{const current=(await f.json(`/api/plinth/jobs/${c.job.id}`,{cookie:f.owner})).value.job;const r=await f.json(`/api/plinth/jobs/${c.job.id}/time`+path,{method:'POST',cookie,body:{expected_version:current.version,...body}});assert.equal(r.status,200,JSON.stringify(r.value));return r.value}
     await field('/site',{latitude:44,longitude:-73,radius_meters:100,label:'Archive site'})
     await field('/consent',{consent:true},fieldWorker)
@@ -433,6 +448,12 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
       assert.equal(reviewedRefresh.status,200,JSON.stringify(reviewedRefresh.value))
       assert.equal((await recoveredSearch.json(refreshRoot+'/'+reviewedRefresh.value.record.id,{cookie:receivingCookie})).status,200)
       const inactiveForecast=await recoveredSearch.json('/api/plinth/jobs/'+costJobId+'/agent-forecasts/'+archivedForecast.id,{cookie:receivingCookie});assert.equal(inactiveForecast.status,403);assert.equal(inactiveForecast.value.error,'forecast_review_required');
+      const recoveredReceipt = await recoveredSearch.json(receiptRoot, { cookie: receivingCookie })
+      assert.equal(recoveredReceipt.status, 200)
+      assert.deepEqual(recoveredReceipt.value.receipts, [{ ...archivedReceipt, can_approve: true, custom_fields: {} }])
+      const receiptOriginal = await recoveredSearch.request(receiptRoot + '/' + archivedReceipt.id + '/original', { cookie: receivingCookie })
+      assert.equal(receiptOriginal.status, 200)
+      assert.deepEqual(Buffer.from(await receiptOriginal.arrayBuffer()), receiptPhoto)
       const recoveredCoverage=await recoveredSearch.json('/api/plinth/imports/'+importId+'/coverage',{cookie:receivingCookie});
       assert.equal(recoveredCoverage.status,200,JSON.stringify(recoveredCoverage.value));
       assert.deepEqual(recoveredCoverage.value.coverage,sourceCoverage.value.coverage,'Source declarations, row locations, mapping revision, digest and actual dispositions survive a real CLI round trip');
@@ -557,6 +578,7 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     assert.ok(!erasedRows.some(r=>r.table==='pl_background_work'&&archivedExport.tasks.some(t=>t.id===r.row.id)),'Erasure removes archived export captures and outputs')
     assert.ok(!erasedRows.some(r=>r.table==='pl_jobs'&&r.row.id===archivedQuestion.job.id),'Erasure removes question packets, retained answers and linked drafts before backup replay is fenced')
     assert.ok(!erasedRows.some(r=>r.table==='pl_jobs'&&r.row.id===costJobId))
+    assert.ok(!erasedRows.some(r => r.table === 'pl_attachments' && r.row.entry_id === archivedReceipt.id), 'Receipt photo bytes are erased with the job')
     assert.ok(!erasedRows.some(r=>r.table==='pl_jobs'&&r.row.id===openingCase.job.id),'Imported historical costs and SOV are absent before the later erasure journal fences recovery')
     assert.ok(!erasedRows.some(r=>r.table==='pl_jobs'&&r.row.id===signedArchive.job.id),'Signed change artifacts and private costs disappear before old archive recovery is fenced')
     assert.ok(!erasedRows.some(item=>item.table==='pl_plan_file_chunks'&&item.row.job_id===job.id),'DOC-001 erasure removes every large plan chunk')
