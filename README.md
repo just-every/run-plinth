@@ -28,7 +28,7 @@ For an installation using your real mailbox, run `npx -y @runeditrun/rer install
 5. In **Billing**, enter the work billed to date. Review the accepted quote, approved change orders, earlier pay apps and supplier totals. Approve, record the export, then download CSV and the full JSON reconciliation. Re-downloads keep the same approved record. Amounts include sales tax if your quote does; Plinth does not calculate tax or issue invoices. Exports are in USD.
 6. **History** shows the exact records and people behind approvals. [Agent commands](docs/COMMANDS.md) allow draft preparation with a scoped credential; human approval remains required.
 
-The owner can use **Move in** to dry-run and approve an [Accepted jobs CSV](docs/IMPORT.md). Documented-shape fixtures live under `tests/fixtures/`. Imported acceptance evidence is kept, but native jobs remain drafts until a manager confirms acceptance. The import journal supports resume and undo; native edits survive undo.
+The owner can use [Move in](docs/MOVE-IN.md) to preview and approve a Buildertrend Jobs List Excel export or an Accepted jobs CSV. Imported jobs start as drafts. The import journal supports resume and undo, preserving native edits.
 
 ## Keep, restore or erase your data
 

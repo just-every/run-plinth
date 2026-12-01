@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "0a6e3a6d581b1c69c3fe8cf527eafa5069b1c906afb9e6e4374934427eba86ba",
+      "sha256": "63f10139613a0c5df6dacb5a56c2281406fd92c09bcc20bd745c97261e9d44c4",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e5fac34ec51e20f062caa9f841b5051ab0707cdebcc540cbd481bc7cc9dbf654",
+      "sha256": "05d25f4ca0f32b760750f278782eec67cbf291f67597900077433ba742281ec9",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "1dd727eb8d9efe118b4cf5330018b56882b8e7d77628b95381e0bb82ec30dc36",
+      "sha256": "b3fc93ef566f5ee7db2160344cc6923f8703dde86c18f724c62e4363a588bdc8",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -229,7 +229,7 @@
       "executable": false
     },
     "docs/MOVE-IN.md": {
-      "sha256": "b86c9f8eee264b3f441bd8601eb926eeae9b7f7d717c3d12520861e49104d38d",
+      "sha256": "b0e23160260db8ed6f57fb4a2d5b78fe351af8d96b85dfa1be9f5eeca14af7c5",
       "executable": false
     },
     "docs/NATIVE-API.md": {
@@ -829,7 +829,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "419f63afec8270e6cd7c471519489fa9c46d9e608f2df525e5d5b6f1575fdd30",
+      "sha256": "74920ce84eea413680fbac193ae02a31c0298fcc4b544d2607452f5f55e43fb7",
       "executable": false
     },
     "RELEASE.json": {
@@ -5433,7 +5433,7 @@
       "executable": false
     },
     "tests/journeys/import-coverage.mjs": {
-      "sha256": "e1edd9a56cc8bc21657504703b49318818bd7f5132ccfe247810efb24fff76a5",
+      "sha256": "a09959a4cb2db6aee1c64c2dd11e7575cc7eb9c486ce6b15360a1aab6e22532d",
       "executable": false
     },
     "tests/journeys/installed-signin.mjs": {
