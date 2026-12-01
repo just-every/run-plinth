@@ -8,6 +8,16 @@ import { build } from 'esbuild'
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 const root=fileURLToPath(new URL('../../',import.meta.url))
 let bundle
+let migrationStatements
+
+function fixtureMigrations() {
+ return migrationStatements ??= (async () => {
+  const directory = new URL('../../migrations/core/', import.meta.url)
+  const files = (await readdir(directory)).filter(file => file.endsWith('.sql')).sort()
+  const sources = await Promise.all(files.map(file => readFile(new URL(file, directory), 'utf8')))
+  return sources.flatMap(source => unstable_splitSqlQuery(source).filter(sql => sql.replace(/--[^\n]*/g, '').trim()))
+ })()
+}
 // SQLite's 'now' otherwise bypasses the fixture's JavaScript clock. Keep the
 // real D1 statements and constraints, supplying the same instant to both clocks.
 export function fixtureClockEnv(env) {
@@ -32,7 +42,8 @@ export async function createFixture({persistTo,ownerCookie,mailResponse,mailProv
  const origin=`http://127.0.0.1:${port}`,mf=new Miniflare({...convertV4MiniflareOptions({outboundService,host:'127.0.0.1',port,modules:true,script:await worker(),compatibilityDate:'2026-09-01',compatibilityFlags:['nodejs_compat'],d1Databases:persistTo?{DB:'local-foundation-only'}:['DB'],...(persistTo?{d1Persist:join(persistTo,'.wrangler/state/v3/d1')}:{}),bindings:{...(now?{PLINTH_TEST_NOW:String(now)}:{}),...(webhookReceiver?{PLINTH_WEBHOOK_ORIGINS:webhookOrigins??'https://synthetic-plinth.example'}:{}),AUTH_ORIGIN:origin,AUTH_LOCAL:'true',OWNER_EMAIL:'builder@example.com',SESSION_SECRET:'test-session-secret-for-plinth-integration-only-2026',SETUP_TOKEN:'synthetic-fixture-bootstrap-token-for-integration-only',...(mailProvider===null?{}:{MAIL_PROVIDER:mailProvider}),MAIL_API_KEY:'test-provider-edge-only',...(mailProvider==='rer'?{MAIL_RELAY_URL:'https://synthetic-plinth-relay.example/send'}:{}),...(stripeEdge?{STRIPE_SECRET_KEY:stripeSecret??'synthetic-plinth-stripe-secret-1',STRIPE_WEBHOOK_SECRET:stripeWebhookSecret??'synthetic-plinth-webhook-secret-1'}:{}),...(mailEventKey?{MAIL_EVENT_KEY:mailEventKey}:{}),...(mailReplyDomain?{MAIL_REPLY_DOMAIN:mailReplyDomain}:{}),MAIL_FROM:'noreply@example.com'}}),...(persistTo?{resourcePersistencePath:join(persistTo,'.wrangler/state/v3')}:{})})
  try {
  const db=await mf.getD1Database('DB')
- if(!persistTo)for(const file of (await readdir(new URL('../../migrations/core/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort()){const statements=unstable_splitSqlQuery(await readFile(new URL('../../migrations/core/'+file,import.meta.url),'utf8')).filter(sql=>sql.replace(/--[^\n]*/g,'').trim());if(statements.length)await db.batch(statements.map(sql=>db.prepare(sql)))}
+ // Every fixture starts with an empty D1. Apply the same ordered statements in one trip.
+ if(!persistTo) await db.batch((await fixtureMigrations()).map(sql => db.prepare(sql)))
  await mf.ready
  const request=async(path,{method='GET',body,cookie,token,headers={}}={})=>fetch(origin+path,{method,redirect:'manual',headers:{host:new URL(origin).host,'cf-connecting-ip':'127.0.0.1',...(now?{'x-plinth-test-now':String(now)}:{}),...(method!=='GET'?{origin,'content-type':'application/json'}:{}),...(cookie?{cookie}:{}),...(token?{authorization:'Bearer '+token}:{}),...headers},...(body!==undefined?{body:JSON.stringify(body)}:{})})
  let owner=ownerCookie

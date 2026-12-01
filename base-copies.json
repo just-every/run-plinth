@@ -528,6 +528,15 @@
       },
       "modes": {
         "src/base/rejected-response.ts": "100644"
+      },
+      "adapted": {
+        "src/base/rejected-response.ts": "11f94fec479228d71ba6d7dd6ea7796c0d42c544"
+      },
+      "acknowledged": {
+        "src/base/rejected-response.ts": {
+          "sha256": "30a50002c7d4c235224f94338a76b71f1bb4f1838f45e7529c9ab6fea615cae7",
+          "mode": "100644"
+        }
       }
     },
     {

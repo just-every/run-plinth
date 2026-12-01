@@ -133,7 +133,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "8aac2b0161476490c6f76705f6cb8e96a6b6ef91bd090aabafe1fd3d4a3c1034",
+      "sha256": "ccfbaa2689d57d985ba7de32744b694bc6d9197479f91f6bf3cf8904d6297ade",
       "executable": false
     },
     "CHANGELOG.md": {
@@ -1189,7 +1189,7 @@
       "executable": false
     },
     "src/base/rejected-response.ts": {
-      "sha256": "4aa9861a20497b9dde6f95951dcbecf60cee69e8dad1923c1110ef35abc10686",
+      "sha256": "30a50002c7d4c235224f94338a76b71f1bb4f1838f45e7529c9ab6fea615cae7",
       "executable": false
     },
     "src/base/run-site.ts": {
@@ -5569,7 +5569,7 @@
       "executable": false
     },
     "tests/journeys/import-coverage.mjs": {
-      "sha256": "a09959a4cb2db6aee1c64c2dd11e7575cc7eb9c486ce6b15360a1aab6e22532d",
+      "sha256": "e0202dd0163c8bd4e50d5907a7c5587de4c8b232153d59828cc38122523c85cd",
       "executable": false
     },
     "tests/journeys/installed-signin.mjs": {
@@ -5861,7 +5861,7 @@
       "executable": false
     },
     "tests/plinth/helpers.mjs": {
-      "sha256": "6e1a695c25fdca454f7aad1ee7519ea965c784c8a834a1cc759a8aba70170db4",
+      "sha256": "91f40a981712fded8c3ad0321046f83f225409f3c0e1d6c587756fbc3bbe22ae",
       "executable": false
     },
     "tests/plinth/imports.test.mjs": {
@@ -5909,7 +5909,7 @@
       "executable": false
     },
     "tests/plinth/portable.test.mjs": {
-      "sha256": "ed3c896d67f489df340682c411f05854911499f30faa0eb9374c06b9a383f8a7",
+      "sha256": "4ef8b7d99f1c512c40df16bc02f210804977111f502cd5f8e31cdbf283e1472d",
       "executable": false
     },
     "tests/plinth/portfolio-support.mjs": {

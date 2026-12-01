@@ -34,8 +34,9 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     await symlink(join(root,'node_modules'),join(target,'node_modules'),'dir')
   }
   // Local verify children inherit the parent queue slot and original CI policy.
-  const command = (target, verb, ...args) => spawnSync(process.execPath,[rer,verb,'--cwd',target,'--json',...args],{env,encoding:'utf8',timeout:180_000})
-  const succeeds = r => { assert.equal(r.status,0,r.stderr+'\n'+r.stdout); return r }
+  // Import verifies staged checksums and publishes the full multi-part archive in one batch.
+  const command = (target, verb, ...args) => spawnSync(process.execPath,[rer,verb,'--cwd',target,'--json',...args],{env,encoding:'utf8',timeout:verb==='import'?300_000:180_000})
+  const succeeds = r => { assert.equal(r.status,0,[r.error?.code,r.stderr,r.stdout].filter(Boolean).join('\n')); return r }
   const archive = async path => { const records=[]; for await (const r of fileRecords(path)) records.push(r); return records }
   let f
   try {

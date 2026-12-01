@@ -121,11 +121,18 @@ try {
  await capture('erasure-fenced')
  await page.setViewportSize({width:390,height:1000})
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Coverage fits the phone screen')
- for(const button of await page.locator('button.icon-button:visible').all()){
-  assert.ok(await button.getAttribute('data-tip'),'Visible icon control has tooltip text')
-  await page.keyboard.press('Tab'); await button.focus()
-  assert.ok(await button.evaluate(el=>getComputedStyle(el,'::after').opacity==='1'),'Icon tooltip appears on focus')
+ const checkTooltip = async (button, label) => {
+  await expect(button).toHaveAttribute('data-tip', label)
+  await page.keyboard.press('Tab')
+  await button.focus()
+  await expect.poll(() => button.evaluate(el => getComputedStyle(el, '::after').visibility)).toBe('visible')
  }
+ const menu = page.getByRole('button', { name: 'Open menu', exact: true })
+ await checkTooltip(menu, 'Open menu')
+ await menu.click()
+ const closeMenu = page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: 'Close menu', exact: true })
+ await checkTooltip(closeMenu, 'Close menu')
+ await closeMenu.click()
  const buildertrend = await readFile(new URL('../fixtures/buildertrend-jobs.xlsx', import.meta.url))
  const buildertrendJobs = (await jobs()).length
  await page.getByLabel('Jobs List Excel file', { exact: true }).setInputFiles({

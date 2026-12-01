@@ -1,12 +1,16 @@
-const maximumDiscardBytes = 64 * 1024
+const maximumRefusedBodyBytes = 64 * 1024
+const maximumDrainBytes = 512 * 1024
 const maximumDiscardMs = 2000
 
-function limitedResponse(response: Response, message: string, status: number): Response {
+function limitedResponse(response: Response, message: string, status: number, closeConnection = false): Response {
   const headers = new Headers(response.headers)
   // Keep privacy/security policy, but never issue credentials or a redirect
   // when the upload itself was refused.
   for (const name of ['set-cookie', 'location', 'content-length', 'content-encoding']) headers.delete(name)
   headers.set('content-type', 'text/plain; charset=utf-8')
+  // A canceled upload can leave the HTTP/1 connection closing after the reply.
+  // Ask the client to open a fresh connection for its next request.
+  if (closeConnection) headers.set('connection', 'close')
   void response.body?.cancel().catch(() => {})
   return new Response(message, { status, headers })
 }
@@ -29,13 +33,15 @@ export async function rejectedResponse(request: Request, response: Response): Pr
       const result = await Promise.race([reader.read(), deadline])
       if (result === 'timeout') {
         void reader.cancel('Rejected upload exceeded time limit').catch(() => {})
-        return limitedResponse(response, 'Request body timeout', 408)
+        return limitedResponse(response, 'Request body timeout', 408, true)
       }
-      if (result.done) return response
+      // Continue discarding a modest oversized upload so the 413 can reach the
+      // caller without interrupting its write or poisoning a reused connection.
+      if (result.done) return bytes > maximumRefusedBodyBytes ? limitedResponse(response, 'Request body too large', 413) : response
       bytes += result.value.byteLength
-      if (bytes > maximumDiscardBytes) {
+      if (bytes > maximumDrainBytes) {
         void reader.cancel('Rejected upload exceeded size limit').catch(() => {})
-        return limitedResponse(response, 'Request body too large', 413)
+        return limitedResponse(response, 'Request body too large', 413, true)
       }
     }
   } finally {
