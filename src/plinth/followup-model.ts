@@ -9,7 +9,7 @@ export interface FollowupRevision {
 export interface FollowupRule { id:string; kind:FollowupKind; revisions:FollowupRevision[] }
 export interface FollowupConsent { kind:FollowupKind; person_id:string; allowed:boolean; by:Stamp }
 export interface FollowupState { rules:FollowupRule[]; consents:FollowupConsent[] }
-export interface FollowupSource { id:string; revision:string; kind:FollowupKind; title:string; event_on:string; scheduled_on:string; amount_cents:number; outstanding:boolean }
+export interface FollowupSource { id:string; revision:string; kind:FollowupKind; title:string; event_on:string; scheduled_on:string; remind_on?:string; amount_cents:number; outstanding:boolean }
 export interface FollowupAction {
  amount_cents?:number; monetary_state?:string; monetary_reason?:string
  key:string; rule_id:string; rule_revision:number; source_id:string; source_revision:string; source_title:string

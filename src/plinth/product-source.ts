@@ -7,7 +7,11 @@ export function productSource(job:Job,productId:unknown,revisionId:unknown):Prod
  need(revision.reviewed_by,'Review the supplier capture before using it',409,'product_unreviewed')
  return {...structuredClone(revision),product_id:product.id}
 }
-export function productStatus(job:Job,source:ProductSource){const latest=job.products?.find(p=>p.id===source.product_id)?.revisions.at(-1);return [...productWarnings(source),...(latest&&latest.id!==source.id?['Newer supplier capture exists; original specification retained']:[]),...(latest?.discontinued&&!source.discontinued?['Supplier now reports discontinued']:[])]}
+const latestCapture = (job: Job, source: ProductSource) => job.products?.find(p => p.id === source.product_id)?.revisions.at(-1)
+export function productDiscontinued(job: Job, source: ProductSource) {
+ return source.discontinued || latestCapture(job, source)?.discontinued === true
+}
+export function productStatus(job:Job,source:ProductSource){const latest=latestCapture(job,source);return [...productWarnings(source),...(latest&&latest.id!==source.id?['Newer supplier capture exists; original specification retained']:[]),...(latest?.discontinued&&!source.discontinued?['Supplier now reports discontinued']:[])]}
 /** Existing client selection fields stay intact; only embedded office supplier economics/notes are removed. */
 export function publicProductSources<T>(value:T):T {
  if(Array.isArray(value))return value.map(publicProductSources) as T

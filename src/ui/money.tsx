@@ -2,11 +2,41 @@ import { CollectionReviews } from './collection-reviews'
 import { ActualsRefresh } from './actuals-refresh'
 import { Invoices } from './invoices'
 import { SovBilling, SovSummary } from './sov'
-import { fulfillment } from '../plinth/purchase-order-model'
+import { fulfillment, orderRevision } from '../plinth/purchase-order-model'
 import { useState } from 'react'
 import { Badge, Action, cents, dateTime, Download, Field, Form, money } from './shared'
 import type { JobProps } from './job'
-import type { Claim, Reconciliation } from '../plinth/model'
+import type { Claim, Order, Reconciliation } from '../plinth/model'
+
+function OrderDelivery({ order, jobId, mutate }: { order: Order; jobId: string; mutate: JobProps['mutate'] }) {
+ const path = `/orders/${order.id}`
+ const delivery = order.delivery
+ const uncertain = delivery?.status === 'sending' || delivery?.status === 'uncertain'
+ const canSend = !!order.vendor_email && delivery && (delivery.status !== 'accepted' || delivery.revision !== orderRevision(order))
+ return <>
+  {delivery && <a href={`/api/plinth/jobs/${jobId}${path}/document`} download>Download approved PO</a>}
+  {canSend && <details><summary>Send approved PO to supplier</summary>
+   <Form submit="Send approved PO" action={form => mutate(`${path}/send`, { vendor_not_received: form.get('not-received') === 'on' })}>
+    <label><input type="checkbox" required /> I approve sending this PO to {order.vendor_email}.</label>
+    {uncertain && <label><input type="checkbox" name="not-received" required /> The supplier confirmed the previous send did not arrive.</label>}
+   </Form>
+  </details>}
+  {order.acknowledgment ? <span className="muted">Supplier acknowledged {order.acknowledgment.acknowledged_on} · {order.acknowledgment.by_name} · {order.acknowledgment.reference}</span> :
+   <details><summary>Record supplier acknowledgment</summary>
+    <Form submit="Save supplier acknowledgment" action={form => mutate(`${path}/acknowledge`, {
+     acknowledged_on: form.get('acknowledged-on'), by_name: form.get('contact'),
+     reference: form.get('reference'), promised_on: form.get('promised-on') || undefined,
+    })}>
+     <div className="fields">
+      <Field label="Acknowledgment date" name="acknowledged-on" type="date" />
+      <Field label="Supplier contact" name="contact" />
+      <Field label="Acknowledgment reference" name="reference" />
+      <Field label="Promised delivery date" name="promised-on" type="date" required={false} />
+     </div>
+    </Form>
+   </details>}
+ </>
+}
 
 export function Orders({job,manager,mutate}: JobProps) {
   return <div className="split"><section className="card"><div className="card-head"><h2>Purchase orders</h2><span className="muted">{money(job.orders.filter(o => o.status === 'issued').reduce((sum,o) => sum+o.amount_cents,0), job.currency)} committed</span></div>
@@ -17,7 +47,8 @@ export function Orders({job,manager,mutate}: JobProps) {
       {o.lines && <span className="muted">{o.lines.map((l, i) => `${l.cost_code} ${l.description}: ${state.lines[i]!.received} of ${l.quantity} ${l.unit} received${state.lines[i]!.returned !== '0' ? `, ${state.lines[i]!.returned} returned` : ''}`).join(' · ')}</span>}
       {o.status !== 'draft' && <span className="muted">Delivery: {state.delivery_status.replace('_', ' ')}{o.promised_on ? ` · promised ${o.promised_on}` : ''}{o.delivery ? ` · ${o.delivery.label}` : ''}</span>}
       {manager && o.status === 'draft' && <Action className="primary" action={() => mutate('/orders/'+o.id+'/issue')}>Approve and issue PO</Action>}
-      {manager && o.status === 'issued' && received < o.amount_cents && o.lines && <div className="inline-form"><Form submit="Record line receipt" action={async f => mutate('/orders/'+o.id+'/receive',{lines:o.lines!.filter(l => f.get('q-'+l.id)).map(l => ({line_id:l.id,quantity:String(f.get('q-'+l.id))})),reference:f.get('reference')})}><div className="fields">{o.lines.map(l => <Field key={l.id} label={`${l.description} (${l.unit})`} name={'q-'+l.id} inputMode="decimal" required={false} />)}<Field label="Delivery ticket or receipt reference" name="reference" /></div></Form></div>}
+      {manager && o.status === 'issued' && <OrderDelivery order={o} jobId={job.id} mutate={mutate} />}
+      {manager && o.status === 'issued' && state.delivery_status !== 'received' && state.lines.some(line => line.outstanding !== '0') && <div className="inline-form"><Form submit="Record line receipt" action={async f => mutate('/orders/'+o.id+'/receive',{lines:o.lines!.filter(l => f.get('q-'+l.id)).map(l => ({line_id:l.id,quantity:String(f.get('q-'+l.id))})),reference:f.get('reference')})}><div className="fields">{o.lines!.filter((_, i) => state.lines[i]!.outstanding !== '0').map(l => <Field key={l.id} label={`${l.description} (${l.unit})`} name={'q-'+l.id} inputMode="decimal" required={false} />)}<Field label="Delivery ticket or receipt reference" name="reference" /></div></Form></div>}
       {manager && o.status === 'issued' && received < o.amount_cents && !o.lines && <div className="inline-form"><Form submit="Record supplier receipt" action={async f => mutate('/orders/'+o.id+'/receive',{amount_cents:cents(f.get('amount')),reference:f.get('reference')})}><div className="fields"><Field label="Received value" name="amount" inputMode="decimal" /><Field label="Delivery ticket or receipt reference" name="reference" /></div></Form></div>}
     </div><div className="row-end"><strong className="amount">{money(o.amount_cents, job.currency)}</strong><Badge>{o.status}</Badge></div></li> })}</ol></section>
     {manager && <aside className="card side"><h2>Prepare a purchase order</h2><p className="card-lead">Issuing records your commitment. Send the approved order to your supplier through your usual channel.</p><Form submit="Prepare purchase order" action={async f => mutate('/orders',{supplier:f.get('supplier'),description:f.get('description'),vendor_email:f.get('vendor_email'),amount_cents:cents(f.get('amount'))})}><Field label="Supplier" name="supplier" /><Field label="Supplier email" name="vendor_email" type="email" required={false}/><label>Goods or services<textarea name="description" required rows={3} /></label><Field label="Order amount" name="amount" inputMode="decimal" /></Form></aside>}</div>

@@ -30,7 +30,7 @@ import { refreshExceptions as refreshCostExceptions } from './cost-exceptions'
 import { costResponse, withoutCosts, protectCosts } from './cost-http'
 import {selectionDelegationsResponse} from './selection-delegations'
 import {warrantyServiceResponse,warrantyAgentProjection} from './warranty-service'
-import {clientPolicyProjection,clientRouteFeature,portalPolicy,requirePortalFeature} from './portal-policy'
+import {clientPolicyProjection,clientRouteFeature,portalEnabled,portalPolicy,requirePortalFeature} from './portal-policy'
 import { jobDocumentsResponse } from './job-documents-http'
 import {subcontractorPortalResponse} from './subcontractor-portal'
 import { bidComparisonResponse } from './bid-comparison-http'
@@ -120,7 +120,7 @@ const role=(actor:Actor)=>actor.role==='member'?'client':actor.role
 /** Each job with its client's name from People & access, once they are invited. */
 async function resourcePreview(db:D1Database,job:Job,actor:Actor,preview:import('./schedule-model').SchedulePreview){preview.conflicts.push(...scopedConflicts(resourceConflicts(await resources(db),await jobs(db),{...job,schedules:preview.tasks}),actor));return preview}
 async function named(db:D1Database,list:Job[]):Promise<Job[]>{const rows=await db.prepare("SELECT lower(email) AS email,display_name FROM oa_operators WHERE role='member'").all<{email:string;display_name:string}>();const names=new Map(rows.results.map(r=>[r.email,r.display_name]));return list.map(job=>names.has(job.client_email)?{...job,client_name:names.get(job.client_email)}:job)}
-function display(job:Job,actor:Actor):any {
+function display(job:Job,actor:Actor,selectionScheduleVisible=true,selectionOrderVisible=true):any {
  job={...job,job_documents:undefined,schedule_notices:undefined,collection_reviews:undefined,agent_forecasts:undefined,recovery_evidence:undefined,agent_closeout:undefined,agent_answers:undefined,room_boards:actor.role==='owner'&&!actor.agent_door?job.room_boards:undefined,signed_changes:undefined,approvals:job.approvals.filter(a=>!a.kind.startsWith('signed-change.'))}
  if(actor.agent_native_role) {
   const native=display(job,{...actor,role:actor.agent_native_role,agent_door:undefined,agent_native_role:undefined})
@@ -131,12 +131,12 @@ function display(job:Job,actor:Actor):any {
  if(!['owner','admin','project_manager'].includes(actor.role)||actor.permissions)job={...job,meetings:undefined}
  job=withoutCosts(job,actor)
  if(actor.role==='bookkeeper'||actor.role==='reader')return roleJobView(job,actor)
- if(actor.permissions)return permissionView(display(job,{...actor,role:'admin',permissions:undefined}),actor)
+ if(actor.permissions)return permissionView(display(job,{...actor,role:'admin',permissions:undefined},actor.permissions.matrix.schedule.view,actor.permissions.matrix.orders.view),actor)
  if(isTeamRole(actor.role)&&actor.role!=='project_manager')return roleJobView(job,actor)
- if(actor.role!=='member')return {...job,warranties:actor.role==='agent'?warrantyAgentProjection(job):job.warranties,portal_submissions:actor.role==='agent'?undefined:job.portal_submissions,...(actor.role==='agent'?{bids:undefined,bid_comparisons:undefined,bid_cost_adjustments:undefined,bid_comparison_awards:undefined,approvals:job.approvals.filter(a=>!a.kind.startsWith('bid.award')&&!job.warranties?.cases.some(c=>c.service&&c.id===a.subject_id))}:{}),invoices:invoiceProjection(job,actor),invoice_deposit_liability_cents:depositLiability(job),subcontracts:job.subcontracts?.map(sub=>({...sub,retainage_balance:supplierRetainageBalance(sub)})),retainage_balance:currentRetainageBalance(job),selections:selectionProjection(job,false)}
+ if(actor.role!=='member')return {...job,warranties:actor.role==='agent'?warrantyAgentProjection(job):job.warranties,portal_submissions:actor.role==='agent'?undefined:job.portal_submissions,...(actor.role==='agent'?{bids:undefined,bid_comparisons:undefined,bid_cost_adjustments:undefined,bid_comparison_awards:undefined,approvals:job.approvals.filter(a=>!a.kind.startsWith('bid.award')&&!job.warranties?.cases.some(c=>c.service&&c.id===a.subject_id))}:{}),invoices:invoiceProjection(job,actor),invoice_deposit_liability_cents:depositLiability(job),subcontracts:job.subcontracts?.map(sub=>({...sub,retainage_balance:supplierRetainageBalance(sub)})),retainage_balance:currentRetainageBalance(job),selections:selectionProjection(job,false,selectionScheduleVisible,selectionOrderVisible)}
  const claims=job.claims.filter(c=>c.status!=='draft').map(c=>{const {commitments_cents,received_cents,outstanding_cents,orders,...reconciliation}=c.reconciliation;const {export:artifact,...claim}=c;return {...claim,sov:undefined,reconciliation}})
  const safe=projectEstimateCosts({...job,meetings:undefined,bid_comparisons:undefined,bid_cost_adjustments:undefined,bid_comparison_awards:undefined,todos:undefined,bids:undefined,handover:handoverClient(job),punch:punchClientProjection(job),remittances:undefined,invoices:invoiceProjection(job,actor),invoice_deposit_liability_cents:depositLiability(job),retainage:undefined,retainage_balance:undefined,continuity:undefined,takeoff:undefined,rfis:undefined,rfi_access:undefined,trade_invitations:undefined,products:undefined,budgets:undefined,warranties:undefined,sov:undefined,selections:undefined,subcontracts:undefined,schedule_constraints:undefined,schedule_actuals:job.schedule_published_actuals??[],quotes:job.quotes.filter(q=>q.status==='accepted'),schedules:job.schedules.filter(s=>s.status!=='draft'),diary:job.diary.filter(d=>d.status==='published'),orders:[],claims,approvals:job.approvals.filter(a=>['quote','variation','schedule','schedule.move','schedule.cancel','schedule.publish','schedule.baseline','schedule.revision','schedule.template','diary','selection.sign'].includes(a.kind)||a.kind.startsWith('selection.delegation.')).map(a=>{if(!['schedule.publish','schedule.revision'].includes(a.kind))return a;const snapshot=structuredClone(a.snapshot) as {before?:{tasks?:Job['schedules']}};if(snapshot.before?.tasks)snapshot.before.tasks=snapshot.before.tasks.filter(s=>s.status!=='draft');return {...a,snapshot}})})
- return clientPolicyProjection(JSON.parse(JSON.stringify({...safe,selections:publicProductSources(selectionProjection(job,true)),approvals:safe.approvals.map(a=>a.kind==='selection.sign'?{...a,snapshot:publicProductSources(job.approvals.find(source=>source.id===a.id)!.snapshot)}:a)},(key,value)=>['resources','trade_invitations'].includes(key)?undefined:value)),job)
+ return clientPolicyProjection(JSON.parse(JSON.stringify({...safe,selections:publicProductSources(selectionProjection(job,true,portalEnabled(job,'client','schedule'))),approvals:safe.approvals.map(a=>a.kind==='selection.sign'?{...a,snapshot:publicProductSources(job.approvals.find(source=>source.id===a.id)!.snapshot)}:a)},(key,value)=>['resources','trade_invitations'].includes(key)?undefined:value)),job)
 }
 async function body(request:Request):Promise<Input>{need((request.headers.get('content-type')??'').split(';')[0]==='application/json','Send application/json',415,'content_type');const reader=request.body?.getReader();need(reader,'JSON body is required');const chunks:Uint8Array[]=[];let size=0;for(;;){const r=await reader.read();if(r.done)break;size+=r.value.byteLength;if(size>15_000_000){await reader.cancel();need(false,'Request is too large',413,'body_size')}chunks.push(r.value)}const bytes=new Uint8Array(size);let at=0;for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length}try{return object(JSON.parse(new TextDecoder().decode(bytes)))}catch(error){if(error instanceof DomainError)throw error;throw new DomainError('invalid_json','Invalid JSON body')}}
 async function handle(request:Request,original:Bindings):Promise<Response>{return nativePlinth(request,original,await authorize(request,original))}
@@ -311,7 +311,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  else if(category==='sov'&&parts.length===3)record=prepareSov(job,actor,input)
  else if(category==='variation-pricing'&&id==='apply'&&parts.length===4)record=await preparePricedVariation(env.DB,job,actor,input)
  else if(category==='selections'&&parts.length===3)record=selectionAction(job,actor,input)
- else if(category==='selections'&&parts.length===5&&['substitute','reminder','dispute','withdraw'].includes(action!)){const result=await selectionDecision(env.DB,job,actor,input,id!,action!);record=result.record;writes=result.writes}
+ else if(category==='selections'&&parts.length===5&&['installation','substitute','reminder','dispute','withdraw'].includes(action!)){const result=await selectionDecision(env.DB,job,actor,input,id!,action!);record=result.record;writes=result.writes}
  else if(category==='selections'&&parts.length===5){if(action==='order'){requireJobManager(actor,true);record=prepareOrder(job,actor,selectionOrderInput(job,id!,String(input.revision_id),input))}else record=selectionAction(job,actor,input,id,action)}
  else if(category==='pricing'&&id==='apply'&&parts.length===4)record=await applyPricing(env.DB,job,actor,input)
  else if(category==='estimate-template'&&id==='apply'&&parts.length===4)record=await applyCatalog(env.DB,job,actor,input)
@@ -331,7 +331,8 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  if(category==='orders'&&['issue','approve-amendment','receive','ship'].includes(action??''))await requireSubmittalGate(env.DB,job,job.orders.find(o=>o.id===id)!,false,actor)
  await saveJob(env.DB,actor,previous,job,writes,clock)
  if(actor.role==='member'&&category==='invoices')record=invoiceProjection(job,actor).find(invoice=>invoice.id===id)
- if(actor.role==='member'&&category==='selections')record=selectionProjection(job,true).find(s=>s.id===id)
+ if(actor.role==='member'&&category==='selections')record=publicProductSources(selectionProjection(job,true,portalEnabled(job,'client','schedule')).find(s=>s.id===id))
+ if(actor.permissions&&!actor.permissions.matrix.schedule.view&&category==='selections'&&action!=='order'&&record)record={...(record as import('./selection-model').Selection),installation_task_id:undefined}
  if(actor.role==='member')record=projectEstimateCosts(record)
  return json({job:display((await named(env.DB,[job]))[0]!,actor),record,role:role(actor),...(category==='claims'&&action==='export'?{report:(record as {export:unknown}).export}:{})})
 }

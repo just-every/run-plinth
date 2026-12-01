@@ -10,6 +10,8 @@ export interface PoShipment { id: string; carrier: string; tracking: string; fre
 export interface PoAmendment { id: string; revision: number; reason: string; previous: { lines: PoLine[]; amount_cents: number; promised_on?: string }; proposed: { lines: PoLine[]; amount_cents: number; promised_on?: string }; budget_impact_cents: number; date_impact_days: number; status: 'pending' | 'approved'; prepared_by: Stamp; approved_by?: Stamp }
 export interface PoFulfillment { delivery_status: 'draft' | 'issued' | 'acknowledged' | 'shipped' | 'partially_received' | 'received' | 'cancelled'; commitment_cents: number; received_cents: number; returned_cents: number; outstanding_cents: number; freight_cents: number; lines: { line_id: string; ordered: string; received: string; returned: string; outstanding: string }[] }
 
+export const orderRevision = (order: Order) => 1 + (order.amendments ?? []).filter(amendment => amendment.status === 'approved').length
+
 const milli = (value: unknown, name: string) => { const q = typeof value === 'number' ? String(value) : value; need(typeof q === 'string' && /^\d{1,9}(\.\d{1,3})?$/.test(q), `${name} must be a positive quantity with up to three decimals`); const [whole, frac = ''] = q.split('.'); const n = Number(whole) * 1000 + Number(frac.padEnd(3, '0')); need(n > 0, `${name} must be positive`); return n }
 const show = (m: number) => m % 1000 ? `${Math.floor(m / 1000)}.${String(m % 1000).padStart(3, '0').replace(/0+$/, '')}` : String(m / 1000)
 const lineTotal = (m: number, unit: number) => Math.floor((m * unit + 500) / 1000)
@@ -53,13 +55,18 @@ export function poSource(job: Job, input: Input, lines: PoLine[], except?: strin
 }
 /** Per line, in thousandths: ordered, received (gross) and returned quantities. */
 function lineState(order: Order) {
- const qty = (rows: { lines?: LineQuantity[] }[], id: string) => rows.flatMap(r => r.lines ?? []).filter(l => l.line_id === id).reduce((n, l) => n + milli(l.quantity, 'quantity'), 0)
+ // A selection PO always has one immutable signed item, even when an amendment regenerates its line ID.
+ const singleSelectionLine = order.source?.kind === 'selection' && order.lines?.length === 1
+ const qty = (rows: { lines?: LineQuantity[] }[], id: string) => rows.flatMap(r => r.lines ?? []).filter(l => singleSelectionLine || l.line_id === id).reduce((n, l) => n + milli(l.quantity, 'quantity'), 0)
  return (order.lines ?? []).map(l => ({ line: l, ordered: milli(l.quantity, 'quantity'), received: qty(order.receipts, l.id), returned: qty(order.returns ?? [], l.id) }))
 }
 export function fulfillment(order: Order): PoFulfillment {
  const received = sum(order.receipts.map(r => r.amount_cents)), returned = sum((order.returns ?? []).map(r => r.amount_cents)), freight = sum((order.shipments ?? []).map(s => s.freight_cents)), net = received - returned
  const lines = lineState(order).map(s => ({ line_id: s.line.id, ordered: show(s.ordered), received: show(s.received - s.returned), returned: show(s.returned), outstanding: show(s.ordered - s.received + s.returned) }))
- const delivery_status = order.status === 'draft' ? 'draft' : order.status === 'cancelled' ? 'cancelled' : net >= order.amount_cents ? 'received' : net > 0 ? 'partially_received' : order.shipments?.length ? 'shipped' : order.acknowledgment ? 'acknowledged' : 'issued'
+ const quantityTracked = lines.length > 0 && order.receipts.every(receipt => receipt.lines)
+ const complete = quantityTracked ? lines.every(l => l.outstanding === '0') : net >= order.amount_cents
+ const partial = quantityTracked ? lines.some(l => l.received !== '0') : net > 0
+ const delivery_status = order.status === 'draft' ? 'draft' : order.status === 'cancelled' ? 'cancelled' : complete ? 'received' : partial ? 'partially_received' : order.shipments?.length ? 'shipped' : order.acknowledgment ? 'acknowledged' : 'issued'
  return { delivery_status, commitment_cents: order.amount_cents, received_cents: net, returned_cents: returned, outstanding_cents: order.amount_cents - net, freight_cents: freight, lines }
 }
 /** Line receipts and returns price at the line's unit price: a receipt never exceeds what is outstanding and a return never exceeds what was kept. */
