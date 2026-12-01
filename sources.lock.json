@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "1c2bf2edca73f6358b8de57d14ee24cfbb63d19787cdae5681b9a96157b27cf9",
+      "sha256": "267dd127bb333288573b8512f315be7bbaaa29f673481526be360fa9d737e209",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "ff407f264bc8a8c421c17b8c36216cc6cf8a3c962c809ce3c6c5b0a43d23de16",
+      "sha256": "ae0ca9cb0185159dc2ba70db4b67ce1fe86b0fecf48de7e7d4b69af608719717",
       "executable": false
     },
     "DEMO.md": {
@@ -1077,7 +1077,7 @@
       "executable": false
     },
     "scripts/verify/installed.mjs": {
-      "sha256": "4f6b94c961542c827cab84ac28429c401098fbaf3e88bfe9fcaad988f5df4e15",
+      "sha256": "2b114e10bbeb5bf14b235e7a33e59d938c3a211558ceb663e72a7777edbec6c3",
       "executable": false
     },
     "scripts/verify/native-signin.mjs": {
@@ -5462,6 +5462,10 @@
     },
     "tests/journeys/invoices.mjs": {
       "sha256": "91280bc216a1915e1d81a9c42ca47d8694e526211b1df8a29e82e8504ec9eeb4",
+      "executable": false
+    },
+    "tests/journeys/leads.mjs": {
+      "sha256": "f49086f206dfb9748b3fb5659f5e7bbba04fc0e7dd7c1127779bd443c6fca81e",
       "executable": false
     },
     "tests/journeys/legacy-attachment-search.mjs": {
