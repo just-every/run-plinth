@@ -12,7 +12,7 @@ Read README.md and ACCEPTANCE.md. This is contractor job management, with human 
 
 For a real owner installation use `rer install`, `rer setup` (enter the owner's email privately), then `rer dev`. Local mail is silently suppressed. `rer dev` opens signed in automatically, including with the legacy `--login` flag; the `client` persona uses `client@dev.localhost`. Never send a dev sign-in link outside the owner's private session.
 
-Run `rer check` for command contract inspection and `rer verify` for CI-equivalent integration checks. While iterating, test only what you touched. The suite is capped at 200 and tests public HTTP or CLI doors with real D1; no pin tests or mocked application behavior. Build and deploy never run tests. Stop your dev/preview server before verification.
+Run `rer check` for command contract inspection and `rer verify` for local integration checks. See `.github/workflows/verify.yml` for the additional CI runner and browser journeys. While iterating, test only what you touched. The suite is capped at 200 and tests public HTTP or CLI doors with real D1; no pin tests or mocked application behavior. Build and deploy never run tests. Stop your dev/preview server before verification.
 
 `rer export --output exports/installation.rer` makes a private archive. `rer import --input /private/path/installation.rer --yes` restores into an empty destination. Use a later archive as `--journal` when erasures must fence an old backup. `rer reset --yes` destroys local data and private settings; export first if retention is needed. `rer deploy --dry-run` has no provider effects; `rer deploy` requires the account, verified sender and private credentials described in README.md. `rer describe` lists all verbs.
 
@@ -30,4 +30,8 @@ Run `rer check` for command contract inspection and `rer verify` for CI-equivale
 CONTRACT.md is the acceptance and status source. After changing it, run
 `node src/plinth/contract-docs.mjs write`, then
 `node src/plinth/contract-docs.mjs check`. Commit the generated ACCEPTANCE.md
-and docs/CLAIMS.md together, then regenerate the edition source lock last.
+and docs/CLAIMS.md together.
+
+After any source or documentation edit, stage the changed files first. Run
+`node scripts/edition-authoring/cli.mjs lock`, stage `sources.lock.json`, and
+run `node scripts/edition-authoring/cli.mjs check` before committing.

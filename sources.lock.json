@@ -129,7 +129,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "1e567d8d6e5c68928d601085e87705c4826900bc73cca462edae1ccc2d420fce",
+      "sha256": "b2d1bc82ca34a483dc7a45993ae06e97d55d54b0c8ee875c92fa6f8f2ee18828",
       "executable": false
     },
     "base-copies.json": {
@@ -829,7 +829,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "419f63afec8270e6cd7c471519489fa9c46d9e608f2df525e5d5b6f1575fdd30",
+      "sha256": "c2cd5f54d767f9415a3f1473fb7965fff097d940225c10cf4bf5706cbe51b62d",
       "executable": false
     },
     "RELEASE.json": {
@@ -849,7 +849,7 @@
       "executable": false
     },
     "RUN-LOCALLY.md": {
-      "sha256": "a01154bbef7f34b8e3c761e6191e776ee3b5b363a40bee33721464dd53a11e2c",
+      "sha256": "20885ec10f24b87ce8c8cdc02c00e6d1e385bb37fb1f32461747b14d81056bfd",
       "executable": false
     },
     "scripts/build-deployment-spec.mjs": {

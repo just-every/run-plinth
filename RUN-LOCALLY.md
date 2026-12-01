@@ -76,6 +76,21 @@ this computer set differently (each distinct pin keeps its own copy), and about
 a checkout on another volume than your home folder, where pnpm cannot clone
 packages from its store.
 
+### Recover pinned tooling through npm
+
+If the automatic downloads fail but your npm registry is reachable, install
+the exact versions declared by this checkout. These commands use the user
+cache and need no administrator access.
+
+```sh
+npm install --prefix "$HOME/.rer/pnpm/manual-10.12.4" --no-save pnpm@10.12.4
+export PATH="$HOME/.rer/pnpm/manual-10.12.4/node_modules/.bin:$HOME/.local/bin:$PATH"
+npm exec --yes --package=node@22.20.0 -- rer dev
+```
+
+Use the same `npm exec` prefix for `rer setup` or `rer verify` while your
+shell's default Node differs from the pin.
+
 After `RER_READY`, a seed with dev identity normally prints `RER_SIGNED_IN EMAIL`
 and `RER_OPEN URL`: open that URL on this computer and the app opens signed in
 as the owner, at `/setup` until first-run is finished. With `rer dev --login`,
