@@ -16,6 +16,8 @@ import { importContext } from './import-context.ts'
 import { coverageReport, importCoverage } from './import-coverage.ts'
 import { readWorkbook, workbookInspection, workbookSource } from './workbook-import.ts'
 import { auditStatement } from './audit.ts'
+import { PROCORE_PORTFOLIO } from './procore-portfolio-format'
+import { procorePortfolioSource } from './procore-portfolio-import'
 
 const respond = (value: unknown, status = 200) => Response.json(value, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
 async function body(request: Request): Promise<Record<string, unknown>> {
@@ -47,10 +49,12 @@ async function journal(context: D1ImportContext) {
   const check = () => db.prepare(`SELECT CASE WHEN (${current.sql}) THEN 1 ELSE json('IMPORT_ATOMIC_GUARD') END AS ok`).bind(...current.params ?? [])
   const snapshots = await db.batch([
     check(),
-    db.prepare('SELECT id,fingerprint,destination,namespace,mapping_version AS mappingVersion,principal_id AS principalId,state,checkpoint,total,fence,error FROM ik_jobs WHERE destination=? AND namespace=? AND principal_id=? ORDER BY rowid DESC LIMIT 100').bind(context.destination, context.namespace, context.authorization.principalId),
+    db.prepare("SELECT id,fingerprint,destination,namespace,mapping_version AS mappingVersion,principal_id AS principalId,state,checkpoint,total,fence,error,operation_key LIKE 'procore-portfolio:%' AS is_procore FROM ik_jobs WHERE destination=? AND namespace=? AND principal_id=? ORDER BY rowid DESC LIMIT 100").bind(context.destination, context.namespace, context.authorization.principalId),
     check(),
   ]) as { results: Record<string, unknown>[] }[]
-  return snapshots[1].results
+  return snapshots[1].results.map(({ is_procore, ...job }) => ({
+    ...job, ...(is_procore === 1 ? { name: PROCORE_PORTFOLIO.name } : {}),
+  }))
 }
 function errorResponse(error: unknown): Response {
   if (error instanceof DomainError) return respond({ error: error.code, message: error.message, details: error.details }, error.status)
@@ -103,12 +107,16 @@ export async function importResponse(request: Request, env: Bindings): Promise<R
     }
     if (request.method === 'GET' && (route === '' || route === '/')) return respond({ jobs: await journal(context) })
     if (request.method === 'GET' && route === '/erasure-journal') return respond({ entries: await readD1ErasureJournal(context) })
-    if (request.method === 'POST' && (route === '/preview' || route === '/commit')) {
+    const procore = route === '/procore/preview' || route === '/procore/commit'
+    if (request.method === 'POST' && (procore || route === '/preview' || route === '/commit')) {
       const input = await body(request)
       need(typeof input.csv === 'string', 'csv must be a string')
       need(input.mappingRevision === undefined || input.mappingRevision === IMPORT_VERSION, 'Mapping revision changed. Preview the current mapping again.', 409, 'REVIEW_FINGERPRINT_MISMATCH')
       let parsed
-      try { parsed = acceptedJobsSource(input.csv, sourceDeclaration(input.declaration)) }
+      try {
+        const declaration = sourceDeclaration(input.declaration)
+        parsed = procore ? procorePortfolioSource(input.csv, declaration) : acceptedJobsSource(input.csv, declaration)
+      }
       catch (error) {
         if (error instanceof DomainError && error.code === 'invalid_csv' && (error.details as any)?.inspection) return respond({ error: error.code, message: error.message, coverage: coverageReport((error.details as any).inspection) }, 400)
         throw error
@@ -117,20 +125,21 @@ export async function importResponse(request: Request, env: Bindings): Promise<R
       let plan = await planD1Import(source, acceptedJobsMapping(actor), context)
       // Recognize unchanged intake approved before coordinate reporting existed.
       // Only an exact retained operation may use that older representation.
-      if (!inspection.declaration) {
+      if (!procore && !inspection.declaration) {
         const legacy = await planD1Import(acceptedJobsSource(input.csv, undefined, true).source, acceptedJobsMapping(actor), context)
         const previous = await env.DB.prepare('SELECT id FROM ik_jobs WHERE operation_key=? AND destination=? AND namespace=? AND principal_id=?').bind('accepted-jobs:' + legacy.fingerprint, context.destination, context.namespace, context.authorization.principalId).first()
         if (previous) plan = legacy
       }
-      if (route === '/preview') return respond({ fingerprint: plan.fingerprint, counts: plan.counts, diagnostics: plan.diagnostics, rows, coverage: await importCoverage(context, { plan, inspection }), adoption: 'draft', limits: IMPORT_LIMITS })
+      if (route.endsWith('/preview')) return respond({ fingerprint: plan.fingerprint, counts: plan.counts, diagnostics: plan.diagnostics, rows, coverage: await importCoverage(context, { plan, inspection }), adoption: 'draft', limits: IMPORT_LIMITS })
       need(typeof input.fingerprint === 'string' && /^[a-f0-9]{64}$/.test(input.fingerprint), 'Approve the preview fingerprint before importing')
       need(input.fingerprint === plan.fingerprint, 'The CSV changed after preview. Preview and approve it again.', 409, 'REVIEW_FINGERPRINT_MISMATCH')
-      const prior = await env.DB.prepare('SELECT id FROM ik_jobs WHERE operation_key=? AND destination=? AND namespace=? AND principal_id=?').bind('accepted-jobs:' + plan.fingerprint, context.destination, context.namespace, context.authorization.principalId).first()
+      const operationKey = (procore ? 'procore-portfolio:' : 'accepted-jobs:') + plan.fingerprint
+      const prior = await env.DB.prepare('SELECT id FROM ik_jobs WHERE operation_key=? AND destination=? AND namespace=? AND principal_id=?').bind(operationKey, context.destination, context.namespace, context.authorization.principalId).first()
       if (!prior) {
         const coverage = await importCoverage(context, { plan, inspection })
         if (coverage.rows.some(row => row.disposition === 'conflict' || row.disposition === 'erased')) return respond({ error: 'SOURCE_CONFLICT', message: 'Existing source or native work conflicts. No rows were imported; inspect coverage.', coverage }, 409)
       }
-      const approved = { ...context, reviewedFingerprint: input.fingerprint, operationKey: `accepted-jobs:${input.fingerprint}` }
+      const approved = { ...context, reviewedFingerprint: input.fingerprint, operationKey }
       const created = await createD1ImportJob(plan, approved)
       const job = created.state === 'queued' || created.state === 'applying' ? await applyD1ImportBatches(created.id, approved) : created
       await env.DB.batch([auditStatement(env.DB, actor, { detail: { job_id: job.id, fingerprint: input.fingerprint } })])

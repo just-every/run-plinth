@@ -12,11 +12,14 @@ import type { JobProps } from './job'
 import { estimating } from './authority'
 import { EstimateEditor } from './estimate-editor'
 import { EstimateComparison, EstimateTerms } from './estimate-revisions'
+import { PROCORE_PORTFOLIO } from '../plinth/procore-portfolio-format'
 
 export function Quotes({job,manager,role,mutate}: JobProps) {
   const estimator = estimating(role), accepted = job.quotes.some(q => q.status === 'accepted')
   return <div className="split"><section className="card"><div className="card-head"><h2>Quote revisions</h2><span className="muted">{job.quotes.length} {job.quotes.length === 1 ? 'revision' : 'revisions'}</span></div>
-    {job.import_evidence && <p className="notice">Imported source acceptance is retained. Review and explicitly accept the native quote before work begins.</p>}
+    {job.import_evidence && <p className="notice">{job.import_evidence.format === PROCORE_PORTFOLIO.kind
+      ? 'Imported from the Procore Portfolio. Prepare a quote and record the client’s actual acceptance before work begins.'
+      : 'Imported source acceptance is retained. Review and explicitly accept the native quote before work begins.'}</p>}
     {estimator && <><Takeoff job={job} mutate={mutate}/><EstimateComparison quotes={job.quotes} currency={job.currency} /><EstimateCatalog job={job} mutate={mutate} rates={manager} /><EstimatePricing job={job} mutate={mutate} rates={manager} /></>}
     {job.quotes.length === 0 && <p className="empty">No quote prepared yet.</p>}
     {[...job.quotes].reverse().map(q => <article className="record" key={q.id}><div className="record-head"><h3>Quote {q.revision}</h3><Badge>{q.status}</Badge></div>
