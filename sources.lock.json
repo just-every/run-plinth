@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "190215067b2a7921611e1e8f95e7d4315b2fe704e8ff36b90c7499fd754cf8bb",
+      "sha256": "bcb46b293f56284854fbbd9bb3359efd6ebd95df9f034aa3a61670b2053b312a",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "d3f03a314ebccc8e784005b6b0eec5819e4bbda07965053a1bd17b3696426151",
+      "sha256": "d4d24151dc8d417101dd77b8e2fcc952393b77e7637a54375740405ea216752a",
       "executable": false
     },
     "DEMO.md": {
@@ -3333,7 +3333,7 @@
       "executable": false
     },
     "src/plinth/agent-recovery-evidence.ts": {
-      "sha256": "712084bdebb6f4d097445a1b40b977894d981203917e6400be3c9079bc2ca70f",
+      "sha256": "913aff011c334bdd92c821d9c983900c0194660614aa5a367826dc750a96fd01",
       "executable": false
     },
     "src/plinth/agent-run-schedules.ts": {
@@ -5069,7 +5069,7 @@
       "executable": false
     },
     "src/ui/schedule-recovery.tsx": {
-      "sha256": "461de1c7be55048042b4bb13e8f083797d6e1d6eedc00fb017f214c2a38f5cc8",
+      "sha256": "9b5d10ae4a62a6294c5d8b04cd73bfb604fe95aa560a2e37098f3aa7f28c56eb",
       "executable": false
     },
     "src/ui/schedule-review.tsx": {
@@ -5509,7 +5509,7 @@
       "executable": false
     },
     "tests/journeys/recovery-evidence.mjs": {
-      "sha256": "24f3e67c247810381a572a781a72fd77841ceaa815a189365a0be06746d88809",
+      "sha256": "e9d4ca3655033bdd5e9dd3461ddcbe96081392d33e6c25cf17d372b0ca0f2d6a",
       "executable": false
     },
     "tests/journeys/report-packets.mjs": {
@@ -5733,7 +5733,7 @@
       "executable": false
     },
     "tests/plinth/portable.test.mjs": {
-      "sha256": "36c0343742d7931713da9d957890ef70787d0681078112b88a4d499da6714728",
+      "sha256": "84f9d82a770f4eb27821c1850e0be3fcaec1c5155dcad39d6af18901545cccbb",
       "executable": false
     },
     "tests/plinth/portfolio-support.mjs": {
@@ -5749,7 +5749,7 @@
       "executable": false
     },
     "tests/plinth/recovery-evidence-support.mjs": {
-      "sha256": "41530702debb94027b79e10c0ba59f5241834973e456d8d8d21c10f14b12e853",
+      "sha256": "dd5dd6890523d43ee83f0cffa507c6d99200621da8369933d3b7dfd753108c5c",
       "executable": false
     },
     "tests/plinth/report-schedule-support.mjs": {

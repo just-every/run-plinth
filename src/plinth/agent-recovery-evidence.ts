@@ -10,6 +10,7 @@ import { latestActual } from './schedule-baseline-model'
 import { invitationSnapshot } from './schedule-resource-model'
 import { fulfillment } from './purchase-order-model'
 import { saveJob } from './store'
+import { wallClock } from './time-zone'
 
 interface Criteria {
  schedule_approval_id:string; budget_id:string; promised_finish:string; minimum_margin_cents:number
@@ -85,10 +86,22 @@ function compare(e:Evidence,c:Criteria){
 async function closureSnapshot(db:D1Database,job:Job,criteria:Criteria){
  const source=await evidence(db,job,criteria),comparison=compare(source,criteria)
  const {reconciliations}=costs(job),ledger=costLedger(job),entries=actualEntries(job)
- const periods=[...new Set([...entries.map(entry=>entry.period),reconciliations.at(-1)?.period].filter(period=>period!==undefined))].sort()
+ const periods=[...new Set([...entries.map(entry=>entry.period),...reconciliations.map(review=>review.period)])].sort()
  const accounting=periods.map(period=>{
   const review=reconciliations.findLast(row=>row.period===period)??null
   return {period,review,differences:review?reconciliationDifferences(entries,review):[]}
+ })
+ const zone=job.time_zone??'UTC'
+ const localDay=(instant:string)=>wallClock(Date.parse(instant),zone).date
+ const promisedDay=localDay(criteria.promised_finish)
+ const deliveryDates=source.orders.map(({order,fulfillment:current})=>{
+  const receipts=order.receipts.map(receipt=>({receipt_id:receipt.id,on:receipt.received_on??localDay(receipt.recorded_by.at)}))
+  const atDeadline=fulfillment({...order,
+   receipts:order.receipts.filter((_,index)=>receipts[index]!.on<=promisedDay),
+   returns:order.returns?.filter(row=>localDay(row.recorded_by.at)<=promisedDay),
+  })
+  const complete=order.status!=='cancelled'&&current.lines.length>0&&current.lines.every(line=>line.outstanding==='0')
+  return {order_id:order.id,receipts,complete,on_time:complete&&atDeadline.lines.every(line=>line.outstanding==='0')}
  })
  const unbilled=ledger.rows.filter(row=>row.received_not_billed_cents>0).map(row=>({cost_code:row.cost_code,amount_cents:row.received_not_billed_cents}))
  const blockers=[
@@ -100,7 +113,11 @@ async function closureSnapshot(db:D1Database,job:Job,criteria:Criteria){
     ...(task.quantity_state!=='supported'?[`${label}: the required installed quantity is unverified or short.`]:[]),
    ]
   }),
-  ...source.orders.flatMap(({order},index)=>comparison.deliveries[index]!.state==='supported'?[]:[`${order.description}: delivery is incomplete or unverified.`]),
+  ...source.orders.flatMap(({order},index)=>{
+   const delivery=deliveryDates[index]!
+   if(!delivery.complete)return [`${order.description}: delivery is incomplete or unverified.`]
+   return delivery.on_time?[]:[`${order.description}: required quantities were not delivered by the promised finish date.`]
+  }),
   ...(!source.accounting.reconciliation||source.accounting.issues.some(issue=>issue.kind==='stale')?['Record a current native cost reconciliation.']:[]),
   ...accounting.flatMap(row=>row.review&&!row.differences.length?[]:[`${row.period}: native job costs do not reconcile to the reviewed balances.`]),
   ...source.accounting.issues.filter(issue=>['unapproved','unmatched','unmatched_payment','receipt'].includes(issue.kind)).map(issue=>issue.evidence),
@@ -108,7 +125,7 @@ async function closureSnapshot(db:D1Database,job:Job,criteria:Criteria){
   ...(object(source.accounting.forecast?.assumptions??{}).scenario==='pending'?['Use a forecast based on approved costs for sign-off.']:[]),
   ...(comparison.margin_state!=='supported'?['The approved margin is unverified or below the promised amount.']:[]),
  ]
- return {source,comparison,accounting,unbilled,blockers}
+ return {source,comparison,accounting,unbilled,blockers,deliveryDates}
 }
 async function ownerReview(db:D1Database,job:Job,row:RecoveryEvidenceCase){
  const snapshot=await closureSnapshot(db,job,row.criteria),hash=await digest(snapshot)
@@ -140,8 +157,10 @@ export async function recoveryEvidenceResponse(db:D1Database,job:Job,actor:Actor
  need(actor.role==='owner'||draftAgent,'Owner private recovery evidence required',403,'forbidden')
  if(method==='GET'){
   if(!id){owner(actor);return {version:job.version,cases:rows}}
+  if(id==='summaries'&&!action){owner(actor);return {version:job.version,cases:rows.map(({id,title,criteria})=>({id,title,criteria}))}}
   const row=find(rows,id)
   if(action==='owner-review'){owner(actor);return ownerReview(db,job,row)}
+  if(action==='sign-offs'){owner(actor);return {sign_off:find(row.sign_offs??[],parts[5]??'')}}
   if(draftAgent){await current(db,job,row,actor);return {record:{id:row.id,title:row.title,criteria:row.criteria,packet:row.packets.at(-1),assessments:row.assessments},version:job.version}}
   return {case:row,version:job.version,stale:await digest(await evidence(db,job,row.criteria))!==row.packets.at(-1)!.digest}
  }

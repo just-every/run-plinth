@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium, expect } from '@playwright/test'
 import { nativeSignIn } from '../../scripts/verify/native-signin.mjs'
-import { recoveryEvidenceFixture } from '../plinth/recovery-evidence-support.mjs'
+import { postRecoveryBill, recordRecoveryActuals, recoveryEvidenceFixture } from '../plinth/recovery-evidence-support.mjs'
 
 const base = process.env.PLINTH_URL
 const state = process.env.PLINTH_STATE
@@ -29,9 +29,10 @@ try {
     contexts.set(email, context)
     return email
   }
-  const { c, order, criteria, trade, forecast } = await recoveryEvidenceFixture({ owner: 'owner', json, invite }, {
+  const fixture = await recoveryEvidenceFixture({ owner: 'owner', json, invite }, {
     openCase: false, tradeAddress: ['recovery-trade', 'dev.localhost'].join('@'),
   })
+  const { c, order, criteria, trade, forecast } = fixture
   const title = 'Framing recovery sign-off'
   await page.goto(base + '/app?job=' + c.job.id + '&tab=Schedule')
   const panel = page.getByRole('region', { name: 'Recovery review' })
@@ -61,30 +62,17 @@ try {
   assert.equal((await close(initialReview.digest)).value.error, 'recovery_not_ready')
   assert.equal((await json(root + '/owner-review', { cookie: trade })).status, 404)
   assert.equal((await json(root + '/sign-off', { method: 'POST', cookie: trade, body: { expected_version: c.job.version, digest: initialReview.digest, confirm: true, reason: 'Attempt unauthorized sign-off' } })).status, 404)
+  const assignedClient = await invite(c.job.client_email, 'Synthetic recovery client')
+  assert.equal((await json('/api/plinth/jobs/' + c.job.id, { cookie: assignedClient })).status, 200)
+  assert.equal((await json(cases + '/summaries', { cookie: assignedClient })).status, 403)
+  assert.equal((await json(root + '/owner-review', { cookie: assignedClient })).status, 403)
 
   const refresh = () => review.getByRole('button', { name: 'Refresh evidence' }).click()
-  await c.ok('/orders/' + order.id + '/receive', { lines: [{ line_id: 'recovery-lot', quantity: '2' }], reference: 'Synthetic installed recovery receipt', received_on: '2026-11-06' })
-  await c.ok('/schedule-actuals', {
-    task_id: criteria.tasks[0].task_id, actual_start: '2026-11-06T08:00:00Z', actual_finish: '2026-11-06T09:00:00Z',
-    installed: { quantity: '2', unit: 'pack', cost_code: '06-100' }, evidence: 'Owner verified the installed packs on site',
-  })
-  const tax = { percent: '0', reference: 'Synthetic exemption source', exemption_reference: 'Synthetic exempt costs', human_reviewed: true }
-  const postBill = async (reference, vendor, datedOn, period, amount, matches = []) => {
-    const bill = (await c.ok('/costs/bills', {
-      ...c.bill(reference), vendor, dated_on: datedOn, period, due_on: '2026-12-01', tax,
-      lines: [{ cost_code: '06-100', description: reference, subtotal_cents: amount, taxable: false, matches }],
-    })).record
-    await c.ok('/costs/bills/' + bill.id + '/review', { reason: 'Owner reviewed the exact supplier bill and coding' })
-    await c.ok('/costs/bills/' + bill.id + '/post')
-  }
-  await postBill('Synthetic October framing bill', c.order.supplier, '2026-10-23', '2026-10', 50000,
-    c.receipts.map((receipt, index) => ({ order_id: c.order.id, receipt_id: receipt.id, cost_code: '06-100', amount_cents: index === 0 ? 30000 : 20000 })))
-  const received = (await c.read()).orders.find(row => row.id === order.id).receipts[0]
-  await postBill('Synthetic November recovery bill', order.supplier, '2026-11-06', '2026-11', 20000,
-    [{ order_id: order.id, receipt_id: received.id, cost_code: '06-100', amount_cents: 20000 }])
+  await recordRecoveryActuals(fixture)
   const reconcile = (period, amount_cents) => c.ok('/costs/reconcile', {
     period, balances: [{ cost_code: '06-100', amount_cents }], reference: 'Owner reviewed native balance for ' + period,
   })
+  await reconcile('2026-09', 10000)
   await reconcile('2026-11', 20000)
   await forecast()
   await refresh()
@@ -93,6 +81,11 @@ try {
   await expect(review).toContainText('2026-10 · Unreconciled')
   await expect(signButton).toHaveCount(0)
   await reconcile('2026-10', 50000)
+  await refresh()
+  await expect(review).toContainText('2026-09 · Unreconciled')
+  await expect(review).toContainText('06-100 · Posted $0.00 · Reviewed $100.00')
+  await expect(signButton).toHaveCount(0)
+  await c.ok('/costs/reconcile', { period: '2026-09', balances: [], reference: 'Owner verified that September had no costs' })
   assert.equal((await close(initialReview.digest)).value.error, 'recovery_stale')
   await refresh()
   await expect(signButton).toBeVisible()
@@ -104,10 +97,11 @@ try {
   const signed = (await json(root)).value.case.sign_offs[0]
   assert.equal(signed.by.role, 'owner')
   assert.equal(signed.snapshot.comparison.forecast_margin_cents, 180000)
-  assert.deepEqual(signed.snapshot.accounting.map(row => [row.period, row.review.balances[0].amount_cents]), [['2026-10', 50000], ['2026-11', 20000]])
+  assert.deepEqual(signed.snapshot.accounting.map(row => [row.period, row.review.balances.map(balance => balance.amount_cents)]), [['2026-09', []], ['2026-10', [50000]], ['2026-11', [20000]]])
   assert.equal((await close(signed.digest)).value.error, 'recovery_not_ready')
+  assert.equal((await json(root + '/sign-offs/' + signed.id, { cookie: assignedClient })).status, 403)
 
-  await postBill('Synthetic adverse supplier cost correction', order.supplier, '2026-11-07', '2026-11', 100000)
+  await postRecoveryBill(c, { reference: 'Synthetic adverse supplier cost correction', vendor: order.supplier, datedOn: '2026-11-07', period: '2026-11', amount: 100000 })
   await refresh()
   await status('Reopened')
   await reconcile('2026-11', 120000)
@@ -122,12 +116,29 @@ try {
   assert.deepEqual((await json(root)).value.case.sign_offs, [signed])
   await review.getByText('Sign-off history', { exact: true }).click()
   await expect(review).toContainText(signed.reason)
+  await review.getByRole('button', { name: 'View signed evidence' }).click()
+  const signedEvidence = review.getByRole('region', { name: 'Signed evidence' })
+  await expect(signedEvidence).toContainText('Current forecast margin$1,800.00')
+  await expect(signedEvidence).toContainText('06-100 · Reviewed $200.00')
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     await review.scrollIntoViewIfNeeded()
     await page.screenshot({ path: shots + '/AGENT-003-reopened-' + width + '.png', animations: 'disabled' })
   }
+
+  await c.ok('/orders/' + c.order.id + '/receive', {
+    lines: [{ line_id: 'lumber', quantity: '5' }], reference: 'Remaining framing arrived after the promised finish', received_on: '2026-11-07',
+  })
+  const lateCriteria = { ...criteria, order_ids: [c.order.id] }
+  const latePreview = await c.ok('/recovery-evidence/preview', { criteria: lateCriteria })
+  const { record: lateCase } = await c.ok('/recovery-evidence', {
+    title: 'Late framing delivery', criteria: lateCriteria, digest: latePreview.digest, confirm: true, share_with_agent: false,
+  })
+  const lateReview = (await json(cases + '/' + lateCase.id + '/owner-review')).value
+  assert.equal(lateReview.snapshot.deliveryDates[0].complete, true)
+  assert.equal(lateReview.snapshot.deliveryDates[0].on_time, false)
+  assert.ok(lateReview.snapshot.blockers.includes('Framing package: required quantities were not delivered by the promised finish date.'))
   console.log('AGENT-003 PASS: installed owner case stays open after trade confirmation, closes on signed reconciled evidence, and reopens on adverse native costs')
 } finally {
   await browser.close()

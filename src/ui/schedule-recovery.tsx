@@ -17,7 +17,7 @@ export function ScheduleRecovery({ job, mutate, refresh }: Pick<JobProps, 'job' 
   const selected = cases?.find(row => row.id === picked) ?? cases?.at(-1)
   useEffect(() => {
     let active = true
-    api(root).then(result => {
+    api(root + '/summaries').then(result => {
       if (active) { setCases(result.cases); setError('') }
     }).catch(cause => { if (active) setError(cause.message) })
     return () => { active = false }
@@ -117,7 +117,8 @@ function CaseReview({ job, mutate, refresh: refreshJob, row, root }: Pick<JobPro
     {current && <>
       <p role="status"><Badge>{states[current.status]}</Badge></p>
       {current.status === 'reopened' && <p>Evidence changed after sign-off. Review the current sources.</p>}
-      <EvidenceComparison review={current} row={row} zone={jobZone(job)} />
+      <EvidenceComparison snapshot={current.snapshot} row={row} zone={jobZone(job)} />
+      {!!current.risks.length && <><h4>Assigned residual risks</h4><ul>{current.risks.map(risk => <li key={JSON.stringify(risk)}>{risk.description} · Owner follow-up due {risk.due_on}</li>)}</ul></>}
       {current.can_sign_off && <Form key={current.digest} submit="Sign off and close case" action={async form => {
         try {
           await mutate('/recovery-evidence/' + row.id + '/sign-off', { digest: current.digest, confirm: form.has('confirm'), reason: form.get('reason') })
@@ -126,15 +127,32 @@ function CaseReview({ job, mutate, refresh: refreshJob, row, root }: Pick<JobPro
         <Field label="Sign-off note" name="reason" maxLength={2000} />
         <label><input type="checkbox" name="confirm" required />I reviewed this evidence and confirm the promised finish and margin.</label>
       </Form>}
-      {!!current.sign_offs.length && <details><summary>Sign-off history</summary>
-        <ul>{current.sign_offs.map(signOff => <li key={signOff.id}>{signOff.by.name} · {dateTime(signOff.by.at)} · {signOff.reason}</li>)}</ul>
-      </details>}
+      {!!current.sign_offs.length && <SignOffHistory signOffs={current.sign_offs} path={root + '/' + row.id} row={row} zone={jobZone(job)} />}
     </>}
   </article>
 }
 
-function EvidenceComparison({ review, row, zone }: { review: RecoveryOwnerReview; row: CaseOption; zone: string }) {
-  const { source, comparison, accounting, blockers } = review.snapshot
+type ReviewSnapshot = RecoveryOwnerReview['snapshot']
+
+function SignOffHistory({ signOffs, path, row, zone }: { signOffs: RecoveryOwnerReview['sign_offs']; path: string; row: CaseOption; zone: string }) {
+  const [viewed, setViewed] = useState<{ id: string; snapshot: ReviewSnapshot }>()
+  return <details><summary>Sign-off history</summary>
+    {signOffs.map(({ id, by, reason }) => <div key={id}>
+      <p>{by.name} · {dateTime(by.at)} · {reason}</p>
+      <Action className="secondary" action={async () => {
+        const { sign_off } = await api(path + '/sign-offs/' + id)
+        setViewed(sign_off)
+      }}>View signed evidence</Action>
+      {viewed?.id === id && <section className="record" aria-label="Signed evidence">
+        <h4>Signed evidence</h4>
+        <EvidenceComparison snapshot={viewed.snapshot} row={row} zone={zone} />
+      </section>}
+    </div>)}
+  </details>
+}
+
+function EvidenceComparison({ snapshot, row, zone }: { snapshot: ReviewSnapshot; row: CaseOption; zone: string }) {
+  const { source, comparison, accounting, blockers, deliveryDates } = snapshot
   const amount = (value: number | null) => value === null ? 'Unverified' : money(value, source.currency)
   return <>
     <dl className="facts">
@@ -154,14 +172,22 @@ function EvidenceComparison({ review, row, zone }: { review: RecoveryOwnerReview
       </div></li>
     })}</ul>
     <h4>Deliveries</h4>
-    <ul className="rows">{source.orders.map(({ order, fulfillment }, index) => <li className="row" key={order.id}><div className="row-main">
-      <strong>{order.description}</strong><span>{comparison.deliveries[index]!.state === 'supported' ? 'Delivery verified' : 'Delivery pending or incomplete'}{order.promised_on && ' · Due ' + order.promised_on}</span>
-      {fulfillment.lines.map(line => <span key={line.line_id}>{order.lines?.find(ordered => ordered.id === line.line_id)?.description} · {line.received} received · {line.outstanding} outstanding</span>)}
-      {order.receipts.map(receipt => <span key={receipt.id}>{receipt.received_on ?? receipt.recorded_by.at.slice(0, 10)} · {receipt.reference}</span>)}
-    </div></li>)}</ul>
+    <ul className="rows">{source.orders.map(({ order, fulfillment }, index) => {
+      const dates = deliveryDates?.[index]
+      const complete = dates?.complete ?? comparison.deliveries[index]!.state === 'supported'
+      return <li className="row" key={order.id}><div className="row-main">
+        <strong>{order.description}</strong>
+        <span>{!complete ? 'Delivery pending or incomplete' : dates?.on_time === false ? 'Delivered after the promised finish date' : 'Delivery verified'}{order.promised_on && ' · Due ' + order.promised_on}</span>
+        {fulfillment.lines.map(line => <span key={line.line_id}>{order.lines?.find(ordered => ordered.id === line.line_id)?.description} · {line.received} received · {line.outstanding} outstanding</span>)}
+        {order.receipts.map((receipt, receiptIndex) => <span key={receipt.id}>{dates?.receipts[receiptIndex]?.on ?? receipt.received_on ?? receipt.recorded_by.at.slice(0, 10)} · {receipt.reference}</span>)}
+      </div></li>
+    })}</ul>
     <h4>Native cost reconciliation</h4>
-    {accounting.length ? <ul>{accounting.map(({ period, review: entry, differences }) => <li key={period}>{period} · {entry && !differences.length ? 'Balances match' : 'Unreconciled'}{entry && ' · ' + entry.reference}</li>)}</ul> : <p>No reconciliation recorded.</p>}
+    {accounting.length ? <ul>{accounting.map(({ period, review: entry, differences }) => <li key={period}>
+      {period} · {entry && !differences.length ? 'Balances match' : 'Unreconciled'}{entry && ' · ' + entry.reference}
+      {!!entry?.balances.length && <ul>{entry.balances.map(balance => <li key={balance.cost_code}>{balance.cost_code} · Reviewed {amount(balance.amount_cents)}</li>)}</ul>}
+      {!!differences.length && <ul>{differences.map(({ code, actual, reviewed }) => <li key={code}>{code} · Posted {amount(actual)} · Reviewed {amount(reviewed)}</li>)}</ul>}
+    </li>)}</ul> : <p>No reconciliation recorded.</p>}
     {!!blockers.length && <><h4>Before sign-off</h4><ul>{blockers.map((blocker, index) => <li key={index}>{blocker}</li>)}</ul></>}
-    {!!review.risks.length && <><h4>Assigned residual risks</h4><ul>{review.risks.map(risk => <li key={JSON.stringify(risk)}>{risk.description} · Owner follow-up due {risk.due_on}</li>)}</ul></>}
   </>
 }

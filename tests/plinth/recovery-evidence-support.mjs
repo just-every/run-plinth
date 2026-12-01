@@ -20,3 +20,30 @@ export async function recoveryEvidenceFixture(f,{openCase=true,tradeAddress=['sy
  const assess=async()=>{const result=await c.ok(`/recovery-evidence/${recovery.id}/assess`,observation());recovery=(await c.api(`/jobs/${c.job.id}/recovery-evidence/${recovery.id}`)).value.case;return result.record}
  return {c,order,criteria,forecast,refresh,assess,observation,trade,invitation,vendor:released.vendor,get recovery(){return recovery}}
 }
+
+export async function postRecoveryBill(c, { reference, vendor, datedOn, period, amount, matches = [] }) {
+ const bill = (await c.ok('/costs/bills', {
+  ...c.bill(reference), vendor, dated_on: datedOn, period, due_on: '2026-12-01',
+  tax: { percent: '0', reference: 'Synthetic exemption source', exemption_reference: 'Synthetic exempt costs', human_reviewed: true },
+  lines: [{ cost_code: '06-100', description: reference, subtotal_cents: amount, taxable: false, matches }],
+ })).record
+ await c.ok('/costs/bills/' + bill.id + '/review', { reason: 'Owner reviewed the exact supplier bill and coding' })
+ await c.ok('/costs/bills/' + bill.id + '/post')
+}
+
+export async function recordRecoveryActuals({ c, order, criteria }) {
+ await c.ok('/orders/' + order.id + '/receive', { lines: [{ line_id: 'recovery-lot', quantity: '2' }], reference: 'Synthetic installed recovery receipt', received_on: '2026-11-06' })
+ await c.ok('/schedule-actuals', {
+  task_id: criteria.tasks[0].task_id, actual_start: '2026-11-06T08:00:00Z', actual_finish: '2026-11-06T09:00:00Z',
+  installed: { quantity: '2', unit: 'pack', cost_code: '06-100' }, evidence: 'Owner verified the installed packs on site',
+ })
+ await postRecoveryBill(c, {
+  reference: 'Synthetic October framing bill', vendor: c.order.supplier, datedOn: '2026-10-23', period: '2026-10', amount: 50000,
+  matches: c.receipts.map((receipt, index) => ({ order_id: c.order.id, receipt_id: receipt.id, cost_code: '06-100', amount_cents: index === 0 ? 30000 : 20000 })),
+ })
+ const received = (await c.read()).orders.find(row => row.id === order.id).receipts[0]
+ await postRecoveryBill(c, {
+  reference: 'Synthetic November recovery bill', vendor: order.supplier, datedOn: '2026-11-06', period: '2026-11', amount: 20000,
+  matches: [{ order_id: order.id, receipt_id: received.id, cost_code: '06-100', amount_cents: 20000 }],
+ })
+}
