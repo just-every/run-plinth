@@ -4,9 +4,10 @@ import { requireScheduleClearance } from './schedule-constraints'
 import { requireJobManager } from './auth'
 import { find, need, recordApproval, type Actor, type Input, type Job } from './model'
 import { checkConflicts, scheduleTime } from './operations'
+import { recordScheduleNotice } from './schedule-notices'
 
 /** A human decision changes published work without replacing its calendar identity. */
-export function changeSchedule(job: Job, actor: Actor, id: string, input: Input, action: string, all: Job[]) {
+export async function changeSchedule(db: D1Database, job: Job, actor: Actor, id: string, input: Input, action: string, all: Job[]) {
   requireJobManager(actor)
   const row = find(job.schedules, id)
   need(row.duration_minutes === undefined && !job.schedules.some(s => s.predecessors?.some(d => d.id === id)), 'Review dependent shifts in the schedule planner before publishing', 409, 'schedule_review')
@@ -24,6 +25,7 @@ export function changeSchedule(job: Job, actor: Actor, id: string, input: Input,
   } else row.status = 'cancelled'
   row.revision = (row.revision ?? 0) + 1
   row.updated_at = new Date().toISOString()
+  await recordScheduleNotice(db, job, actor, before, row)
   recordApproval(job, actor, 'schedule.' + action, row, { before, after: structuredClone(row) })
   return row
 }

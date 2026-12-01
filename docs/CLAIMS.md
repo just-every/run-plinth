@@ -42,7 +42,7 @@ Generated from CONTRACT.md. These are implementation statuses for the contract c
 | SCH-001 | done |  |
 | SCH-002 | done |  |
 | SCH-003 | done | None for current native doors. SCH-004 and NOTIFY-001 inherit outbound delivery and escalation. |
-| SCH-004 | missing | No published schedule changes and acknowledgments workflow exists. |
+| SCH-004 | partial | Crew and client notices, NOTIFY-001 outbound channels and delivery outcomes, and owner-configured escalation through replacement-date confirmation remain owed. |
 | SCH-005 | done |  |
 | SCH-006 | done |  |
 | DOC-001 | done |  |
