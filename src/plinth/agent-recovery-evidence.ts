@@ -4,12 +4,12 @@ import { active, cents, find, need, object, stamp, sum, text, type Actor, type I
 import { requireOwner } from './auth'
 import { actualEntries, costLedger } from './cost-ledger'
 import { costs, digest } from './cost-model'
-import { discrepancies } from './cost-exceptions'
+import { discrepancies, reconciliationDifferences } from './cost-exceptions'
 import { forecastSourceDigest } from './cost-forecast'
 import { latestActual } from './schedule-baseline-model'
 import { invitationSnapshot } from './schedule-resource-model'
 import { fulfillment } from './purchase-order-model'
-import { readClock, saveJob } from './store'
+import { saveJob } from './store'
 
 interface Criteria {
  schedule_approval_id:string; budget_id:string; promised_finish:string; minimum_margin_cents:number
@@ -24,6 +24,10 @@ interface Assessment {
 }
 export interface RecoveryEvidenceCase {
  id:string; title:string; criteria:Criteria; requested_by:Stamp; packets:Packet[]; assessments:Assessment[]; revoked_by?:Stamp
+ sign_offs?:SignOff[]
+}
+interface SignOff {
+ id:string; digest:string; by:Stamp; reason:string; snapshot:Awaited<ReturnType<typeof closureSnapshot>>
 }
 const date=(value:unknown,name:string)=>{const s=text(value,name,10);need(/^\d{4}-\d{2}-\d{2}$/.test(s)&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s,'Use a calendar date');return s}
 const instant=(value:unknown)=>{const s=text(value,'Promised finish',40);need(/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(s)&&Number.isFinite(Date.parse(s)),'Promised finish needs an explicit UTC offset');return new Date(s).toISOString()}
@@ -78,6 +82,42 @@ function compare(e:Evidence,c:Criteria){
  const contradicted=tasks.some(t=>t.date_state==='contradicted'||t.forecast_date_state==='contradicted'||t.quantity_state==='contradicted')||deliveries.some(d=>d.state==='contradicted')||margin_state==='contradicted'
  return {tasks,deliveries,posted_actual_cents:a.posted_actual_cents,observed_margin_cents,forecast_margin_cents,margin_state,native_status:contradicted?'contradicted':missing.length===1?'supported':'unverified',missing,overall_restoration:'unverified' as const}
 }
+async function closureSnapshot(db:D1Database,job:Job,criteria:Criteria){
+ const source=await evidence(db,job,criteria),comparison=compare(source,criteria)
+ const {reconciliations}=costs(job),ledger=costLedger(job),entries=actualEntries(job)
+ const periods=[...new Set([...entries.map(entry=>entry.period),reconciliations.at(-1)?.period].filter(period=>period!==undefined))].sort()
+ const accounting=periods.map(period=>{
+  const review=reconciliations.findLast(row=>row.period===period)??null
+  return {period,review,differences:review?reconciliationDifferences(entries,review):[]}
+ })
+ const unbilled=ledger.rows.filter(row=>row.received_not_billed_cents>0).map(row=>({cost_code:row.cost_code,amount_cents:row.received_not_billed_cents}))
+ const blockers=[
+  ...comparison.tasks.flatMap(task=>{
+   const label=source.tasks.find(item=>item.task.id===task.task_id)!.task.description
+   return [
+    ...(!task.confirmed?[`${label}: current trade confirmation is missing.`]:[]),
+    ...(task.date_state!=='supported'||task.forecast_date_state==='contradicted'?[`${label}: finish by the promised date is unverified or contradicted.`]:[]),
+    ...(task.quantity_state!=='supported'?[`${label}: the required installed quantity is unverified or short.`]:[]),
+   ]
+  }),
+  ...source.orders.flatMap(({order},index)=>comparison.deliveries[index]!.state==='supported'?[]:[`${order.description}: delivery is incomplete or unverified.`]),
+  ...(!source.accounting.reconciliation||source.accounting.issues.some(issue=>issue.kind==='stale')?['Record a current native cost reconciliation.']:[]),
+  ...accounting.flatMap(row=>row.review&&!row.differences.length?[]:[`${row.period}: native job costs do not reconcile to the reviewed balances.`]),
+  ...source.accounting.issues.filter(issue=>['unapproved','unmatched','unmatched_payment','receipt'].includes(issue.kind)).map(issue=>issue.evidence),
+  ...unbilled.map(row=>`${row.cost_code}: received costs are still unbilled.`),
+  ...(object(source.accounting.forecast?.assumptions??{}).scenario==='pending'?['Use a forecast based on approved costs for sign-off.']:[]),
+  ...(comparison.margin_state!=='supported'?['The approved margin is unverified or below the promised amount.']:[]),
+ ]
+ return {source,comparison,accounting,unbilled,blockers}
+}
+async function ownerReview(db:D1Database,job:Job,row:RecoveryEvidenceCase){
+ const snapshot=await closureSnapshot(db,job,row.criteria),hash=await digest(snapshot)
+ const last=row.sign_offs?.at(-1)
+ const status:'revoked'|'closed'|'reopened'|'open'=row.revoked_by?'revoked':last?.digest===hash?'closed':last?'reopened':'open'
+ return {version:job.version,status,digest:hash,snapshot,can_sign_off:status!=='closed'&&status!=='revoked'&&!snapshot.blockers.length,
+  sign_offs:(row.sign_offs??[]).map(({id,by,reason})=>({id,by,reason})),risks:row.assessments.at(-1)?.risks??[]}
+}
+export type RecoveryOwnerReview=Awaited<ReturnType<typeof ownerReview>>
 const owner=(actor:Actor)=>{requireOwner(actor);need(!actor.agent_door,'A signed-in owner reviews evidence',403,'human_required')}
 async function packet(db:D1Database,job:Job,c:Criteria,actor:Actor,input:Input){
  need(input.confirm===true,'Explicitly consent to this exact private evidence packet')
@@ -94,25 +134,36 @@ async function current(db:D1Database,job:Job,row:RecoveryEvidenceCase,actor:Acto
  return p
 }
 /** Native HTTP and MCP share this door. Agents can only consume and assess a current owner-reviewed packet. */
-export async function recoveryEvidenceResponse(db:D1Database,job:Job,actor:Actor,parts:string[],method:string,input?:Input){
+export async function recoveryEvidenceResponse(db:D1Database,job:Job,actor:Actor,parts:string[],method:string,clock:number,input?:Input){
  const rows=job.recovery_evidence??[],id=parts[3]==='current'?rows.at(-1)?.id:parts[3],action=parts[4]
  const draftAgent=actor.role==='agent'&&actor.agent_door?.sponsor_role==='owner'
  need(actor.role==='owner'||draftAgent,'Owner private recovery evidence required',403,'forbidden')
  if(method==='GET'){
   if(!id){owner(actor);return {version:job.version,cases:rows}}
   const row=find(rows,id)
+  if(action==='owner-review'){owner(actor);return ownerReview(db,job,row)}
   if(draftAgent){await current(db,job,row,actor);return {record:{id:row.id,title:row.title,criteria:row.criteria,packet:row.packets.at(-1),assessments:row.assessments},version:job.version}}
   return {case:row,version:job.version,stale:await digest(await evidence(db,job,row.criteria))!==row.packets.at(-1)!.digest}
  }
  need(method==='POST'&&input,'Unknown recovery evidence door',404,'not_found');active(job)
  need(input.expected_version===job.version,'Job changed; reload before preparing evidence',409,'stale_version')
  if(id==='preview'&&!action){owner(actor);const c=input.case_id?find(rows,text(input.case_id,'Case',100)).criteria:criteria(job,input),source=await evidence(db,job,c);return {evidence:source,digest:await digest(source),version:job.version}}
- const clock=await readClock(db),next=structuredClone(job);let record:unknown,writes:D1PreparedStatement[]=[]
- if(!id){owner(actor);const c=criteria(job,input),p=await packet(db,job,c,actor,input),row:RecoveryEvidenceCase={id:crypto.randomUUID(),title:text(input.title,'Case title',200),criteria:c,requested_by:stamp(actor),packets:[p],assessments:[]};(next.recovery_evidence??=[]).push(row);writes=[await grant(db,row,p,actor)];record=row}
+ const next=structuredClone(job);let record:unknown,writes:D1PreparedStatement[]=[]
+ if(!id){owner(actor);const c=criteria(job,input),p=await packet(db,job,c,actor,input),row:RecoveryEvidenceCase={id:crypto.randomUUID(),title:text(input.title,'Case title',200),criteria:c,requested_by:stamp(actor),packets:[p],assessments:[]};(next.recovery_evidence??=[]).push(row);if(input.share_with_agent!==false)writes=[await grant(db,row,p,actor)];record=row}
  else {
   const row=find(next.recovery_evidence??[],id)
   if(action==='review'){owner(actor);need(!row.revoked_by,'Revoked cases remain revoked',403,'recovery_revoked');const p=await packet(db,job,row.criteria,actor,input);need(p.digest!==row.packets.at(-1)!.digest||!(await db.prepare('SELECT 1 FROM pl_recovery_evidence_grants WHERE case_id=? AND sponsor_id=? AND sponsor_version=?').bind(row.id,actor.id,actor.version).first()),'This exact evidence is already reviewed',409,'immutable');row.packets.push(p);writes=[await grant(db,row,p,actor)];record=p}
   else if(action==='revoke'){owner(actor);need(!row.revoked_by,'Case already revoked',409,'immutable');row.revoked_by=stamp(actor);writes=[db.prepare('DELETE FROM pl_recovery_evidence_grants WHERE case_id=?').bind(row.id)];record={revoked:true,id:row.id}}
+  else if(action==='sign-off'){
+   owner(actor)
+   need(input.confirm===true,'Confirm that you reviewed this exact recovery evidence')
+   const review=await ownerReview(db,job,row)
+   need(input.digest===review.digest,'Recovery evidence changed; review the current sources',409,'recovery_stale')
+   need(review.can_sign_off,'Current evidence does not permit a new sign-off',409,'recovery_not_ready')
+   const signOff={id:crypto.randomUUID(),digest:review.digest,by:stamp(actor),reason:text(input.reason,'Sign-off note',2000),snapshot:review.snapshot}
+   ;(row.sign_offs??=[]).push(signOff)
+   record=signOff
+  }
   else if(action==='assess'){
    const p=await current(db,job,row,actor);need(input.packet_id===p.id,'Assess only the current reviewed packet',409,'recovery_stale')
    const observation_id=text(input.observation_id,'Observation identity',100),existing=row.assessments.find(a=>a.observation_id===observation_id)

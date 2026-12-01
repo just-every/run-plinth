@@ -109,7 +109,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "56f5a5568239b8cc9c84472542ac0737530b4ff7dd79e74104ef51f8c5ccab5d",
+      "sha256": "583b04e33b4130c181ffa7ae9a15b4e14e305ec16a6ecae38083e87d97cff716",
       "executable": false
     },
     ".gitignore": {
@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "0a6e3a6d581b1c69c3fe8cf527eafa5069b1c906afb9e6e4374934427eba86ba",
+      "sha256": "190215067b2a7921611e1e8f95e7d4315b2fe704e8ff36b90c7499fd754cf8bb",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e5fac34ec51e20f062caa9f841b5051ab0707cdebcc540cbd481bc7cc9dbf654",
+      "sha256": "d3f03a314ebccc8e784005b6b0eec5819e4bbda07965053a1bd17b3696426151",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "1dd727eb8d9efe118b4cf5330018b56882b8e7d77628b95381e0bb82ec30dc36",
+      "sha256": "59ce64d0f765e068bb3ead415df7f79ef656690c56c57e6644fbc32da919e663",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -1073,7 +1073,7 @@
       "executable": false
     },
     "scripts/verify/installed.mjs": {
-      "sha256": "4f6b94c961542c827cab84ac28429c401098fbaf3e88bfe9fcaad988f5df4e15",
+      "sha256": "cc4dbb23125e54d25e6f561eff13ee4808d2a0d214b295f7d90deea9471b85c1",
       "executable": false
     },
     "scripts/verify/native-signin.mjs": {
@@ -3333,7 +3333,7 @@
       "executable": false
     },
     "src/plinth/agent-recovery-evidence.ts": {
-      "sha256": "7ca9d9431e10e9840abfdc1234a4f7dabc1b3aeb1c34032b6d6ab6f5b3f7a247",
+      "sha256": "712084bdebb6f4d097445a1b40b977894d981203917e6400be3c9079bc2ca70f",
       "executable": false
     },
     "src/plinth/agent-run-schedules.ts": {
@@ -3533,7 +3533,7 @@
       "executable": false
     },
     "src/plinth/cost-exceptions.ts": {
-      "sha256": "4b73ee5246e7279b621c7f60678d67811485020376e74ae2a559892ddbf7d642",
+      "sha256": "6f3cd7df370e03e2be31e889c8d24745acc19fb3726cc75316e615ba9420c23d",
       "executable": false
     },
     "src/plinth/cost-fields.ts": {
@@ -3689,7 +3689,7 @@
       "executable": false
     },
     "src/plinth/http.ts": {
-      "sha256": "b88d1e7ec07da9a27078b9a6db6bc5dceef64387deaad5160d34a63ff9c3a9a8",
+      "sha256": "761274ed94456ad73ec807c7624fb44a80e0435cb350566727858d0c13f45f33",
       "executable": false
     },
     "src/plinth/import-context.ts": {
@@ -4457,7 +4457,7 @@
       "executable": false
     },
     "src/site/landing/sections/Verified.tsx": {
-      "sha256": "bd06ccdaae94237c3b651888274c76bf131df9969e16b3353b17fe503175bd36",
+      "sha256": "dcd9d3f221ce1b2f3a640a9e9c14ae37d2a93814b14c6d045133b15a609aaf9c",
       "executable": false
     },
     "src/site/landing/signature.ts": {
@@ -5068,6 +5068,10 @@
       "sha256": "b09f1315d8bd467b78dd92b90e1ef00701ef18dcb3a75aa85da43d8cd834c078",
       "executable": false
     },
+    "src/ui/schedule-recovery.tsx": {
+      "sha256": "461de1c7be55048042b4bb13e8f083797d6e1d6eedc00fb017f214c2a38f5cc8",
+      "executable": false
+    },
     "src/ui/schedule-review.tsx": {
       "sha256": "a3e34ed1aaf09acf5e8e9f86f7e31e7baa290146962a82f6b251741be6ed740d",
       "executable": false
@@ -5081,7 +5085,7 @@
       "executable": false
     },
     "src/ui/schedule.tsx": {
-      "sha256": "a90d7c59e414f66bfe904619c0295d7aee1bd2bd3a2736d01332d81f8c19e911",
+      "sha256": "52aae0dce5595e0deb3df78e7632ea1c6fb768ac57f3529e66ad83ec567a2233",
       "executable": false
     },
     "src/ui/scope.tsx": {
@@ -5504,6 +5508,10 @@
       "sha256": "ec8b54cb56512f211dd13fb411d17f9b8f37965fe757a46f4dffc0780eed3921",
       "executable": false
     },
+    "tests/journeys/recovery-evidence.mjs": {
+      "sha256": "24f3e67c247810381a572a781a72fd77841ceaa815a189365a0be06746d88809",
+      "executable": false
+    },
     "tests/journeys/report-packets.mjs": {
       "sha256": "b249845a00bfa888549ecfee6fdefcab85490d6cf2c0f0b8d67336e2a025c42c",
       "executable": false
@@ -5741,7 +5749,7 @@
       "executable": false
     },
     "tests/plinth/recovery-evidence-support.mjs": {
-      "sha256": "ed547f5f2d2b7d354989bf538be608973692bb2c74bf614a69682e1874485da4",
+      "sha256": "41530702debb94027b79e10c0ba59f5241834973e456d8d8d21c10f14b12e853",
       "executable": false
     },
     "tests/plinth/report-schedule-support.mjs": {
