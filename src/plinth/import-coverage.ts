@@ -4,7 +4,9 @@ import { authorize, readAtomic, guard } from '../modules/import-kit/src/d1/datab
 import { validatedProvenance, inventoryGuards, custodyGuards } from '../modules/import-kit/src/d1/integrity.ts'
 import { exactRows } from '../modules/import-kit/src/d1/sets.ts'
 import { sql } from '../modules/import-kit/src/d1/database.ts'
-import { inspectAcceptedJobs, IMPORT_VERSION, type CsvInspection } from './import-source.ts'
+import { ACCEPTED_JOBS_ARTIFACT, inspectAcceptedJobs, IMPORT_VERSION, type CsvInspection } from './import-source.ts'
+import { PROCORE_PORTFOLIO } from './procore-portfolio-format'
+import { inspectProcorePortfolio, procoreTreatments } from './procore-portfolio-import'
 
 export type Disposition = 'proposed' | 'imported' | 'duplicate' | 'conflict' | 'invalid' | 'unsupported' | 'blocked' | 'erased' | 'reversed'
 export interface CoverageRow {
@@ -17,7 +19,13 @@ const treatments: Record<string, string> = {
   quote_cents: 'Draft source amount; no ledger posting', accepted_on: 'Unverified historical evidence; no native approval',
   currency: 'Draft job currency',
 }
+function treatment(field: string, procore: boolean, fallback = 'Unsupported') {
+  if (!procore) return treatments[field] ?? fallback
+  const key = field.trim()
+  return Object.hasOwn(procoreTreatments, key) ? procoreTreatments[key] : 'Retained in original CSV only'
+}
 export function coverageReport(inspection: CsvInspection, rows?: CoverageRow[], fingerprint?: string) {
+  const procore = inspection.artifact === PROCORE_PORTFOLIO.artifact
   const headerErrors = inspection.diagnostics.some(d => d.location.row === 1)
   const dispositions: CoverageRow[] = rows ?? inspection.table.map((fields, index) => {
     const diagnostics = inspection.diagnostics.filter(d => d.location.row === index + 2)
@@ -26,17 +34,17 @@ export function coverageReport(inspection: CsvInspection, rows?: CoverageRow[], 
       row: index + 2, externalId: inspection.rows[index]?.external_id,
       disposition: duplicate ? 'duplicate' : diagnostics.length ? 'invalid' : headerErrors ? 'unsupported' : 'blocked',
       reason: diagnostics.map(d => d.message).join('; ') || (headerErrors ? 'Unsupported or changed columns; no rows adopted' : 'Entire upload refused; correct diagnostics before approval'),
-      columns: fields.map((cell, i) => ({ field: inspection.header[i]?.value ?? '(extra cell)', column: i + 1, line: cell.location.line, character: cell.location.character, treatment: treatments[inspection.header[i]?.value] ?? 'Unsupported; never silently skipped' })),
+      columns: fields.map((cell, i) => ({ field: inspection.header[i]?.value ?? '(extra cell)', column: i + 1, line: cell.location.line, character: cell.location.character, treatment: treatment(inspection.header[i]?.value ?? '', procore, 'Unsupported; never silently skipped') })),
     }
   })
   const counts = Object.fromEntries((['proposed','imported','duplicate','conflict','invalid','unsupported','blocked','erased','reversed'] as Disposition[]).map(key => [key, dispositions.filter(row => row.disposition === key).length]))
   return {
-    format: 'accepted-jobs-csv', mappingRevision: IMPORT_VERSION, fingerprint: fingerprint ?? null,
-    artifact: { name: 'accepted-jobs.csv', sha256: inspection.sha256, bytes: inspection.bytes },
+    format: procore ? PROCORE_PORTFOLIO.kind : 'accepted-jobs-csv', mappingRevision: IMPORT_VERSION, fingerprint: fingerprint ?? null,
+    artifact: { name: inspection.artifact ?? ACCEPTED_JOBS_ARTIFACT, sha256: inspection.sha256, bytes: inspection.bytes },
     declaration: inspection.declaration ?? null, declarationVerified: false,
-    scope: 'Accepted jobs CSV only; attachments, signatures, history and continuing-job adoption are not mapped',
+    scope: procore ? 'Procore Portfolio project details. Other columns remain in the original CSV.' : 'Accepted jobs CSV only; attachments, signatures, history and continuing-job adoption are not mapped',
     counts: { total: dispositions.length, ...counts }, diagnostics: inspection.diagnostics,
-    fields: inspection.header.map(cell => ({ field: cell.value, ...cell.location, treatment: treatments[cell.value] ?? 'Unsupported; never silently skipped' })),
+    fields: inspection.header.map(cell => ({ field: cell.value, ...cell.location, treatment: treatment(cell.value, procore, 'Unsupported; never silently skipped') })),
     rows: dispositions,
   }
 }
@@ -46,18 +54,24 @@ export function coverageReport(inspection: CsvInspection, rows?: CoverageRow[], 
 export async function importCoverage(context: D1ImportContext, input: { plan: ImportPlan; inspection: CsvInspection } | { id: string }) {
   await authorize(context, 'read')
   let plan: ImportPlan, job: ImportJob | undefined, inspection: CsvInspection | undefined
+  let procore: boolean
   const guards: D1Sql[] = []
   if ('id' in input) {
     const retained = await stored(input.id, context)
     plan = retained.plan; job = retained.job
+    procore = plan.entries[0]?.source.kind === PROCORE_PORTFOLIO.kind
     guards.push(...boundary(job, plan), ...custodyGuards(plan, job.id), ...await inventoryGuards(job, plan, context))
     const artifact = plan.source.artifacts[0]
     // Do not recover withdrawn original bytes from any alternate representation.
     if (artifact.original?.status === 'available') {
       const { Buffer } = await import('node:buffer')
-      inspection = inspectAcceptedJobs(Buffer.from(artifact.original.base64, 'base64').toString('utf8'))
+      const csv = Buffer.from(artifact.original.base64, 'base64').toString('utf8')
+      inspection = procore ? inspectProcorePortfolio(csv) : inspectAcceptedJobs(csv)
     }
-  } else { plan = input.plan; inspection = input.inspection }
+  } else {
+    plan = input.plan; inspection = input.inspection
+    procore = inspection.artifact === PROCORE_PORTFOLIO.artifact
+  }
   const rows: CoverageRow[] = []
   for (const [index, entry] of plan.entries.entries()) {
     if (entry.erased) {
@@ -71,7 +85,7 @@ export async function importCoverage(context: D1ImportContext, input: { plan: Im
     guards.push(...(context.storage.targets.matchesParts?.(native, context.destination, effect.targetKind, id) ?? [context.storage.targets.matches(native, context.destination, effect.targetKind, id)]).map(guard))
     const erased = await db.prepare('SELECT job_id FROM pl_erased_jobs WHERE job_id=?').bind(id).first()
     guards.push(guard(sql('(SELECT COUNT(*) FROM pl_erased_jobs WHERE job_id=?)=?', id, erased ? 1 : 0)))
-    let disposition: Disposition = 'proposed', reason = 'Would create an inert job and quote draft'
+    let disposition: Disposition = 'proposed', reason = procore ? 'Would create a private job draft' : 'Would create an inert job and quote draft'
     const imported = !!job && index < job.checkpoint
     if (erased) { disposition = 'erased'; reason = 'Erasure fence refuses source adoption' }
     else if (native || claim) {
@@ -89,12 +103,12 @@ export async function importCoverage(context: D1ImportContext, input: { plan: Im
     const retainedColumns = coordinates?.columns
     rows.push({
       row: coordinates?.row ?? entry.source.location.row ?? index + 2, externalId: entry.source.sourceId, targetId: id, disposition, reason, imported,
-      columns: retainedColumns?.map(cell => ({ ...cell, treatment: treatments[cell.field] ?? 'Unsupported' })) ?? fields?.map((cell, i) => ({ field: inspection!.header[i]?.value ?? '', column: i + 1, line: cell.location.line, character: cell.location.character, treatment: treatments[inspection!.header[i]?.value] ?? 'Unsupported' })),
+      columns: retainedColumns?.map(cell => ({ ...cell, treatment: treatment(cell.field, procore) })) ?? fields?.map((cell, i) => ({ field: inspection!.header[i]?.value ?? '', column: i + 1, line: cell.location.line, character: cell.location.character, treatment: treatment(inspection!.header[i]?.value ?? '', procore) })),
     })
   }
   await readAtomic(context, guards)
   const artifact = plan.source.artifacts[0]
-  const fallback: CsvInspection = { sha256: artifact.sha256, bytes: artifact.size, header: [], table: [], rows: [], diagnostics: [] }
+  const fallback: CsvInspection = { ...(procore ? { artifact: PROCORE_PORTFOLIO.artifact } : {}), sha256: artifact.sha256, bytes: artifact.size, header: [], table: [], rows: [], diagnostics: [] }
   const report = coverageReport(inspection ?? fallback, rows, job?.fingerprint ?? plan.fingerprint)
   const declarations = plan.entries.filter(entry => !entry.erased).map(entry => (entry.source.payload as Record<string, unknown>).source_declaration)
   return {

@@ -1,8 +1,16 @@
 # Move in
 
-Bring accepted jobs from a spreadsheet into Plinth with the Accepted jobs CSV kit. Preview the exact file, approve it and review each imported draft before starting work.
+Bring Procore projects or accepted jobs from a spreadsheet into Plinth. Preview the exact file, approve it and review each imported draft before starting work.
 
-## Prepare your CSV
+## Procore Portfolio CSV
+
+In **Procore Home → Portfolio**, choose the projects to bring over, then use the Portfolio card’s **⋮ → Export → CSV**. Include **Project Name** and **Project Number**. Show **Address**, **City**, **State**, **Zip**, **Country**, **Stage** and any date columns you want to carry over. Each project needs a unique, stable project number. If a number is blank or repeated, correct it in Procore and export again. [Procore export instructions](https://v2.support.procore.com/product-manuals/procore-home/tutorials/export-a-list-of-projects-from-the-company-portfolio/) · [Procore column settings](https://v2.support.procore.com/product-manuals/procore-home/tutorials/configure-columns-in-the-portfolio-hub-card/)
+
+In Plinth, sign in as the owner and open **Move in → Preview your file**. Select **Procore Portfolio CSV**, upload the download, and choose **Dry run CSV**. Review the projects and diagnostics, then choose **Approve and import drafts**. Each UTF-8 file can contain up to 100 projects and 256 KiB. For larger portfolios, export nonoverlapping batches using Procore’s filters.
+
+The job name and site address become a private draft. Plinth retains the project number, stage, dates as displayed by Procore, and the original CSV. Other columns stay in the original. Link the client through **Jobs → Customer**, prepare a quote, and record its actual acceptance when ready. For a larger file, use **Resume import** in the journal. Uploading the same file with the same declaration returns the existing journal.
+
+## Prepare an Accepted jobs CSV
 
 Use UTF-8 CSV with these exact column names in this order:
 

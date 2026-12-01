@@ -229,7 +229,7 @@
       "executable": false
     },
     "docs/MOVE-IN.md": {
-      "sha256": "b86c9f8eee264b3f441bd8601eb926eeae9b7f7d717c3d12520861e49104d38d",
+      "sha256": "05df89f42246642af3ee39b16a2cf30428d45c4c0e4a980f33343a69b5deec00",
       "executable": false
     },
     "docs/NATIVE-API.md": {
@@ -3385,7 +3385,7 @@
       "executable": false
     },
     "src/plinth/auth.ts": {
-      "sha256": "5accf9aabdcaee126dc67dddb28b365b142fd4759e4c8e10ea1407dac1ec8c2c",
+      "sha256": "0a0908954e083c5eed33fca1eae55deb15c547b3592aafbdc263aa97b1d98875",
       "executable": false
     },
     "src/plinth/background-work.ts": {
@@ -3701,7 +3701,7 @@
       "executable": false
     },
     "src/plinth/import-coverage.ts": {
-      "sha256": "e505e99770d5db3440f31024979cd08ae81c9b838669cf3b9b4cbee0752771ab",
+      "sha256": "cce0d2f876bed2c13173c68e59cca9c33eb3c88d38597939a7e6c73fbcad9cec",
       "executable": false
     },
     "src/plinth/import-erasure.ts": {
@@ -3709,15 +3709,15 @@
       "executable": false
     },
     "src/plinth/import-mapping.ts": {
-      "sha256": "0c502735037d116fcce2765faa22697f22878c90425892e75edb3b601d819700",
+      "sha256": "fc15966c707494dc0feb5275e4149e9f63f4c646eee4b44a4716f82dacfa6be0",
       "executable": false
     },
     "src/plinth/import-retirement.ts": {
-      "sha256": "f762edc6b19cb14ec78eea358029e2f3e490ec6eb96112480bf7b599036f5a16",
+      "sha256": "b3c28c26a41a56926e37124d8eac98160f98e8464c9f4bcff5b37a2016f37005",
       "executable": false
     },
     "src/plinth/import-source.ts": {
-      "sha256": "1121c6574505a98d41bd8b9e3d44f4246b541bb8d7ac5a3330e3db7cbb669172",
+      "sha256": "f1501526cc3edab78fcd4e282f6bdcfb1b487cdff58a27784d1ce4754d8f9430",
       "executable": false
     },
     "src/plinth/import-targets.ts": {
@@ -3725,7 +3725,7 @@
       "executable": false
     },
     "src/plinth/imports.ts": {
-      "sha256": "d2fdb68e62cdd00609b248af6b2d4c4f46bff6735374a0018504f0e7e1886665",
+      "sha256": "06dca265b295789d9468282f18516887286038360d85d86071b6e66622eca68d",
       "executable": false
     },
     "src/plinth/invoice-correction-pricing.ts": {
@@ -3753,7 +3753,7 @@
       "executable": false
     },
     "src/plinth/job-customers.ts": {
-      "sha256": "3638a3c5a21678c3c0e87c3ef1887a7a0482c146d68a40b6b8040fb6b905b91a",
+      "sha256": "04878cdc42b296a64dc0fc24535a8afc308a2961f8b529a16d238561b6f556e0",
       "executable": false
     },
     "src/plinth/job-request.ts": {
@@ -3910,6 +3910,14 @@
     },
     "src/plinth/pricing-model.ts": {
       "sha256": "951953ccd08cba370979ffc04bf54843f205c075134c1a8d63adc8837b449df0",
+      "executable": false
+    },
+    "src/plinth/procore-portfolio-format.ts": {
+      "sha256": "cbec08211b4ed41735c50c41cdd8a19bb1a7cd892665c112741b24a4c7118e9f",
+      "executable": false
+    },
+    "src/plinth/procore-portfolio-import.ts": {
+      "sha256": "af8fd4b857668a6d146c65133d149e754fad6e434e345d45bee7aae2b9984be4",
       "executable": false
     },
     "src/plinth/product-model.ts": {
@@ -4905,7 +4913,7 @@
       "executable": false
     },
     "src/ui/imports.tsx": {
-      "sha256": "bbc6b96e0a5635c05658e0d2df5e7b5514ab2da759d6b10822954c13f2788601",
+      "sha256": "180980b1b853af92afc6d9e61fcc6e9d5bb88f25dc4b1cbde0aaba137f109757",
       "executable": false
     },
     "src/ui/invoice-corrections.tsx": {
@@ -5089,7 +5097,7 @@
       "executable": false
     },
     "src/ui/scope.tsx": {
-      "sha256": "ba2c6a1ba05923f4ed0199c88332c6d4fbb06231f55aa6abca5a8f6bcbf5b149",
+      "sha256": "653f1d26551d21111478741ec87dc188ed56fb357815c5cb721f781c3e2e8397",
       "executable": false
     },
     "src/ui/selection-decisions.tsx": {
@@ -5306,6 +5314,10 @@
     },
     "tests/fixtures/presentation-document.mjs": {
       "sha256": "0f182ff06c772afb8588894695abdbc82d2ca3174b29243aff627b2eb00461a6",
+      "executable": false
+    },
+    "tests/fixtures/procore-portfolio.csv": {
+      "sha256": "035e636079deee433f17df7d18e92c206ca78e4a9bc43deaeaaa26d3382801a3",
       "executable": false
     },
     "tests/fixtures/room-board.mjs": {
@@ -5738,6 +5750,10 @@
     },
     "tests/plinth/pricing.test.mjs": {
       "sha256": "55b5cdc0dbfd70f2c4fdabed7a8acf24733398238f1f564763e204ef8354c1c4",
+      "executable": false
+    },
+    "tests/plinth/procore-portfolio.test.mjs": {
+      "sha256": "d83e225fe0fdfa83c4b79bf1046a2846d6604cff393da282d90e2889e39dad4d",
       "executable": false
     },
     "tests/plinth/purchase-orders.test.mjs": {

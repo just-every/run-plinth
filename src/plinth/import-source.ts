@@ -4,6 +4,7 @@ import { DomainError, need } from './model.ts'
 
 export const IMPORT_NAMESPACE = 'accepted-jobs-csv'
 export const IMPORT_VERSION = 'accepted-jobs-csv-v1'
+export const ACCEPTED_JOBS_ARTIFACT = 'accepted-jobs.csv'
 export const IMPORT_LIMITS = { bytes: 262_144, rows: 100 } as const
 export const IMPORT_HEADER = ['external_id', 'title', 'client_email', 'site_address', 'quote_cents', 'accepted_on'] as const
 export const CURRENCY_HEADER = [...IMPORT_HEADER, 'currency'] as const
@@ -12,7 +13,7 @@ export interface AcceptedJobRow { external_id: string; title: string; client_ema
 export interface CellLocation { artifact: string; row: number; column: number; line: number; character: number; pointer: string }
 export interface CsvCell { value: string; location: CellLocation }
 export interface CsvDiagnostic { code: string; message: string; location: CellLocation; field?: string }
-export interface CsvInspection { sha256: string; bytes: number; header: CsvCell[]; table: CsvCell[][]; rows: AcceptedJobRow[]; diagnostics: CsvDiagnostic[]; declaration?: SourceDeclaration }
+export interface CsvInspection { artifact?: string; sha256: string; bytes: number; header: CsvCell[]; table: CsvCell[][]; rows: { external_id: string }[]; diagnostics: CsvDiagnostic[]; declaration?: SourceDeclaration }
 const invalid = (message: string): never => { throw new DomainError('invalid_csv', message) }
 
 export function sourceDeclaration(input: unknown): SourceDeclaration | undefined {
@@ -32,10 +33,10 @@ export function sourceDeclaration(input: unknown): SourceDeclaration | undefined
 
 /** Record and column are one-based CSV coordinates; line and character identify
  * the start of each cell in the exact original, including quoted newlines. */
-function cells(csv: string): { table: CsvCell[][]; diagnostics: CsvDiagnostic[] } {
+function cells(csv: string, artifact = ACCEPTED_JOBS_ARTIFACT): { table: CsvCell[][]; diagnostics: CsvDiagnostic[] } {
   const table: CsvCell[][] = [], row: CsvCell[] = [], diagnostics: CsvDiagnostic[] = []
   let field = '', quoted = false, closed = false, line = 1, character = 1
-  const location = (): CellLocation => ({ artifact: 'accepted-jobs.csv', row: table.length + 1, column: row.length + 1, line, character, pointer: '/columns/' + row.length })
+  const location = (): CellLocation => ({ artifact, row: table.length + 1, column: row.length + 1, line, character, pointer: '/columns/' + row.length })
   let start = location()
   const cell = () => { row.push({ value: field, location: start }); field = ''; closed = false }
   const finish = () => { cell(); table.push(row.splice(0)); if (table.length > IMPORT_LIMITS.rows + 1) invalid('CSV exceeds 100 data rows') }
@@ -66,12 +67,17 @@ export function csvCells(csv: string): string[][] {
   return parsed.table.map(row => row.map(cell => cell.value))
 }
 
-export function inspectAcceptedJobs(csv: string, declaration?: SourceDeclaration): CsvInspection {
+export function readJobCsv(csv: string, artifact: string) {
   if (typeof csv !== 'string' || !csv.length) invalid('Upload a CSV file')
   const bytes = Buffer.from(csv, 'utf8')
   if (bytes.length > IMPORT_LIMITS.bytes) invalid('CSV exceeds 256 KiB')
   if (csv.includes('\0') || /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(csv)) invalid('CSV contains invalid text')
-  const parsed = cells(csv), header = parsed.table.shift() ?? [], table = parsed.table, diagnostics = parsed.diagnostics
+  return { ...cells(csv, artifact), bytes }
+}
+
+export function inspectAcceptedJobs(csv: string, declaration?: SourceDeclaration): CsvInspection & { rows: AcceptedJobRow[] } {
+  const { table, diagnostics, bytes } = readJobCsv(csv, ACCEPTED_JOBS_ARTIFACT)
+  const header = table.shift() ?? []
   const columns = header.map(cell => cell.value)
   const allowed: readonly string[] = columns.join(',') === CURRENCY_HEADER.join(',') ? CURRENCY_HEADER : IMPORT_HEADER
   const at = (row: number, column: number): CellLocation => ({ artifact: 'accepted-jobs.csv', row, column, line: row, character: 1, pointer: '/columns/' + (column - 1) })

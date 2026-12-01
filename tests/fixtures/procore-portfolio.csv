@@ -1,0 +1,16 @@
+Project Name,Project Number,Address,Stage,City,State,Zip,Country,Description,Start Date,Completion Date,Actual Start Date,Projected Finish Date
+"Café Sol, phase ""B""",0007,"24 Cedar Way, Suite 3",Construction,Portland,OR,97205,United States,"Occupied renovation, retain stair railing.",01/06/2026,09/23/2026,01/08/2026,10/02/2026
+Juniper addition,PL-102,19 Juniper Lane,Pre-Construction,Bend,OR,97701,United States,Owner permit review,03/23/2026,,,
+Maple Lane kitchen,PL-103,41 Maple Lane,Bidding,Salem,OR,97301,United States,,,,,
+Maple Lane kitchen,PL-104,49 Maple Lane,Construction,Salem,OR,97301,United States,Separate property and scope,02/12/2026,06/30/2026,02/18/2026,
+López ADU,PL-105,83 Garden Walk,Closeout,Portland,OR,97214,United States,Detached backyard unit,10/06/2025,04/03/2026,10/06/2025,04/02/2026
+Oak overlook,PL-106,,Bidding,,,,,"Owner said ""hold""
+until survey is ready.",,,,
+Birch mudroom,PL-107,14 Birch Court,Warranty,Corvallis,OR,97330,United States,,04/12/2025,08/15/2025,04/14/2025,
+Sparrow porch,PL-108,39 Sparrow Road,Construction,Eugene,OR,97401,United States,,02/16/2026,06/26/2026,02/16/2026,
+Tamarack roof,PL-109,42 Tamarack Way,Construction,Bend,OR,97702,United States,,05/04/2026,05/29/2026,05/04/2026,
+Quail courtyard,PL-110,81 Quail Lane,Pre-Construction,Lake Oswego,OR,97034,United States,,07/10/2026,,,
+Willow studio,PL-111,64 Willow Court,Closeout,West Linn,OR,97068,United States,,09/12/2025,01/14/2026,09/15/2025,
+Égret bath conversion,PL-112,106 Egret Street,Bidding,Milwaukie,OR,97222,United States,,,,,
+Rainier entry,PL-113,138 Rainier Drive,Construction,Hillsboro,OR,97123,United States,,03/04/2026,08/21/2026,03/05/2026,
+Conflicting Juniper remodel,PL-102,106 Hill Street,Bidding,Bend,OR,97701,United States,,,,,
