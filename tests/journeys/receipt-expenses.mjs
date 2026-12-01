@@ -68,7 +68,7 @@ try {
 
  await page.goto(app + '&tab=Today')
  await page.getByRole('button', { name: 'Receipts', exact: true }).click()
- const photo = page.getByLabel('Receipt photo', { exact: true })
+ const photo = page.getByLabel('Take receipt photo', { exact: true })
  await expect(photo).toHaveAttribute('capture', 'environment')
  await photo.setInputFiles(file)
  await expect(page.getByRole('img', { name: 'Selected receipt' })).toBeVisible()
@@ -124,7 +124,13 @@ try {
  assert.equal(posted.totals.posted_actual_cents, 12560)
  assert.equal(posted.rows.find(row => row.cost_code === '06-100').sources.actual[0].source_id, draft.id)
 
+ // Retry from the phone's file picker with the same bytes under a different name.
+ await page.getByLabel('Choose saved receipt photo', { exact: true }).setInputFiles({ ...file, name: 'renamed-receipt.png' })
+ await page.getByLabel('Vendor', { exact: true }).fill(vendor)
+ await page.getByLabel('Receipt date', { exact: true }).fill('2026-10-23')
  await page.getByLabel('Total including tax (USD)', { exact: true }).fill('230.00')
+ await page.getByLabel('Tax included in total (USD)', { exact: true }).fill('9.60')
+ await page.getByLabel('Cost code', { exact: true }).selectOption('06-100')
  await confirm.check()
  await submit.click()
  await expect(page.getByText('This exact photo is already on file. The existing expense is shown below.', { exact: true })).toBeVisible()

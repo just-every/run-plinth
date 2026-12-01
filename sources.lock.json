@@ -5012,8 +5012,12 @@
       "sha256": "dd3bc90ebe9f7961612f6a00af05237b6454166bc17754f51d32fc1f7f981d2c",
       "executable": false
     },
+    "src/ui/receipt-expenses.css": {
+      "sha256": "a55e968a646c50e8d63d47e5b782f9a7265a87b9802f8d15d571546953456cbb",
+      "executable": false
+    },
     "src/ui/receipt-expenses.tsx": {
-      "sha256": "c2135c267098f01a1a10b5db1e2e8d5cbee42efbd16166546facabe33db0c235",
+      "sha256": "d74c79dc77297fefe363b487ce19645ab22cd33393483b67c8ea6b88752b359c",
       "executable": false
     },
     "src/ui/receipt-ocr.ts": {
@@ -5517,7 +5521,7 @@
       "executable": false
     },
     "tests/journeys/receipt-expenses.mjs": {
-      "sha256": "73d7148c61052a1ffc2c640c7933f613aedc9ebef8485fe73497932768284e00",
+      "sha256": "8796618ba3fcc2fe4318e15bb88da21b8272439e19bcb8689720144e96db1b1b",
       "executable": false
     },
     "tests/journeys/report-packets.mjs": {

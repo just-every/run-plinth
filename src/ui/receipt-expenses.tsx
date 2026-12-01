@@ -1,3 +1,4 @@
+import './receipt-expenses.css'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReceiptView } from '../plinth/cost-receipts'
 import { recognizeReceiptPhoto, untilStopped } from './attachment-text'
@@ -20,6 +21,7 @@ function Capture({ codes, save }: { codes: string[]; save: (form: FormData) => P
  const [confirmed, setConfirmed] = useState(false)
  const codeLabel = useId()
  const scan = useRef<AbortController | null>(null)
+ const camera = useRef<HTMLInputElement>(null), picker = useRef<HTMLInputElement>(null)
  useEffect(() => {
   if (!photo) return
   const url = URL.createObjectURL(photo)
@@ -50,23 +52,27 @@ function Capture({ codes, save }: { codes: string[]; save: (form: FormData) => P
    window.clearTimeout(timer); release(); scan.current = null; setBusy(false)
   }
  }
- return <section className="card narrow">
+ function selectPhoto(file: File | undefined, other: HTMLInputElement | null) {
+  if (!file) return
+  if (other) other.value = ''
+  setPhoto(file); setPreview(''); setValues(empty); setSuggestions({}); setExtracted(''); setConfirmed(false)
+  setStatus(file.size > 10 * 1024 * 1024 ? 'Choose a receipt photo up to 10 MB.' : '')
+ }
+ return <section className="card narrow receipt-capture">
   <h2>Photograph a receipt</h2>
   <p>Take a photo or choose a JPEG, PNG or WebP up to 10 MB. English OCR runs on this device.</p>
   <Form submit="Submit expense draft" reset={false} action={async form => {
    if (busy) throw new Error('Finish or stop reading the photo before submitting.')
-   const file = form.get('photo')
-   if (!(file instanceof File) || !file.size || file.size > 10 * 1024 * 1024) throw new Error('Choose a receipt photo up to 10 MB.')
+   if (!photo?.size || photo.size > 10 * 1024 * 1024) throw new Error('Choose a receipt photo up to 10 MB.')
+   form.set('photo', photo)
    await save(form)
   }}>
-   <label>Receipt photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required disabled={busy}
-    onChange={event => {
-     const file = event.target.files?.[0]
-     setPhoto(file); setPreview(''); setValues(empty); setSuggestions({}); setExtracted(''); setConfirmed(false)
-     setStatus(file && file.size > 10 * 1024 * 1024 ? 'Choose a receipt photo up to 10 MB.' : '')
-    }}/></label>
-   {preview && <img src={preview} alt="Selected receipt" style={{ maxWidth: '100%', maxHeight: '24rem', objectFit: 'contain' }}/>}
-   <div className="actions">
+   <label>Take receipt photo<input ref={camera} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={busy}
+    onChange={event => selectPhoto(event.target.files?.[0], picker.current)}/></label>
+   <label>Choose saved receipt photo<input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+    onChange={event => selectPhoto(event.target.files?.[0], camera.current)}/></label>
+   {preview && <img src={preview} alt="Selected receipt"/>}
+   <div className="button-row">
     <button type="button" className="secondary" disabled={!photo || photo.size > 10 * 1024 * 1024 || busy} onClick={() => void readPhoto()}>Read receipt photo</button>
     {busy && <button type="button" className="secondary" onClick={() => scan.current?.abort()}>Stop reading</button>}
    </div>
