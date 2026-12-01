@@ -109,7 +109,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "6c67dd3a37a410bab60ff77fa15972e241d7c5e6151aa988e0c235342925c6ce",
+      "sha256": "5f9d52476fe8e54251b055ff770e91c752bff5e2b681a8d895f902d89fc115bb",
       "executable": false
     },
     ".gitignore": {
@@ -129,7 +129,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "b7166297e4ef6c38e991298b21abddd33b4d3915998fbebeaa21714db4ddc162",
+      "sha256": "33b64caf60051fa6013cd006298f7c2a364a95c83de36589031a96e5f9f83ffd",
       "executable": false
     },
     "base-copies.json": {
@@ -173,7 +173,7 @@
       "executable": false
     },
     "docs/AGENT-DOOR.md": {
-      "sha256": "55448a9e055dec3bba18340f2c639380827d167f0c50502881a6105f74faac09",
+      "sha256": "d62a916b80509e867250aa90757b3f5138c895cc5c7af8d78120cebc80519bc6",
       "executable": false
     },
     "docs/AGENT-LEARNING.md": {
@@ -589,7 +589,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "2cb417aa5e541086d02785e8709fbe8761570b7abf6e0b873a7af48a241814d3",
+      "sha256": "92d39f7bd8949f27a121e8be98c5217cbfac3d85ee88bcc897fb7921a3cbc9b9",
       "executable": false
     },
     "packaging.json": {
@@ -853,7 +853,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "2f1be80afedbdde7039038a25afe281f867826df17e01bbed1f353a40107a88c",
+      "sha256": "4d0fcf1e74c28ecbe80727e8d9bf98a91dfe31f6ea53781f68c8f9982528daed",
       "executable": false
     },
     "RELEASE.json": {
@@ -1086,6 +1086,10 @@
     },
     "scripts/operations-config.mjs": {
       "sha256": "decbd8619e40c741708b49639d54282bd19edc4581a782b240d96a423ad47f01",
+      "executable": false
+    },
+    "scripts/verify/adopted-agent-conformance.mjs": {
+      "sha256": "31f0cad07c87de8c784c7ce9f4d523155a7f6183b40001d9e118bd6bcd35b74c",
       "executable": false
     },
     "scripts/verify/diagnostics.mjs": {

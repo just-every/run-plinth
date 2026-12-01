@@ -11,7 +11,7 @@
     "dev": "rer dev",
     "preview": "rer preview",
     "typecheck": "tsc --build --incremental",
-    "verify": "rer verify",
+    "verify": "node --import ./scripts/verify/adopted-agent-conformance.mjs node_modules/@runeditrun/rer/bin/rer.mjs verify",
     "setup": "rer setup",
     "deploy": "rer deploy",
     "test:email-link": "node tests/email-link.mjs",
@@ -29,7 +29,7 @@
     "rer": "rer",
     "test:plinth": "node --test --test-concurrency=1 tests/plinth/*.test.mjs",
     "test:site": "node --test tests/site.test.mjs",
-    "test:verify": "node --test --test-concurrency=1 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=./scripts/verify/test-budget.mjs --test-reporter-destination=stdout tests/plinth/*.test.mjs tests/email-link.mjs tests/site.test.mjs",
+    "test:verify": "node --test --test-concurrency=3 --test-reporter=tap --test-reporter-destination=stdout --test-reporter=./scripts/verify/test-budget.mjs --test-reporter-destination=stdout tests/plinth/*.test.mjs tests/email-link.mjs tests/site.test.mjs",
     "delivery:spec": "node scripts/build-deployment-spec.mjs",
     "check:deployment-spec": "node scripts/build-deployment-spec.mjs --check"
   },

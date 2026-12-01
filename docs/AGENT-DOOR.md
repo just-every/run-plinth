@@ -22,7 +22,7 @@ The current NATIVE-008 contract remains draft-only. Policy never permits an agen
 
 The native setup-token owner claim remains the installation and verification bootstrap. The fixture drives `/auth/bootstrap` and ordinary native HTTP actions with its returned owner session; it creates no people or job rows through SQL. The adopted tools do not call Stripe, webhooks, OAuth connectors, LLMs or storage providers. Product URLs are retained evidence, not fetched. No extra verification network edge is declared; native invitation mail uses the shared built-in mail adapters.
 
-Runtime source is copied from Base `d555e789cffb744a9f83d76ebe42a2e3bdd7a055`; npm CLI `0.2.85` is a separate released pin. Until the matching runner is released, Verify acquires that exact Base source archive and runs its ordinary `bin/rer.mjs verify` dispatcher against the seed. The archive's global launcher delegates to the checkout's released package pin, so it is not the verification entry while the runner is unreleased. The Base source, module source digests and additive migrations travel with the application; no generated CLI copy is edited into this seed. Existing migrations retain their applied bytes.
+The agent-door implementation and conformance suite are copied from Base `d555e789cffb744a9f83d76ebe42a2e3bdd7a055`. Local and CI verification both use `pnpm run verify`, which runs the packaged RER verifier with the checked-in conformance suite from this revision. The Base source, module source digests and additive migrations travel with the application. Existing migrations retain their applied bytes.
 
 ## Private recovery evidence
 
