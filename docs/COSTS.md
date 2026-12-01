@@ -30,6 +30,10 @@ The existing financial custom-field schema applies to bills, time/expense/equipm
 
 `POST costs/sources` prepares a `time`, `expense` or `equipment` record with a unique source `reference`, `dated_on`, accounting `period` and accepted `cost_code`. Time names `employee_reference`, positive integer `minutes`, integer `hour_cents` and optional integer `burden_bps`. Equipment names `equipment_reference`, minutes and hourly cents. Base cost is minutes × hourly cents / 60, rounded half up, then burden is base × basis points / 10,000, rounded half up. Both rates and calculations stay in the original. An expense names an employee reference, positive integer `amount_cents` and its original `document`. `POST costs/sources/<id>/approve` posts once; `.../reimburse` records explicit external reimbursement evidence with `confirm: true` and never posts another actual. `GET .../original` downloads the identical private employee receipt and records its access.
 
+On an accepted USD job, open **Receipts** to take a photo or choose an existing JPEG, PNG or WebP up to 10 MB. Select **Read receipt photo** to get local English OCR suggestions for vendor, date, total and tax. Compare the suggestions with the photo, correct the fields and select an accepted job cost code before submitting. You can also enter the fields manually. The total includes the reviewed tax.
+
+Assigned field staff and project managers can submit and retrieve their own receipts. Owners and authorized administrators can review job receipts, download the exact originals and approve posting under the job's approval separation policy. The receipt month is the default posting period. A reviewer can specify an open posting month for a late expense. The same image bytes identify an existing submission even if the file is renamed. Repeating an upload of your receipt returns its existing expense, and the company refuses the same photo on a second job.
+
 `POST costs/payroll` accepts `csv`, a reviewed register `reference`, date and period. This is a documented native allocation CSV, not a claim of compatibility with a provider export:
 
 ```csv

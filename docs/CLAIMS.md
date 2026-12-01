@@ -79,7 +79,7 @@ Generated from CONTRACT.md. These are implementation statuses for the contract c
 | COST-004 | done |  |
 | COST-005 | done |  |
 | COST-006 | done |  |
-| COST-007 | missing | No receipt capture, OCR proposals or card and bank feed matching exists. |
+| COST-007 | partial | Emailed receipts, vendor invoice OCR and bill creation, job and code suggestions, authorized card and bank feeds, transaction matching, cardholder follow-ups and matched-transaction posting across feeds remain owed. |
 | RPT-001 | done |  |
 | RPT-002 | done |  |
 | RPT-003 | done |  |

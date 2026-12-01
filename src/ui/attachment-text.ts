@@ -132,7 +132,7 @@ async function pdfText(file: Blob, password: string, everyPage: boolean, run: Ru
  ] }
 }
 
-async function imageText(file: Blob, run: Run): Promise<Result> {
+async function recognizeImage(file: Blob, run: Run, lines = false) {
  if (['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
   const { rasterSize } = await import('./attachment-formats/raster')
   rasterSize(new Uint8Array(await file.arrayBuffer()), file.type)
@@ -149,10 +149,24 @@ async function imageText(file: Blob, run: Run): Promise<Result> {
    context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(image, 0, 0)
    const worker = await ocr(run)
    check(run)
-   const result = await worker.recognize(canvas)
-   return { text: boundedText(result.data.text.trim()), notes: ['English OCR is an unverified draft. Check words, handwriting, numbers, tables and reading order against the original.'] }
+   return (await worker.recognize(canvas, {}, lines ? { blocks: true } : { text: true })).data
   } finally { canvas.width = 0; canvas.height = 0 }
  } finally { image.close() }
+}
+
+async function imageText(file: Blob, run: Run): Promise<Result> {
+ const data = await recognizeImage(file, run)
+ return { text: boundedText(data.text.trim()), notes: ['English OCR is an unverified draft. Check words, handwriting, numbers, tables and reading order against the original.'] }
+}
+
+export async function recognizeReceiptPhoto(file: File, run: Run) {
+ const data = await recognizeImage(file, run, true)
+ check(run)
+ return {
+  text: boundedText(data.text.trim()),
+  lines: (data.blocks ?? []).flatMap(block => block.paragraphs.flatMap(paragraph =>
+   paragraph.lines.map(line => ({ text: line.text.trim(), confidence: Math.round(line.confidence) })))),
+ }
 }
 
 async function extract(file: Blob, name: string, password: string, everyPage: boolean, run: Run): Promise<Result> {

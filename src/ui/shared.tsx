@@ -3,10 +3,11 @@ import { flushSync } from 'react-dom'
 import type { Job } from '../plinth/model'
 
 export async function api(path: string, body?: unknown, method = 'POST') {
+  const multipart = body instanceof FormData
   const response = await fetch(path.startsWith('/auth/') ? path : '/api/plinth' + path, {
     method: body === undefined ? 'GET' : method,
-    headers: body === undefined ? {} : { 'content-type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    headers: body === undefined || multipart ? {} : { 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
   })
   const data: any = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data.message || data.error?.message || data.error || data.code || `Request failed (${response.status})`)
