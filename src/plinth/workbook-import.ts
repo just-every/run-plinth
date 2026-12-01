@@ -13,7 +13,7 @@ import { estimateLines } from './estimate-input.ts'
 
 export interface Cell { value: string; address: string; formula?: string; problem?: string }
 export interface Sheet { name: string; rows: { number: number; cells: Cell[] }[] }
-export interface Workbook { name: string; hash: string; base64: string; size: number; sheets: Sheet[]; problems: string[] }
+export interface Workbook { name: string; hash: string; base64: string; size: number; sheets: Sheet[]; problems: string[]; date1904?: boolean }
 export const workbookFields = ['id', 'description', 'code', 'phase', 'category', 'quantity', 'unit', 'rate_unit', 'unit_cents', 'cost_unit_cents', 'vendor', 'effective_on', 'reference', 'kind', 'dated_on', 'period', 'employee_reference', 'due_on', 'tax_percent', 'tax_reference', 'taxable', 'tax_exemption'] as const
 export type WorkbookField = typeof workbookFields[number]
 interface Mapping { purpose: 'estimate' | 'catalog' | 'costs'; sheet: string; columns: Partial<Record<WorkbookField, string>>; codes: Record<string,string>; units: Record<string,string>; currency: 'USD' | 'AUD'; duplicates: 'reject' | 'skip-identical'; reviewed_formulas: boolean; reviewed_tax: boolean; excluded_rows: Record<string,string> }
@@ -62,6 +62,7 @@ export async function readWorkbook(input: Record<string,unknown>): Promise<Workb
   const strings=zip.file('xl/sharedStrings.xml')?nodes(await part('xl/sharedStrings.xml'),'si').map(si=>nodes(si,'t').map(t=>t.textContent??'').join('')):[]
   const relations=nodes(await part('xl/_rels/workbook.xml.rels'),'Relationship')
   const workbook=await part('xl/workbook.xml'),sheets=nodes(workbook,'sheet')
+  book.date1904 = ['1', 'true'].includes(nodes(workbook, 'workbookPr')[0]?.getAttribute('date1904') ?? '')
   need(sheets.length>0&&sheets.length<=10,'Choose a workbook with 1–10 sheets')
   for(const sheet of sheets){
    const relation=relations.find(r=>r.getAttribute('Id')===sheet.getAttribute('r:id')),target=relation?.getAttribute('Target')??''

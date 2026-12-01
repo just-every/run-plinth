@@ -1,3 +1,4 @@
+import { BUILDERTREND_KIND, buildertrendEffect } from './buildertrend-import.ts'
 import { catalogEffect } from './workbook-catalog'
 import { canonicalJson, sha256, type ImportMapping } from '../modules/import-kit/src/d1/index.ts'
 import type { Actor, Job, Stamp } from './model.ts'
@@ -13,6 +14,7 @@ export function acceptedJobsMapping(actor: Actor): ImportMapping { return {
   version: IMPORT_VERSION,
   map(record) {
     if (record.kind === PROCORE_PORTFOLIO.kind) return procorePortfolioEffect(record, actor)
+    if (record.kind === BUILDERTREND_KIND) return buildertrendEffect(record, actor)
     if(record.kind==='opening-ledger')return {effects:[],unmapped:[{reason:'Supplied ledger retained for exact financial reconciliation; not a second financial posting'}]}
     if(record.kind==='cost-workbook'){
       const payload=record.payload as unknown as {target_job:Job;draft:WorkbookDraft;expected_version:number}

@@ -57,7 +57,7 @@ export function requireFieldLog(actor:Actor,allowAgent=false){need(actor.role===
 export const isTeamRole=(role:string):role is TeamRole=>role==='project_manager'||role==='estimator'||role==='superintendent'||role==='crew'||role==='bookkeeper'||role==='reader'
 export const isFieldRole=(actor:Actor)=>actor.role==='superintendent'||actor.role==='crew'
 /** Keep the sponsor's native role semantics when a draft call carries agent attribution. */
-export const privateImportedDraft=(job:Job)=>job.status==='quoting'&&(job.import_evidence?.format==='coded-workbook-v1'||job.import_evidence?.format===PROCORE_PORTFOLIO.kind)
+export const privateImportedDraft=(job:Job)=>job.status==='quoting'&&(job.import_evidence?.format==='coded-workbook-v1'||job.import_evidence?.format===PROCORE_PORTFOLIO.kind||job.import_evidence?.format==='buildertrend-jobs-v1')
 export function assignedJob(actor:Actor,job:Job){if(privateImportedDraft(job)&&actor.role!=='owner')return false;return !isTeamRole(actor.agent_native_role??actor.role)||!!actor.team?.job_ids.includes(job.id)}
 export function visible(actor:Actor,job:Job){need(assignedJob(actor,job),'Job not found',404,'not_found');need(actor.role!=='member'||(actor.email.toLowerCase()===job.client_email||actor.client_job_id===job.id),'Job not found',404,'not_found')}
 export function actorPredicate(actor:Actor):{sql:string;params:unknown[]} {

@@ -126,9 +126,28 @@ try {
   await page.keyboard.press('Tab'); await button.focus()
   assert.ok(await button.evaluate(el=>getComputedStyle(el,'::after').opacity==='1'),'Icon tooltip appears on focus')
  }
+ const buildertrend = await readFile(new URL('../fixtures/buildertrend-jobs.xlsx', import.meta.url))
+ const buildertrendJobs = (await jobs()).length
+ await page.getByLabel('Jobs List Excel file', { exact: true }).setInputFiles({
+  name: 'buildertrend-jobs.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: buildertrend,
+ })
+ await page.getByRole('button', { name: 'Preview Buildertrend export', exact: true }).click()
+ await expect(page.getByRole('heading', { name: 'Draft jobs in buildertrend-jobs.xlsx', exact: true })).toBeVisible()
+ await expect(page.getByLabel('Buildertrend import diagnostics')).toContainText('Row 15')
+ assert.equal((await jobs()).length, buildertrendJobs)
+ assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Buildertrend preview fits the phone screen')
+ await page.getByRole('button', { name: 'Approve Buildertrend drafts', exact: true }).click()
+ const buildertrendJournal = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Buildertrend Jobs List', exact: true }) })
+ await buildertrendJournal.getByRole('button', { name: 'Resume import', exact: true }).click()
+ await expect(buildertrendJournal.getByRole('button', { name: 'Undo import', exact: true })).toBeVisible()
+ const workbookDownload = page.waitForEvent('download')
+ await buildertrendJournal.getByRole('button', { name: 'Download original workbook', exact: true }).click()
+ assert.deepEqual(await readFile(await (await workbookDownload).path()), buildertrend)
+ assert.equal((await jobs()).length, buildertrendJobs + 13)
  assert.deepEqual(await providerMail(),beforeEffects,'Import review, commit, replay, reporting and erasure create no outbound mail or processor operation')
  const signout=await owner.request.post(base+'/auth/signout',{headers:{origin:base},data:{}});assert.equal(signout.status(),204)
  for(const suffix of ['/coverage','/originals'])assert.equal((await owner.request.get(foreign+suffix)).status(),401,'Revoked owner session cannot read retained custody')
  assert.equal((await request('/commit',{csv,declaration,fingerprint:preview.fingerprint})).status(),401,'Revoked owner session cannot replay intake')
+ console.log('Buildertrend Jobs List PASS: mobile preview, approval, resume and exact workbook download')
  console.log('MOVE-001 coverage PASS: exact review, independent dispositions, original custody, native-edit and erasure fences; owner screens 1440 and 390')
 }finally{await browser.close()}

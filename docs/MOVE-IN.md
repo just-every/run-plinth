@@ -1,6 +1,15 @@
 # Move in
 
-Bring Procore projects or accepted jobs from a spreadsheet into Plinth. Preview the exact file, approve it and review each imported draft before starting work.
+Bring Buildertrend jobs, Procore projects or accepted jobs into Plinth. Preview the exact file, approve it and review each imported draft before starting work.
+
+
+## Buildertrend Jobs List
+
+1. In Buildertrend, open **Jobs → Jobs List**. Include **Job Name**, the job address fields, **Clients** and **Client Email** in the grid view. Add job status, type and start or completion dates if you want to retain them as source evidence. Filter the jobs you want to move, then choose **Export** to download the Excel workbook. [Buildertrend's Jobs List guide](https://buildertrend.com/help-article/job-management/)
+2. In Plinth, sign in as the owner and open **Move in → Buildertrend Jobs List**. Upload the original `.xlsx` (up to 100 data rows and 256 KiB), select **Preview Buildertrend export**, then **Approve Buildertrend drafts**. For larger lists, export separate filtered batches. Use **Resume import** while the journal offers it. Each request imports up to ten jobs.
+3. Open **Jobs** to prepare quotes and record client acceptance. The import carries job names, site addresses and contact details into private drafts. Exported statuses and dates remain source evidence. This export covers job details, so prepare quotes, schedules and financial records separately.
+
+Plinth uses the job name as the source identifier because the documented grid does not show a stable job ID. Keep names distinct and unchanged across exports. Exact duplicate rows import once and are reported. A duplicate name with different details, a malformed date or a multi-address **Client Email** cell blocks approval and identifies the affected row. Blank addresses, client fields and dates are allowed. Replaying the same file returns the same journal. Filter out already imported jobs when moving additional jobs from a fresh export.
 
 ## Procore Portfolio CSV
 
