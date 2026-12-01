@@ -37,5 +37,12 @@ export interface SupplierPaymentInstruction {
 
 export interface SupplierPaymentHandoff {
  instruction: SupplierPaymentInstruction
- settlement?: { amount_cents: number; settled_on: string; reference: string; recorded_by: Stamp }
+ settlement?: {
+  amount_cents: number
+  settled_on: string
+  reference: string
+  recorded_by: Stamp
+  posting_period: string
+  adjustment_reference?: string
+ }
 }

@@ -53,7 +53,16 @@ export function supplierSettlements(job:Job){
  const result=(state.supplier_payments??[]).flatMap(({instruction,settlement})=>settlement
   ? instruction.allocations.map(({cost_code,amount_cents})=>({cost_code,draw_id:instruction.draw_id,payment_reference:settlement.reference,amount_cents}))
   : [])
- for(const sub of job.subcontracts??[])for(const draw of sub.draws??[])if(draw.payment){for(const code of new Set(state.entries.map(e=>e.cost_code))){const amount=sum(state.entries.filter(e=>e.cost_code===code).flatMap(e=>e.matches.filter(m=>m.draw_id===draw.id).map(m=>m.amount_cents)));if(amount)result.push({cost_code:code,draw_id:draw.id,payment_reference:draw.payment.reference,amount_cents:amount})}}return result}
+ const codes=new Set(state.entries.map(e=>e.cost_code))
+ for(const sub of job.subcontracts??[])for(const draw of sub.draws??[]){
+  if(!draw.payment)continue
+  for(const cost_code of codes){
+   const amount_cents=sum(state.entries.filter(e=>e.cost_code===cost_code).flatMap(e=>e.matches.filter(m=>m.draw_id===draw.id).map(m=>m.amount_cents)))
+   if(amount_cents)result.push({cost_code,draw_id:draw.id,payment_reference:draw.payment.reference,amount_cents})
+  }
+ }
+ return result
+}
 export function costLedger(job:Job){
  const state=costs(job),actuals=actualEntries(job),p=procurement(job),holds=supplierCostHolds(job),settled=supplierSettlements(job),billing=billingSources(job),budget=job.budgets?.at(-1),original=job.budgets?.[0],adjusted=bidCostBudget(job)
  const codes=[...new Set([...(budget?.codes.map(c=>c.cost_code)??[]),...p.map(r=>r.cost_code),...actuals.map(e=>e.cost_code),...billing.map(r=>r.cost_code),...job.variations.filter(v=>v.status==='draft').flatMap(v=>v.pricing?v.pricing.base_lines.map(l=>l.cost_code??'Unassigned'):['Unassigned'])])]

@@ -99,7 +99,7 @@ export function acceptWaiver(waiver: Waiver, input: Input, actor: Actor) {
 /** Payment needs an accepted conditional waiver from every party on the award, unless the owner recorded an exception. */
 export function recordPayment(sub: Subcontract, draw: Draw, input: Input, actor: Actor): SubPayment {
  need(!draw.payment, 'This draw is already paid', 409, 'immutable')
- need(!(supplierRetainageBalance(sub)?.draws.find(row=>row.draw_id===draw.id)?.held_cents), 'Release this supplier draw’s retained value before recording its existing full-gross payment; net payment handoff is not available', 409, 'supplier_retainage_held')
+ need(!(supplierRetainageBalance(sub)?.draws.find(row=>row.draw_id===draw.id)?.held_cents), 'Use Payment handoff for posted bills with retainage, or release the retainage before recording a full-gross draw payment', 409, 'supplier_retainage_held')
  const missing = sub.lien!.parties.filter(p => !draw.waivers.some(w => w.party_id === p.id && w.kind === 'conditional' && w.status === 'accepted'))
  if (missing.length && !draw.exception) throw new DomainError('waiver_required', 'Accept a conditional waiver from every party, or record an owner exception, before payment', 409, { missing: missing.map(p => ({ party_id: p.id, party_name: p.name, tier: p.tier })) })
  const amount = cents(input.amount_cents); need(amount === draw.amount_cents, 'Record one payment of exactly the draw amount', 409, 'payment_amount')

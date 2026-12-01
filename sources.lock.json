@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "0a6e3a6d581b1c69c3fe8cf527eafa5069b1c906afb9e6e4374934427eba86ba",
+      "sha256": "c7df89eeb437bd1c2b2cf3c704e1899d1d4163887c620dc2a538456bd7ebac70",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e5fac34ec51e20f062caa9f841b5051ab0707cdebcc540cbd481bc7cc9dbf654",
+      "sha256": "24c9724c0959c472c175df7f81d9b3117d4d1898ca0bd94fdfb99a71cfbf4dff",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "1dd727eb8d9efe118b4cf5330018b56882b8e7d77628b95381e0bb82ec30dc36",
+      "sha256": "15555357e548836f5c0c80fa480e6cb3c79d85910beead4bb978b83c0fbe4cba",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -197,7 +197,7 @@
       "executable": false
     },
     "docs/COSTS.md": {
-      "sha256": "eef7bdd4e90499e3d91f8077cc84bc67faa3a956e0dfec3b7fe69fb1825a8c20",
+      "sha256": "c6654e1352e1ce14c3b4214ba0e0e5f8123ecf2c7fde41cdc5dbbafbc0f76321",
       "executable": false
     },
     "docs/DECISION-SEARCH.md": {
@@ -3553,7 +3553,7 @@
       "executable": false
     },
     "src/plinth/cost-ledger.ts": {
-      "sha256": "e4eaee7e23cca144110169a5cc7c0519c24fcb371165daed33d961729f681b07",
+      "sha256": "0b643cee6d38d20dab802aa139aceb72a705411f4d4fa61c946869af964b11c9",
       "executable": false
     },
     "src/plinth/cost-model.ts": {
@@ -3561,7 +3561,7 @@
       "executable": false
     },
     "src/plinth/cost-periods.ts": {
-      "sha256": "2c6204547c249c91951f0655195e4cf04545daced02e022e98b16036dadf31c8",
+      "sha256": "3dc1f545db7761ca01d1fcdb44d4e80a11b800b810a5615e7ef8157b9da5ad12",
       "executable": false
     },
     "src/plinth/cost-transfer.ts": {
@@ -3761,7 +3761,7 @@
       "executable": false
     },
     "src/plinth/lien-waiver-model.ts": {
-      "sha256": "d6afac7b65624b1db9c47d0ecc378753e0697e3c68e5b9d91b74581a4520a5e4",
+      "sha256": "283ecaa6c937a42011eaf2b32f9aa8bef1c3a991031f8a31064068f324cd04e9",
       "executable": false
     },
     "src/plinth/lien-waivers.ts": {
@@ -4205,11 +4205,11 @@
       "executable": false
     },
     "src/plinth/supplier-payment-model.ts": {
-      "sha256": "1813888af62d1b58193469d71aa59d3fa64d859e07abfe6f9fcf603be323c67b",
+      "sha256": "aef6405ace2f615d2cc1f6fe8e37c7e58396d879b854e31e50773191fe24c8f1",
       "executable": false
     },
     "src/plinth/supplier-payments.ts": {
-      "sha256": "5f4f433db8717f4354bfc354b4e1e59aea0d1a63c8945dde692d4b2568afb76f",
+      "sha256": "4289aa9abe9aacca8ab36dc85b6dcf7680571b3a527abcc0fc80c6540f56c521",
       "executable": false
     },
     "src/plinth/supplier-retainage-model.ts": {
@@ -4929,7 +4929,7 @@
       "executable": false
     },
     "src/ui/job-subcontracts.tsx": {
-      "sha256": "5e3e6dbdb08919643908599f5cfe94094c7360271bfaf3f3e99cffce024b75cc",
+      "sha256": "8ea40c64464e86c326f89e2db801fac9a05c363d73b6f1f34e026b62b0ab3fbd",
       "executable": false
     },
     "src/ui/job.tsx": {
@@ -5125,7 +5125,7 @@
       "executable": false
     },
     "src/ui/subcontract-payments.tsx": {
-      "sha256": "7f9a42a5bdc0304c0103cfdd4bb5876d4e731df1d8a78e09c23a75bd7b27943f",
+      "sha256": "8a86be0c007f5444e7163850c1bf35d6ff23828e59a5f8fd04980ed5149cf9cc",
       "executable": false
     },
     "src/ui/subcontractor-records.tsx": {
@@ -5809,7 +5809,7 @@
       "executable": false
     },
     "tests/plinth/supplier-payments.test.mjs": {
-      "sha256": "56623bb1e5097631ca5fee613bf961b536d15332d4e84cffb608d4ffcce552fb",
+      "sha256": "27548a3e480ddc13a09128fc953bbaaceed905e9c6c0fd434cf3dce3b6e95493",
       "executable": false
     },
     "tests/plinth/us-conventions.test.mjs": {

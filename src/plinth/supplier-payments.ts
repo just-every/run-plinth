@@ -1,7 +1,8 @@
 import { requireManager } from './auth'
+import { auditStatement } from './audit'
 import { evaluate, rules, today } from './compliance'
 import { supplierCostHolds } from './cost-ledger'
-import { allocate, costs, type CostBill } from './cost-model'
+import { allocate, costs, period, type CostBill } from './cost-model'
 import { requireOpenCostPeriod } from './cost-periods'
 import type { Draw } from './lien-waiver-model'
 import { cents, DomainError, find, need, recordApproval, stamp, sum, text, usdOnly, type Actor, type Input, type Job } from './model'
@@ -51,15 +52,15 @@ function drawPayable(job: Job, sub: Subcontract, draw: Draw, holds: ReturnType<t
    const billLines = bill.lines.filter(line => line.cost_code === cost_code)
    const creditLines = billCredits.flatMap(credit => credit.lines.filter(line => line.cost_code === cost_code))
    const net = sum([...billLines.map(line => line.amount_cents), ...creditLines.map(line => -line.amount_cents)])
-   const basis = sum([...billLines, ...creditLines].flatMap(line => line.matches
-    .filter(match => match.draw_id === draw.id).map(match => (billLines.includes(line) ? 1 : -1) * match.amount_cents)))
+   const matched = (lines: CostBill['lines']) => sum(lines.flatMap(line => line.matches
+    .filter(match => match.draw_id === draw.id).map(match => match.amount_cents)))
+   const basis = sum([matched(billLines), -matched(creditLines)])
    const paid = sum(priorAllocations.filter(row => row.bill_id === bill.id && row.cost_code === cost_code).map(row => row.amount_cents))
    return { bill_id: bill.id, cost_code, basis, net, paid, held: 0 }
   })
  })
  for (const hold of drawHolds) {
   const coded = lines.filter(line => line.cost_code === hold.cost_code)
-  // Financial transfers can recode projected hold after posting. Fall back to current billed dollars.
   const weights = coded.map(line => Math.max(0, line.basis))
   if (!weights.some(Boolean)) continue
   allocate(hold.amount_cents, weights).forEach((share, i) => { coded[i]!.held = share })
@@ -113,10 +114,11 @@ export async function supplierPaymentRead(db: D1Database, job: Job, actor: Actor
  const sub = find(job.subcontracts ?? [], path[0])
  if (path.length === 2) {
   const holds = supplierCostHolds(job)
-  const on = await today(db)
-  const payables = (sub.draws ?? []).map(draw => ({ draw, payable: drawPayable(job, sub, draw, holds) }))
+  const payables = (sub.draws ?? []).filter(draw => !draw.payment)
+   .map(draw => ({ draw, payable: drawPayable(job, sub, draw, holds) }))
    .filter(({ payable }) => payable.bills.length || payable.records.length)
-  const compliance = payables.some(({ draw }) => !draw.payment) ? await currentCompliance(db, sub) : { checked_on: on, holds: [], flags: [] }
+  if (!payables.length) return Response.json({ version: job.version, compliance: null, payables: [] }, { headers })
+  const compliance = await currentCompliance(db, sub)
   const canApprove = !actor.permissions || actor.permissions.matrix.orders.approve && actor.permissions.matrix.bills.approve
   return Response.json({ version: job.version, compliance, payables: payables.map(({ draw, payable }) => ({
    ...payable, blocked: !canApprove ? { code: 'forbidden', message: 'This account can view the payable' } : releaseBlock(actor, sub, draw, payable, compliance),
@@ -127,6 +129,8 @@ export async function supplierPaymentRead(db: D1Database, job: Job, actor: Actor
  const draw = find(sub.draws ?? [], path[2])
  const row = find((job.cost_records?.supplier_payments ?? []).filter(p => p.instruction.draw_id === draw.id)
   .map(p => p.instruction), path[4])
+ await db.batch([auditStatement(db, actor, { kind: 'export', action: 'cost.supplier_payment.download',
+  job_id: job.id, subject_kind: 'supplier_payment', subject_id: row.id })])
  return Response.json(row, { headers: { ...headers, 'content-disposition': `attachment; filename="plinth-payment-${row.id}.json"` } })
 }
 
@@ -164,8 +168,12 @@ export async function supplierPaymentWrite(db: D1Database, job: Job, actor: Acto
   'Settlement date must be on or after the release and draw through-date, and cannot be in the future')
  need(!state.supplier_payments?.some(p => p.instruction.vendor_id === sub.vendor_id &&
   p.settlement?.reference.toLowerCase() === reference.toLowerCase()), 'This settlement reference was already recorded for the payee', 409, 'payment_duplicate')
- requireOpenCostPeriod(job, settled_on.slice(0, 7))
- row.settlement = { amount_cents, settled_on, reference, recorded_by: stamp(actor) }
+ const sourcePeriod = settled_on.slice(0, 7)
+ const posting_period = period(input.posting_period ?? sourcePeriod)
+ requireOpenCostPeriod(job, posting_period)
+ const adjustment_reference = posting_period === sourcePeriod ? undefined : text(input.adjustment_reference, 'Settlement adjustment evidence', 200)
+ row.settlement = { amount_cents, settled_on, reference, recorded_by: stamp(actor), posting_period,
+  ...(adjustment_reference ? { adjustment_reference } : {}) }
  recordApproval(job, actor, 'cost.supplier_payment.settle', { id, prepared_by: row.instruction.released_by }, row)
  return row
 }

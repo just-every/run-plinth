@@ -23,7 +23,15 @@ export function cashReport(job:Job,input:Input){
  const settledByBill=new Map<string,number>()
  for(const {instruction,settlement} of state.supplier_payments??[])if(settlement)for(const allocation of instruction.allocations)
   settledByBill.set(allocation.bill_id,sum([settledByBill.get(allocation.bill_id)??0,allocation.amount_cents]))
- for(const b of bills)events.push({id:b.id,kind:'supplier_bill',expected_on:planned('bill',b.id,b.due_on),in_cents:0,out_cents:sum([netBill(job,b.id),-(holdByBill.get(b.id)??0),-(settledByBill.get(b.id)??0),-sum(state.bills.filter(source=>source.id===b.id||source.credit_of===b.id&&source.status==='posted').flatMap(source=>source.lines.flatMap(line=>line.matches.filter(m=>(job.subcontracts??[]).some(s=>s.draws?.some(d=>d.id===m.draw_id&&d.payment))).map(m=>(source.kind==='credit'?-1:1)*m.amount_cents))))]),reference:b.reference})
+ const legacyPaidDrawIds=new Set((job.subcontracts??[]).flatMap(s=>(s.draws??[]).filter(d=>d.payment).map(d=>d.id)))
+ for(const bill of bills){
+  const legacyPaid=sum(state.bills.filter(source=>source.id===bill.id||source.credit_of===bill.id&&source.status==='posted')
+   .flatMap(source=>source.lines.flatMap(line=>line.matches
+    .filter(m=>m.draw_id&&legacyPaidDrawIds.has(m.draw_id))
+    .map(m=>(source.kind==='credit'?-1:1)*m.amount_cents))))
+  const out_cents=sum([netBill(job,bill.id),-(holdByBill.get(bill.id)??0),-(settledByBill.get(bill.id)??0),-legacyPaid])
+  events.push({id:bill.id,kind:'supplier_bill',expected_on:planned('bill',bill.id,bill.due_on),in_cents:0,out_cents,reference:bill.reference})
+ }
  // Retainage is a separate expected liability; owner date review is needed before treating it as released cash.
  for(const i of (job.invoices??[]).filter(i=>i.issued)){const b=invoiceBalance(job,i);events.push({id:i.id,kind:i.kind==='deposit'?'customer_deposit':'customer_draw',expected_on:planned('invoice',i.id,i.due_on),in_cents:b.due_cents,out_cents:0,reference:i.number!});if(b.withheld_cents>b.released_retainage_cents)events.push({id:i.id+':retainage',kind:'customer_retainage_unphased',expected_on:planned('retention',i.id,'unphased'),in_cents:b.withheld_cents-b.released_retainage_cents,out_cents:0,reference:i.number!})}
  for(const s of state.sources.filter(s=>s.approved_by&&(s.kind==='expense'&&!s.reimbursed||s.kind==='payroll'||s.kind==='time'&&!s.payroll_replaced_cents)))events.push({id:s.id,kind:s.kind,expected_on:planned('source',s.id,s.dated_on),in_cents:0,out_cents:s.amount_cents,reference:s.reference})
