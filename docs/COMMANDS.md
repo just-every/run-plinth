@@ -76,6 +76,8 @@ Billing shows **Invoices and deposits**, a separate deposit-liability/revenue br
 
 ## Recorded remittances and current receivables (BILL-006, partial)
 
+In a USD job, open **Billing → Receivables and bank remittances** to review overdue milestone balances and record a bank or check receipt. Enter the amount for each invoice you want to pay. Any remainder stays as unapplied cash. Open a recorded remittance to allocate the remainder or record a full return.
+
 These native HTTP doors use the same signed-in owner, administrator or assigned project-manager authority as recording an invoice receipt. Every POST needs a matching Origin, `Content-Type: application/json` and the current job `expected_version`; bearer agents cannot record or return funds. They do not move or independently verify money, reconcile a provider or send a receipt.
 
 - `POST /api/plinth/jobs/:job/remittances`: `amount_cents` (positive integer USD cents), `received_on` (job-local YYYY-MM-DD), `method` (`bank` or `check`, including a staff-recorded ACH bank posting), `reference`, `evidence`, `confirm: true`, and `allocations` (up to 200 unique `{invoice_id, amount_cents}` entries). Allocate only to issued milestone invoices on this job and no more than their current due balances. The receipt reference is unique on the job, including old single-invoice receipts and returned remittances. An empty list retains the full receipt as unapplied cash. Overpayments stay separate from deposit liability.
@@ -86,7 +88,7 @@ These native HTTP doors use the same signed-in owner, administrator or assigned 
 
 Remittances appear as `remittance` financial records in RPT-004 scoped reports and exports, with native stages `recorded` and `returned`. Owners/administrators may supply `custom_fields` as a field-ID/value object in remittance actions; required fields are checked in the same transaction. Other users retain their existing custom-field rights. Use the financial values door for later changes. Native record amount is the original remittance amount; filter its native status when distinguishing recorded and returned entries. Unapplied cash and net invoice receipt balances come from the receivables report.
 
-BILL-006 remains partial: provider reconciliation, partial remittance returns and returns consuming allocated deposit liability, disputed balances, collection ownership and receipt delivery/interface are unbuilt. Native bank/check evidence and browser navigation never establish provider settlement.
+BILL-006 remains partial: provider reconciliation, partial remittance returns and returns consuming allocated deposit liability, disputed balances, collection ownership and receipt delivery are unbuilt. Native bank/check evidence and browser navigation never establish provider settlement.
 
 ## Scoped checklist work
 

@@ -26,6 +26,7 @@ function AllocationFields({ invoices }: { invoices: InvoiceRow[] }) {
 
 function RemittanceRecord({ row, invoices, eligible, today, mutate }: { row: Receipt; invoices: InvoiceRow[]; eligible: InvoiceRow[]; today: string; mutate: Mutate }) {
  const path = `/remittances/${row.id}`
+ const earliestReturn = row.allocations.reduce((date, allocation) => allocation.applied_on > date ? allocation.applied_on : date, row.received_on)
  return <details className="record">
   <summary>{row.reference} · {money(row.amount_cents)} · {row.returned ? 'Returned' : `${money(row.unapplied_cents)} unapplied`}</summary>
   <p>{row.method === 'bank' ? 'Bank' : 'Check'} · Received {row.received_on} · Recorded by {row.prepared_by.name}</p>
@@ -50,7 +51,7 @@ function RemittanceRecord({ row, invoices, eligible, today, mutate }: { row: Rec
      returned_on: form.get('returned_on'), reference: form.get('reference'), reason: form.get('reason'), confirm: form.get('confirm') === 'on',
     })}>
      <div className="fields">
-      <Field name="returned_on" label="Return date" type="date" min={row.received_on} defaultValue={today}/>
+      <Field name="returned_on" label="Return date" type="date" min={earliestReturn} defaultValue={today}/>
       <Field name="reference" label="Bank or check return reference" maxLength={500}/>
      </div>
      <label>Return reason<textarea name="reason" maxLength={2000} required/></label>

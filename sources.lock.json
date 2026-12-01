@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "0a6e3a6d581b1c69c3fe8cf527eafa5069b1c906afb9e6e4374934427eba86ba",
+      "sha256": "08cb4901a2234f1ce59726d09739fd83a4c201a067e8e3b10131ea14369e00c3",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e5fac34ec51e20f062caa9f841b5051ab0707cdebcc540cbd481bc7cc9dbf654",
+      "sha256": "e37798e4094c41ff249c36708fdd2f4218a25588dcfbd1ff3bbb4fc43dca1fa6",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "1dd727eb8d9efe118b4cf5330018b56882b8e7d77628b95381e0bb82ec30dc36",
+      "sha256": "44e1d5c283763341ae4a90516ab140975d734a0d344d1b5dd7a7b37e577bccf1",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -193,7 +193,7 @@
       "executable": false
     },
     "docs/COMMANDS.md": {
-      "sha256": "494b6f30dd2aca091a691ea32176c560c4840a30e7336e3d9e9293e73f26d9fc",
+      "sha256": "35fc8105f94291cf5ec6579bc3aa5730b57b5c82b8b8737cfb3da8f9e8de5389",
       "executable": false
     },
     "docs/COSTS.md": {
@@ -5009,7 +5009,7 @@
       "executable": false
     },
     "src/ui/receivables.tsx": {
-      "sha256": "90e2c60d3a1a85b905b8ba155edd548e73ae3434f5c1435e4e9969f57a7657f9",
+      "sha256": "2cede8c8a8774269e994cc84639a4e22361d1f181e1d41ed82cec1d536db619d",
       "executable": false
     },
     "src/ui/report-schedules.tsx": {
@@ -5445,7 +5445,7 @@
       "executable": false
     },
     "tests/journeys/invoices.mjs": {
-      "sha256": "9d9581ef89e93d42ca2280fa5492ae28a511b5117cf1e1af3c35de0c9e8bd9a5",
+      "sha256": "fa0be9663af87aa2f154f59660cd57a8852acffd9ab6a2495f150078d2d95f65",
       "executable": false
     },
     "tests/journeys/legacy-attachment-search.mjs": {
