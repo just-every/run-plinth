@@ -1,6 +1,70 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { createFixture } from './helpers.mjs'
+
+test('Office job fields are created atomically, projected through Jobs and search, and exported through saved reports', async () => {
+ const definition = JSON.parse(await readFile(new URL('../../examples/saltmarsh-outdoor/intake-field.json', import.meta.url), 'utf8'))
+ const f = await createFixture()
+ try {
+  const client = await f.invite('service-customer@example.com', 'Gear service customer')
+  const api = (path, options = {}) => f.json('/api/plinth' + path, {cookie: f.owner, ...options})
+  const create = (name, values) => api('/jobs', {method: 'POST', body: {name, client_email: 'service-customer@example.com', custom_fields: values}})
+  const define = (field, version) => api('/reports/fields', {method: 'POST', body: {...field, expected_version: version}})
+  const reference = 'BID-RMA-1042'
+  const fee = {id:'intake-fee', record_scope:'job', name:'Intake fee', type:'money', show_on_jobs:true, required_at_stages:[]}
+  const values = {[definition.id]:reference, [fee.id]:{amount_cents:1230,currency:'USD'}}
+  assert.equal((await define(definition, 0)).status, 201)
+  assert.equal((await define({id:'report-only', record_scope:'job', name:'Report only', type:'text'}, 1)).status, 201)
+  assert.equal((await define(fee, 2)).status, 201)
+  assert.equal((await create('Invalid reference value', {[definition.id]: 1042})).status, 400)
+  assert.equal((await create('Report-only value during create', {'report-only': 'hidden'})).status, 400)
+  const created = await create('Rain shell zipper repair', values)
+  assert.equal(created.status, 201)
+  const job = created.value.job
+  const draft = await create('Paddle jacket fitting')
+  assert.equal(draft.status, 201)
+  const list = (await api('/jobs')).value
+  assert.deepEqual(list.jobs.map(row => row.id), [draft.value.job.id, job.id])
+  assert.deepEqual(list.job_fields, [definition, fee])
+  assert.deepEqual(list.jobs.find(row => row.id === job.id).custom_fields, values)
+  assert.deepEqual((await api('/search?q=rma-1042')).value.results.map(row => row.id), [job.id])
+  assert.deepEqual((await api('/search?q=12.30')).value.results.map(row => row.id), [job.id])
+  const clientList = (await api('/jobs', {cookie: client})).value
+  assert.ok(clientList.jobs.some(row => row.id === job.id))
+  assert.equal(clientList.job_fields, undefined)
+  assert.ok(clientList.jobs.every(row => row.custom_fields === undefined))
+  assert.deepEqual((await api('/search?q=rma-1042', {cookie:client})).value.results, [])
+  const view = await api('/reports/views', {method:'POST', body:{
+   expected_version:0, name:'Intake lookup', sharing:'personal', scope:{record_scope:'job',record_ids:null},
+   filters:[{column_id:definition.id,operator:'contains',value:'RMA-1042'}], selected_columns:[definition.id],
+  }})
+  assert.equal(view.status, 201)
+  const download = await f.request(`/api/plinth/reports/views/${view.value.view.id}/export.csv`, {cookie:f.owner})
+  assert.equal(download.status, 200)
+  const csv = await download.text()
+  assert.ok(csv.includes(definition.name) && csv.includes(reference) && csv.includes(job.name))
+  assert.ok(!csv.includes(draft.value.job.name))
+
+  const accept = async (job, accepted) => {
+   const quote = await api(`/jobs/${job.id}/quotes`, {method:'POST', body:{expected_version:job.version,lines:[{description:'Gear service',quantity:1,unit_cents:8200}]}})
+   assert.equal(quote.status, 200)
+   const quoted = quote.value.job
+   const recordAcceptance = () => api(`/jobs/${job.id}/quotes/${quoted.quotes[0].id}/accept`, {method:'POST', body:{
+    expected_version:quoted.version, method:'email', evidence:'Customer confirmed the service quote',
+    schedule_choice:{kind:'none',reason:'Warehouse schedules the service after intake'},
+   }})
+   if (!accepted) {
+    assert.equal((await recordAcceptance()).value.error, 'required_fields')
+    assert.equal((await api(`/jobs/${job.id}`)).value.job.version, quoted.version)
+    assert.equal((await api(`/reports/values/job/${job.id}`, {method:'PUT', body:{expected_version:0,values:{[definition.id]:'BID-RMA-1043'}}})).status, 200)
+   }
+   assert.equal((await recordAcceptance()).value.job?.status, 'active')
+  }
+  await accept(job, true)
+  await accept(draft.value.job, false)
+ } finally { await f.close() }
+})
 
 test('RPT-004 — typed fields, required construction gates, personal/shared delayed-job views and precisely scoped currency-safe exports', async () => {
  const f=await createFixture()

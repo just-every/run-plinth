@@ -91,18 +91,31 @@ npm exec --yes --package=node@22.20.0 -- rer dev
 Use the same `npm exec` prefix for `rer setup` or `rer verify` while your
 shell's default Node differs from the pin.
 
+### Run inside a Linux container
+
+The local owner-entry check uses headless Chromium. If the browser is missing
+after dependencies are installed, run `pnpm exec playwright install chromium`
+with the pinned toolchain, then retry the launch.
+
+If the log reaches `First owner claimed` and then reports `Your application is
+running locally failed (Error).`, check for orphaned Workerd processes in the
+zombie (`Z`) state and a container PID 1 that does not reap them. Run the
+container with an init process or use Tini as a child subreaper in the current
+container. Keep the managed server in the foreground so the reaper stays alive.
+
+```sh
+tini -s -- rer dev --foreground
+# If you also need the npm Node fallback above:
+npm exec --yes --package=node@22.20.0 -- tini -s -- rer dev --foreground
+```
+
+The retry keeps the saved owner and local database. Use the same `tini -s --`
+prefix for `rer setup` and `rer verify` in that container when needed.
+
 After `RER_READY`, a seed with dev identity normally prints `RER_SIGNED_IN EMAIL`
-and `RER_OPEN URL`: open that URL on this computer and the app opens signed in
-as the owner, at `/setup` until first-run is finished. With `rer dev --login`,
-open the printed `RER_OPEN` URL at `/__dev/key`: it exchanges the fragment's dev
-key for a cookie, then opens `/__dev/outbox`. Treat `RER_OPEN` as a credential;
-do not share it. A fresh browser needs that exchange before the outbox can open.
-For seeds without dev identity, open the printed `RER_SIGN_IN` URL directly.
-In the outbox, follow the newest ordinary sign-in link and finish first-run setup
-at `/setup`. Until first-run completion is stored durably, app routes send the
-signed-in owner to `/setup`; signed-out visitors sign in and return there.
-Once complete, `/setup` opens the app or settings. The local outbox sends no
-external email.
+and `RER_OPEN URL`. Open that URL privately on this computer. It signs in as the
+owner and opens `/setup` until first-run is finished. Confirm the owner account
+there to open the workspace. The local outbox sends no external email.
 
 The saved local port is used; a first setup saves the first free port from 8787. Explicit ports are decimal
 integers from 1 through 65535 and must be free; a busy requested port fails
@@ -121,8 +134,9 @@ and new port. A refusal for a busy port names the process or checkout that
 holds it and gives that exact command with a free port.
 
 Heavy work (install, setup, build, verify) waits in a machine-wide gate in
-`~/.rer/jobs` when 3 jobs are running or available memory is at or below
-2 GiB. Available memory is what the OS can
+`~/.rer/jobs`. By default it waits when three jobs are running or available
+memory is at or below 2 GiB. Managed machines can set a different slot count
+in `~/.rer/jobs/config.json`. Available memory is what the OS can
 reclaim (macOS: free, inactive, speculative and purgeable pages from
 `vm_stat`; Linux: `MemAvailable`), not the small "free" counter. A waiting
 message gives the queue position, the jobs ahead with their checkout paths and
@@ -161,11 +175,9 @@ real dev session, and the key is removed from the address bar and kept only as a
 host-only cookie. Treat that line as a credential and open it only on this
 computer. A dev-only badge switches between the owner, signed out and the
 seed's personas (`admin@dev.localhost` and so on). `rer dev --as PERSONA` starts as
-another persona or `signed-out`; `rer dev --login` turns dev identity off and uses
-the outbox: it prints `RER_SIGN_IN URL` and a `RER_OPEN` URL that opens that
-outbox. Choose the newest ordinary sign-in message and follow its link. No
-external email is sent. A successful sign-in consumes the link once. Seeds
-without dev identity print only `RER_SIGN_IN URL` for the local outbox.
+another persona or `signed-out`. The legacy `--login` flag uses the same automatic
+sign-in as `rer dev`. Seeds without dev identity print `RER_SIGN_IN URL` for the
+local outbox instead.
 
 Dev and preview are managed servers. In a terminal the first invocation stays
 active while serving; without one, `rer dev` returns once the app is ready and

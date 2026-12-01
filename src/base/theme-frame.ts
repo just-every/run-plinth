@@ -18,8 +18,8 @@ const FRAME_STYLE = `
 .rer-themed form{display:grid;gap:22px;margin:0}.rer-themed form p{margin:0}
 .rer-themed label{display:grid;gap:6px;color:var(--text);font-size:14px;font-weight:600}.rer-themed label:has(input[type=checkbox]){display:flex;gap:12px;align-items:flex-start;font-size:15.5px;font-weight:400;color:var(--text)}
 .rer-themed input:not([type=checkbox]):not([type=hidden]){box-sizing:border-box;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--rer-border);border-radius:var(--radius);background:var(--paper);color:var(--ink);font:inherit}.rer-themed input:not([type=checkbox]):not([type=hidden]):focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
-.rer-themed input[type=checkbox]{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--ox)}
-.rer-themed button{display:block;width:100%;min-height:50px;padding:12px 20px;border:0;border-radius:var(--radius);background:var(--ox);color:#fff;font:inherit;font-size:17px;font-weight:650;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 12px 24px -14px rgba(128,16,48,.85)}.rer-themed button:hover{background:var(--ox-hover)}
+.rer-themed input[type=checkbox]{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--rer-brand-accent,var(--ox))}
+.rer-themed button{display:block;width:100%;min-height:50px;padding:12px 20px;border:0;border-radius:var(--radius);background:var(--rer-brand-accent,var(--ox));color:var(--rer-brand-accent-text,#fff);font:inherit;font-size:17px;font-weight:650;cursor:pointer}.rer-themed button:hover{box-shadow:inset 0 0 0 2px currentColor}
 .rer-themed a{color:var(--blue)}.rer-themed :focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 .rer-themed .rer-brand{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 32px;color:var(--ink);font-family:var(--rer-font-heading);font-size:34px;font-weight:800;line-height:1;letter-spacing:-.045em}
 .rer-themed .rer-brand::before{content:"";display:block;flex:none;width:34px;height:38px;background:url('/brand/mark.svg') center/contain no-repeat}

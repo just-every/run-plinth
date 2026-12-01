@@ -1,0 +1,8 @@
+{
+  "id": "warehouse-intake-reference",
+  "record_scope": "job",
+  "name": "Warehouse intake reference",
+  "type": "text",
+  "show_on_jobs": true,
+  "required_at_stages": ["active"]
+}

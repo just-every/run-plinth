@@ -33,7 +33,8 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     for (const file of ['package.json','pnpm-lock.yaml','.node-version','OPERATIONS.json','rer-setup.json','wrangler.jsonc','vite.config.ts','deploy.json','deploy-site.json','scripts','src','public','migrations','README.md','ACCEPTANCE.md','RUN-LOCALLY.md','OPERATIONS.md','SEED-COMMAND-CONTRACT.md','CONTRACT.md','seed.json']) await cp(join(root,file),join(target,file),{recursive:true})
     await symlink(join(root,'node_modules'),join(target,'node_modules'),'dir')
   }
-  const command = (target, verb, ...args) => spawnSync(process.execPath,[rer,verb,'--cwd',target,'--json','--no-queue',...args],{env,encoding:'utf8',timeout:180_000})
+  // Local verify children inherit the parent queue slot and original CI policy.
+  const command = (target, verb, ...args) => spawnSync(process.execPath,[rer,verb,'--cwd',target,'--json',...args],{env,encoding:'utf8',timeout:180_000})
   const succeeds = r => { assert.equal(r.status,0,r.stderr+'\n'+r.stdout); return r }
   const archive = async path => { const records=[]; for await (const r of fileRecords(path)) records.push(r); return records }
   let f

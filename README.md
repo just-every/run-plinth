@@ -64,6 +64,10 @@ Worker `construction-plinth`, project `construction/plinth`, edition `plinth`, l
 
 Plinth exposes the shared Base agent door at `/mcp`, canonical OAuth resource metadata, `/api/rer/agent-policy`, and `/agents`. Business sponsors bind through signed Business person IDs to current native accounts. Native role, custom permission and job grants still apply. Local credentials retain their draft-only scope. Read the [agent door guide](docs/AGENT-DOOR.md) for the registry and boundaries.
 
+## Adapt Plinth for your company
+
+Start with [the adaptation guide](docs/ADAPTING.md) for installed branding, job fields and workflow rules. [Saltmarsh Outdoor Co.](examples/saltmarsh-outdoor/README.md) is a worked example of a small Maine retailer tracking custom gear service jobs.
+
 ## Development
 
 `rer describe` lists supported commands. `rer check` validates the command contract. `rer verify` is the local entry point for the build, integration tests and hosted-output checks. The **Verify** workflow also checks the edition lock, uses the adopted Base agent-door runner and runs installed browser journeys. The integration suite is capped below 200 tests. See [ACCEPTANCE.md](ACCEPTANCE.md), [source reuse](docs/REUSE.md) and [the command contract](SEED-COMMAND-CONTRACT.md).
