@@ -109,7 +109,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "5f9d52476fe8e54251b055ff770e91c752bff5e2b681a8d895f902d89fc115bb",
+      "sha256": "3875f183f36d21ab8ff196e7cafe5ff9741a614c78e77d9e80749bfd2d4e5802",
       "executable": false
     },
     ".gitignore": {
@@ -129,7 +129,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "33b64caf60051fa6013cd006298f7c2a364a95c83de36589031a96e5f9f83ffd",
+      "sha256": "03bbeaa283b85402097daa7ecc4976e9b8a35ed3e050a87a76771f2f1b170e75",
       "executable": false
     },
     "base-copies.json": {
@@ -173,7 +173,7 @@
       "executable": false
     },
     "docs/AGENT-DOOR.md": {
-      "sha256": "d62a916b80509e867250aa90757b3f5138c895cc5c7af8d78120cebc80519bc6",
+      "sha256": "8a4709c35201fa072808f06e744718678a8280ae2a37052825d7f21f0634d285",
       "executable": false
     },
     "docs/AGENT-LEARNING.md": {
@@ -589,11 +589,11 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "92d39f7bd8949f27a121e8be98c5217cbfac3d85ee88bcc897fb7921a3cbc9b9",
+      "sha256": "5e9419f5e4ce75ba7f478f94ed40ec799d32c3321f14114b654969d2e68d401d",
       "executable": false
     },
     "packaging.json": {
-      "sha256": "ff5c1a48446d53d5e61a7f13dce205e8c48e1da040c6a82e3371f5f3280d9090",
+      "sha256": "7cc9725edef149e497007cc0227a25e3f80dc927a00b3ccc18eb69357534f506",
       "executable": false
     },
     "pnpm-lock.yaml": {
@@ -853,7 +853,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "4d0fcf1e74c28ecbe80727e8d9bf98a91dfe31f6ea53781f68c8f9982528daed",
+      "sha256": "3db3957563c18a47caacbef6005c28fe28016736d18a9d94b96ca2d77be59f7c",
       "executable": false
     },
     "RELEASE.json": {
@@ -861,7 +861,7 @@
       "executable": false
     },
     "rer-project.json": {
-      "sha256": "13c9d02b996425377650ff13f32f81be5cb4f4b52ecb519858cb8035364a4f91",
+      "sha256": "d4412d665984622a5bf581c9c2387dae57bc35e65096549748e7709c41aabd6b",
       "executable": false
     },
     "rer-setup.json": {

@@ -31,7 +31,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: node src/plinth/contract-docs.mjs check
       - name: Verify with the adopted Base agent-door checks
-        run: pnpm run verify
+        run: pnpm run verify:adopted
 
   installed:
     name: Installed ${{ matrix.journey }}
