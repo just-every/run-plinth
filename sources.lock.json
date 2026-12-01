@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "eca3c4553d42a6ac008a0736f40f5ed2cec71533064e05eefe6a703c86646691",
+      "sha256": "ffd2590ca807853e3ae1bef17b7e5785f7c1af8c8279d8c487e12e23ffaf709c",
       "executable": false
     },
     "agent-surface.json": {
@@ -137,7 +137,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "50f885318fd42fbea8be62ee50ac0d9ac04719b889fee206d95c8036ff4eff98",
+      "sha256": "14c0c7a876c6bf36dfac77a7914057ee0c19f56ac55ad3671cb712044adcc091",
       "executable": false
     },
     "composition.lock.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "892cc202627cd634d63e2eca947f4ea5a4c6de86b04b78a7881101d89a117a2a",
+      "sha256": "ab8b94f8a82d50d4af58149021d9ac7e7c4da3dbf64a2181ede61ad46a45735c",
       "executable": false
     },
     "DEMO.md": {
@@ -565,7 +565,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "80222bae47d8d63a77c65fa171ebc475cfa5ce1bf140d0eb60d82f0fc507e695",
+      "sha256": "31206c0dcb960a08ca0691e46ea5b54ddec436ac8ca8dc8d441253dab9e36e6e",
       "executable": false
     },
     "packaging.json": {
@@ -573,7 +573,7 @@
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "0e7551cff3ab78e4a6fcc03c8bbc6a295bf1199dbc5ec97c70ce1c4d3c991440",
+      "sha256": "10fb96ee0aac40950c459bce232eed0a3f5ecd6b2dea43c07d19ae3c0d16705d",
       "executable": false
     },
     "public/apple-touch-icon.png": {
@@ -829,11 +829,11 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "419f63afec8270e6cd7c471519489fa9c46d9e608f2df525e5d5b6f1575fdd30",
+      "sha256": "760f0e632ec0a9f75ee62c11ed764c2dbc10d6f97023077a24c0543cea35d1be",
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "6692abb50fce94147a68ac297a53512976845ec6013a827060f60cfd32d7ae65",
+      "sha256": "acc0cf5ba7eee3538cccf34b9bec565f1f63749bda9d67f6f12de67acad09991",
       "executable": false
     },
     "rer-project.json": {
@@ -1089,7 +1089,7 @@
       "executable": false
     },
     "seed.json": {
-      "sha256": "9391daa545d154815020d450bce9f5ddb300db388406fa6c2d524e61233ef720",
+      "sha256": "5c9fbc7fa5422ae000d3f370b43d8b23696698ad3afb5a50354daa0d89a4b234",
       "executable": false
     },
     "src/auth.server.ts": {
@@ -3689,7 +3689,7 @@
       "executable": false
     },
     "src/plinth/http.ts": {
-      "sha256": "037a9c65448d966fb0ca5c52507b1340bb60f2e55a0748f35ec3b19d5df44d47",
+      "sha256": "1a1d2f5b5274ebd2651155ac524f89c0986ea79a713dd15e2bd31e1edda25895",
       "executable": false
     },
     "src/plinth/import-context.ts": {
@@ -3733,7 +3733,7 @@
       "executable": false
     },
     "src/plinth/invoice-model.ts": {
-      "sha256": "ae97712bd0b8e4eff8549521a180b71160615a0ad99a914511e671d6749315e8",
+      "sha256": "b558393530ea8b055d16f4bd8e9bb5cd762c75f5e7b265a2ed6252ee07aa6c1c",
       "executable": false
     },
     "src/plinth/invoice-pricing.ts": {
@@ -3745,7 +3745,7 @@
       "executable": false
     },
     "src/plinth/invoices.ts": {
-      "sha256": "07c5ce945d640537442e44937691a44c5f7e572dcd9e6cf3444ed696767872c9",
+      "sha256": "d86e2a76a9f6f1022e270b4c7b364eb61f933cf38bb5b44e6ce5d14e34a19ec2",
       "executable": false
     },
     "src/plinth/job-customers.ts": {
@@ -3893,7 +3893,7 @@
       "executable": false
     },
     "src/plinth/portal-policy.ts": {
-      "sha256": "f743afdc1cf5834a86eaf034d87e2b128912a1358e0de9c7e948b1815dad90a1",
+      "sha256": "f3f73ce6cf209ffadc6db2e24638ca861ed1135aa212a6dae778b7d523e3744d",
       "executable": false
     },
     "src/plinth/portfolio-scope.ts": {
@@ -3953,7 +3953,7 @@
       "executable": false
     },
     "src/plinth/receipt-inbox.ts": {
-      "sha256": "6a01113a1999f6e8e5761198d11766debd114266b268c49ffc264d901daa3401",
+      "sha256": "b2649afdb4d1f59d7a8ec037eef18650892898a228f141a2db0ae1c30551f1d5",
       "executable": false
     },
     "src/plinth/refund-posting.ts": {
@@ -4917,7 +4917,7 @@
       "executable": false
     },
     "src/ui/invoices.tsx": {
-      "sha256": "a8ede9eab636b9b5efaed697c3d9f65271ad3275cfc25b615d3353a38d66dad4",
+      "sha256": "22d41f6576cc4eee84286c286f70044682a8a4a31b38e0a620a04406db26d28e",
       "executable": false
     },
     "src/ui/job-customer.tsx": {
@@ -5697,7 +5697,7 @@
       "executable": false
     },
     "tests/plinth/invoices.test.mjs": {
-      "sha256": "c9ec74c0de1b11b6591ecc77896395d4ceafda83f953324552fb25ac34618512",
+      "sha256": "d89f67423d5c4937d6c0f6fb5bf12bea0ec75377e2ffb2727a049bb2cc6546cd",
       "executable": false
     },
     "tests/plinth/mail-off.test.mjs": {
@@ -5729,7 +5729,7 @@
       "executable": false
     },
     "tests/plinth/portable.test.mjs": {
-      "sha256": "36c0343742d7931713da9d957890ef70787d0681078112b88a4d499da6714728",
+      "sha256": "230c5febaa94ff92d6b7f6cbeb6790e23017e01abab694655f66565f1e8b5a7f",
       "executable": false
     },
     "tests/plinth/portfolio-support.mjs": {

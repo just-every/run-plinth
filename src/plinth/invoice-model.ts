@@ -71,3 +71,7 @@ export interface Invoice {
 }
 export type InvoiceJob = Job & { invoices?: Invoice[] }
 export const invoiceRows = (job: Job): Invoice[] => (job as InvoiceJob).invoices ?? []
+export const isInvoiceRecipient = (invoice: Invoice, email: string) => invoice.issued?.recipient_email === email.toLowerCase()
+export function isBankOrCheckReceipt(receipt: InvoiceReceipt): receipt is InvoiceReceipt & { method: 'bank' | 'check' } {
+ return (receipt.method === 'bank' || receipt.method === 'check') && !receipt.processor
+}

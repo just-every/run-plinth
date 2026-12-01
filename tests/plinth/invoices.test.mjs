@@ -637,6 +637,22 @@ test('AUTO-004 — clients see one receipt per posted allocation and linked retu
   }
   assert.deepEqual(await readInbox(c.client), partialInbox)
   assert.deepEqual(await readInbox(contact), { enabled: true, receipts: [] }, 'Job access alone does not grant access to another client’s receipts')
+  const invoiceDocument = root + '/invoices/' + first + '/document.json'
+  const checkSharedInvoice = invoice => {
+   assert.equal(invoice.id, first)
+   assert.deepEqual(invoice.receipts, [], 'Shared invoice views hide the recipient’s bank/check receipts')
+   assert.equal(invoice.balance.received_cents, 10000)
+  }
+  const contactJob = (await c.api(root, undefined, contact)).value.job
+  checkSharedInvoice(contactJob.invoices.find(i => i.id === first))
+  const contactList = (await c.api('/jobs', undefined, contact)).value.jobs
+  checkSharedInvoice(contactList.find(job => job.id === j.job.id).invoices.find(i => i.id === first))
+  const contactDocument = await c.api(invoiceDocument, undefined, contact)
+  assert.equal(contactDocument.status, 200)
+  checkSharedInvoice(contactDocument.value.invoice)
+  const recipientDocument = await c.api(invoiceDocument, undefined, c.client)
+  assert.equal(recipientDocument.status, 200)
+  assert.deepEqual(recipientDocument.value.invoice.receipts.map(r => r.id), [byInvoice(first).id])
 
   const preview = async () => (await c.previewReview(await c.saveReview())).invoices
   const outstanding = (await preview()).find(i => i.invoice_id === first)
@@ -678,8 +694,34 @@ test('AUTO-004 — clients see one receipt per posted allocation and linked retu
   assert.deepEqual(await readInbox(c.client), { enabled: false, receipts: [] })
   await j.act('/receipt-inbox', { enabled: true })
   assert.deepEqual(await readInbox(c.client), returnedInbox)
+  const acknowledged = await c.api(root + '/invoices/' + first + '/accept', {
+   expected_version: j.job.version, statement: 'Acknowledged current invoice', confirm: true,
+  }, contact)
+  assert.equal(acknowledged.status, 200)
+  checkSharedInvoice(acknowledged.value.record)
+  await j.read()
+
+  const deposit = (await j.act('/invoices', {
+   kind: 'deposit', amount_cents: 5000, recipient_email: contactEmail,
+   due_on: '2026-11-05', description: 'Deposit for the other billing recipient', terms: 'Due on receipt',
+  })).record
+  await j.act('/invoices/' + deposit.id + '/issue')
+  await j.act('/invoices/' + deposit.id + '/receipt', {
+   amount_cents: 5000, received_on: '2026-10-30', method: 'check',
+   reference: 'synthetic-plinth-direct-check', confirm: true,
+  })
+  const contactInbox = await readInbox(contact)
+  assert.equal(contactInbox.receipts.length, 1)
+  assert.equal(contactInbox.receipts[0].invoice_id, deposit.id)
+  assert.equal(contactInbox.receipts[0].amount_cents, 5000)
+  assert.deepEqual(await readInbox(c.client), returnedInbox)
+  await j.act('/customer', { customer_id: customer.value.customer.id, property_id: 'site', client_contact_ids: [] })
+  assert.equal((await c.api(inbox, undefined, contact)).status, 404)
+
+  const ownerInbox = await readInbox(f.owner)
   await j.act('/portal-policy', { disabled: { client: ['billing'], subcontractor: [] }, reason: 'Owner withdrew billing access' })
   assert.equal((await c.api(inbox, undefined, c.client)).status, 404)
-  assert.deepEqual(await readInbox(f.owner), returnedInbox)
+  assert.equal((await c.api(invoiceDocument, undefined, c.client)).status, 404)
+  assert.deepEqual(await readInbox(f.owner), ownerInbox)
  } finally { await f.close() }
 })

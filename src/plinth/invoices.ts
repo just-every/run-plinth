@@ -5,7 +5,7 @@ import { requireJobManager } from './auth'
 import { clientAccess } from './job-customers'
 import { cents, find, need, recordApproval, stamp, sum, text, type Actor, type Input, type Job } from './model'
 import { invoiceDigest, invoiceLines, invoiceSources } from './invoice-pricing'
-import { invoiceRows, type Invoice, type InvoiceJob, type InvoiceSnapshot, type InvoiceBalance, type InvoiceReceipt } from './invoice-model'
+import { invoiceRows, isBankOrCheckReceipt, isInvoiceRecipient, type Invoice, type InvoiceJob, type InvoiceSnapshot, type InvoiceBalance, type InvoiceReceipt } from './invoice-model'
 
 function date(value: unknown, name: string) {
  const result = text(value, name, 10)
@@ -39,7 +39,7 @@ export function invoiceProjection(job: Job, actor?: Actor) {
  return invoiceRows(job).filter(i => i.status === 'issued' && i.issued).map(i => ({
   id: i.id, kind: i.kind, status: i.status, number: i.number, description: i.description, due_on: i.due_on, terms: i.terms,
   recipient_email: i.recipient_email, amount_cents: i.amount_cents, source_application_id: i.source_application_id,
-  issued: publicSnapshot(i.issued!), receipts: i.receipts.map(r => ({ id: r.id, amount_cents: r.amount_cents, received_on: r.received_on, reference: r.reference, method: r.method, recorded_by: r.recorded_by, label: r.label, ...(r.processor ? { processor: { confirmation: r.processor.confirmation, name: r.processor.name, payment_intent_id: r.processor.payment_intent_id, method: r.processor.method, wallet: r.processor.wallet, livemode: r.processor.livemode } } : {}) })),
+  issued: publicSnapshot(i.issued!), receipts: (isInvoiceRecipient(i, actor.email) ? i.receipts : i.receipts.filter(r => !isBankOrCheckReceipt(r))).map(r => ({ id: r.id, amount_cents: r.amount_cents, received_on: r.received_on, reference: r.reference, method: r.method, recorded_by: r.recorded_by, label: r.label, ...(r.processor ? { processor: { confirmation: r.processor.confirmation, name: r.processor.name, payment_intent_id: r.processor.payment_intent_id, method: r.processor.method, wallet: r.processor.wallet, livemode: r.processor.livemode } } : {}) })),
   deposit_applications: structuredClone(i.deposit_applications), acceptance: i.acceptance, delivery: i.delivery, balance: invoiceBalance(job, i),
   corrections: (i.corrections ?? []).map(c => { const { accounting_entries: _entries, ...document } = c.document; return { id: c.id, document: structuredClone(document) } }),
  }))

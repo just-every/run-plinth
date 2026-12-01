@@ -1,7 +1,6 @@
 import { requireOwner } from './auth'
-import { invoiceRows, type InvoiceReceipt } from './invoice-model'
+import { invoiceRows, isBankOrCheckReceipt, isInvoiceRecipient, type InvoiceReceipt } from './invoice-model'
 import { need, recordApproval, type Actor, type Input, type Job } from './model'
-import { requirePortalFeature } from './portal-policy'
 
 function postedReceipt(row: InvoiceReceipt) {
  return { id: row.id, posted_on: row.received_on, amount_cents: row.amount_cents }
@@ -11,12 +10,11 @@ function postedReceipt(row: InvoiceReceipt) {
 export function receiptInbox(job: Job, actor: Actor) {
  need(!actor.agent_door && (actor.role === 'owner' || actor.role === 'member'), 'Payment receipt inbox is available to the owner and assigned clients', 403, 'forbidden')
  const client = actor.role === 'member'
- if (client) requirePortalFeature(job, 'client', 'billing')
  const enabled = job.receipt_inbox_enabled === true
  const receipts = enabled ? invoiceRows(job).flatMap(invoice => {
   const issued = invoice.issued
-  if (invoice.status !== 'issued' || !issued || (client && issued.recipient_email !== actor.email.toLowerCase())) return []
-  const payments = invoice.receipts.filter(row => (row.method === 'bank' || row.method === 'check') && !row.processor)
+  if (invoice.status !== 'issued' || !issued || (client && !isInvoiceRecipient(invoice, actor.email))) return []
+  const payments = invoice.receipts.filter(isBankOrCheckReceipt)
   const returns = new Map<string, ReturnType<typeof postedReceipt>[]>()
   for (const row of payments) {
    if (row.amount_cents >= 0 || !row.reversal_of) continue
