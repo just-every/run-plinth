@@ -12,7 +12,8 @@ import { RfiInbox } from './rfis'
 import { TradeInbox } from './trade-inbox'
 import { Reports } from './reports'
 import { useEffect, useRef, useState } from 'react'
-import type { Job } from '../plinth/model'
+import type { JobListItem } from '../plinth/job-fields'
+import type { ReportFieldDefinition } from '../plinth/report-field-model'
 import { api, Field, Form, ReadState } from './shared'
 import { JobWorkspace } from './job'
 import { Imports } from './imports'
@@ -29,14 +30,15 @@ import { Page, Rail, TopBar, type Me, type View } from './shell'
 import './workspace.css'
 
 export function Workspace() {
-  const [jobs, setJobs] = useState<Job[]>([]), [role, setRole] = useState(''), [roleName, setRoleName] = useState(''), [me, setMe] = useState<Me>(), [selected, setSelected] = useState(''), [view, setView] = useState<View>('jobs'), [error, setError] = useState(''), [ready, setReady] = useState(false), [query, setQuery] = useState(''), [menu, setMenu] = useState(false)
+  const [jobs, setJobs] = useState<JobListItem[]>([]), [role, setRole] = useState(''), [roleName, setRoleName] = useState(''), [me, setMe] = useState<Me>(), [selected, setSelected] = useState(''), [view, setView] = useState<View>('jobs'), [error, setError] = useState(''), [ready, setReady] = useState(false), [query, setQuery] = useState(''), [menu, setMenu] = useState(false)
   const create = useRef<HTMLElement>(null)
   const [loading, setLoading] = useState(true), [searching, setSearching] = useState(false), [searchError, setSearchError] = useState(''), [searchAttempt, setSearchAttempt] = useState(0)
+  const [jobFields, setJobFields] = useState<ReportFieldDefinition[]>([]), [editJobFields, setEditJobFields] = useState(true)
   const [totals, setTotals] = useState<CurrencyTotal[]>([])
-  const [matches, setMatches] = useState<Job[]>([]), [matchedQuery, setMatchedQuery] = useState('')
+  const [matches, setMatches] = useState<JobListItem[]>([]), [matchedQuery, setMatchedQuery] = useState('')
   async function refresh() {
     setLoading(true); setError('')
-    try { const result = await api('/jobs'); setJobs(result.jobs); setTotals(result.currency_totals ?? []); setRole(result.role); setRoleName(result.role_name ?? ''); setReady(true) }
+    try { const result = await api('/jobs'); setJobs(result.jobs); setJobFields(result.job_fields ?? []); setEditJobFields(result.edit_job_fields !== false); setTotals(result.currency_totals ?? []); setRole(result.role); setRoleName(result.role_name ?? ''); setReady(true) }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not read jobs.'); throw cause }
     finally { setLoading(false) }
   }
@@ -51,7 +53,7 @@ export function Workspace() {
     if (!words) { setSearching(false); setSearchError(''); return }
     let current = true
     setSearching(true); setSearchError('')
-    const timer = setTimeout(() => api('/search?q=' + encodeURIComponent(words)).then(result => { if (current) { setMatches(result.results.map((result: { job: Job }) => result.job)); setMatchedQuery(words) } }).catch(e => { if (current) setSearchError(e.message) }).finally(() => { if (current) setSearching(false) }), 200)
+    const timer = setTimeout(() => api('/search?q=' + encodeURIComponent(words)).then(result => { if (current) { setMatches(result.results.map((result: { job: JobListItem }) => result.job)); setMatchedQuery(words) } }).catch(e => { if (current) setSearchError(e.message) }).finally(() => { if (current) setSearching(false) }), 200)
     return () => { current = false; clearTimeout(timer) }
   }, [words, searchAttempt])
   useEffect(() => {
@@ -101,8 +103,8 @@ export function Workspace() {
         {view === 'audit' && manager && <Audit />}
         {view === 'people' && <Page title="People & access" lead="Invite a client using the email on their job. Clients see only their jobs and approve their own change orders. Administrators manage company records and every job; the owner can narrow one to a project manager for assigned jobs."><section className="card narrow"><h2>Send an invitation</h2><Form submit="Send invitation" action={async f => { await api('/auth/invite', {email:f.get('email'),displayName:f.get('displayName'),role:f.get('role'),returnTo:'/app'}) }}><div className="fields"><Field name="displayName" label="Full name" /><Field name="email" type="email" label="Email" /><label>Access<select name="role"><option value="member">Client</option>{role === 'owner' && <option value="admin">Administrator</option>}</select></label></div></Form></section>{role === 'owner' && <TeamRoles jobs={jobs} />}{manager && <CompanySetup />}{role === 'owner' && <><Connections jobs={jobs} /><ReportSettings jobs={jobs}/><section className="card"><details><summary>Settings</summary><FollowupSettings jobs={jobs}/></details></section></>}</Page>}
         {view === 'jobs' && !selected && ['owner','admin','project_manager','reader','client'].includes(role) && <ReportDownloads/>}
-        {view === 'jobs' && !selected && ['owner','admin','project_manager'].includes(role) && <><Reports role={role} /><SatisfactionReport/></>}
-        {view === 'jobs' && (selected ? <JobWorkspace id={selected} role={role} customRole={!!roleName} onBack={() => go('jobs')} onChange={refresh} /> : words && (words !== matchedQuery || searching || searchError) ? null : <Jobs jobs={shown} totals={totals} all={jobs.length} query={query} manager={manager} role={role} create={create} onOpen={open} onCreated={refresh} />)}
+        {view === 'jobs' && !selected && ['owner','admin','project_manager'].includes(role) && <><Reports role={role} onJobFieldsChanged={async () => { await refresh(); setSearchAttempt(value => value + 1) }} /><SatisfactionReport/></>}
+        {view === 'jobs' && (selected ? <JobWorkspace id={selected} role={role} customRole={!!roleName} onBack={() => go('jobs')} onChange={refresh} /> : words && (words !== matchedQuery || searching || searchError) ? null : <Jobs jobs={shown} fields={jobFields} editFields={editJobFields} totals={totals} all={jobs.length} query={query} manager={manager} role={role} create={create} onOpen={open} onCreated={refresh} />)}
       </main>
     </div>
   </div>

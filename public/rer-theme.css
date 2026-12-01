@@ -5,8 +5,9 @@
    tokens with literal values, and @font-face rules) and checks its colour
    pairs, so Plinth's own tokens and Base's sign-in pages in its look are in
    public/fonts/fonts.css, linked before it. Each value here is the literal
-   of one of those tokens (--font, --paper, --ink, --muted, --blue, --ox,
-   --green, --green-ink, --olive-bar, --olive-ink): change both together. */
+   of one of those tokens (--font, --paper, --ink, --muted, --blue,
+   --green, --green-ink, --olive-bar, --olive-ink). Primary actions use the
+   installation accent from src/branding.json. */
 :root {
   --rer-font-body: 'Inter', 'Inter Fallback', Arial, sans-serif;
   --rer-font-heading: 'Inter', 'Inter Fallback', Arial, sans-serif;
@@ -17,8 +18,6 @@
   --rer-border: #7f95a6;
   --rer-focus: #0a5482;
   --rer-link: #0a5482;
-  --rer-accent: #801030;
-  --rer-accent-text: #ffffff;
   --rer-radius: 10px;
   --rer-logo: url('/brand/mark.svg');
   /* Base's /contract statuses. A done segment's count is ink on the green,

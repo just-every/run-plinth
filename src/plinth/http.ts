@@ -84,6 +84,7 @@ import { operatorAuth, runtimeBindings, type Bindings } from '../auth.server'
 import { auditExport, auditResponse } from './audit-http'
 import { holdsResponse } from './holds'
 import { searchJobs } from './search'
+import { newJobFieldWrites, projectJobFields } from './job-fields'
 import { siteContacts } from './site-contacts'
 import { assignedJob, authenticated, authorize, isFieldRole, isTeamRole, requireJobManager, requireManager, requireOwner } from './auth'
 import { permissionView, roleJobView } from './role-view'
@@ -122,6 +123,11 @@ const role=(actor:Actor)=>actor.role==='member'?'client':actor.role
 /** Each job with its client's name from People & access, once they are invited. */
 async function resourcePreview(db:D1Database,job:Job,actor:Actor,preview:import('./schedule-model').SchedulePreview){preview.conflicts.push(...scopedConflicts(resourceConflicts(await resources(db),await jobs(db),{...job,schedules:preview.tasks}),actor));return preview}
 async function named(db:D1Database,list:Job[]):Promise<Job[]>{const rows=await db.prepare("SELECT lower(email) AS email,display_name FROM oa_operators WHERE role='member'").all<{email:string;display_name:string}>();const names=new Map(rows.results.map(r=>[r.email,r.display_name]));return list.map(job=>names.has(job.client_email)?{...job,client_name:names.get(job.client_email)}:job)}
+async function visibleJobs(db: D1Database, actor: Actor) {
+ const all = await jobs(db)
+ const allowed = actor.role === 'member' ? await Promise.all(all.map(job => clientAccess(db, job, actor.email))) : all.map(job => assignedJob(actor, job))
+ return all.filter((_, index) => allowed[index])
+}
 function display(job:Job,actor:Actor,selectionScheduleVisible=true,selectionOrderVisible=true):any {
  job={...job,job_documents:undefined,schedule_notices:undefined,collection_reviews:undefined,agent_forecasts:undefined,recovery_evidence:undefined,agent_closeout:undefined,agent_answers:undefined,room_boards:actor.role==='owner'&&!actor.agent_door?job.room_boards:undefined,quote_proposals:undefined,signed_changes:undefined,approvals:job.approvals.filter(a=>!a.kind.startsWith('signed-change.'))}
  if(actor.agent_native_role) {
@@ -166,8 +172,9 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  if(parts[0]==='search'&&parts.length===1&&method==='GET'){
   need(actor.role!=='agent','A signed-in person searches jobs',403,'human_required')
   const query=new URL(request.url).searchParams.get('q')?.trim()??'';need(query.length>0&&query.length<=200,'Enter up to 200 characters')
-  const all=await jobs(env.DB),allowed=actor.role==='member'?await Promise.all(all.map(job=>clientAccess(env.DB,job,actor.email))):all.map(job=>assignedJob(actor,job))
-  return json({results:searchJobs((await named(env.DB,all.filter((_,i)=>allowed[i]))).map(job=>display(job,actor)),query)})
+  const shown = await named(env.DB, await visibleJobs(env.DB, actor))
+  const projected = await projectJobFields(env.DB, actor, shown.map(job => display(job, actor)))
+  return json({results:searchJobs(projected.jobs,query),query})
  }
  const compliance=await rulesResponse(request,env.DB,actor,parts,body);if(compliance)return compliance
  const waiverWording=await templatesResponse(request,env.DB,actor,parts,body);if(waiverWording)return waiverWording
@@ -185,7 +192,23 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  const collectionReview=await collectionReviewResponse(request,env,actor,parts,body);if(collectionReview)return collectionReview
  const followup=await followupResponse(request,env,actor,parts,body);if(followup)return followup
  if(parts[0]!=='jobs')return json({error:'not_found',message:'Unknown Plinth route'},404)
- if(parts.length===1){if(method==='GET'){const all=await jobs(env.DB),allowed=actor.role==='member'?await Promise.all(all.map(job=>clientAccess(env.DB,job,actor.email))):all.map(job=>assignedJob(actor,job));const shown=all.filter((job,i)=>allowed[i]);return json({role:role(actor),...(actor.permissions?{role_name:actor.permissions.name}:{}),jobs:(await named(env.DB,shown)).map(job=>display(job,actor)),...(actor.role==='member'||isTeamRole(actor.role)&&actor.role!=='project_manager'||actor.permissions&&!actor.permissions.financial?{}:{currency_totals:currencyTotals(shown)})})}if(method==='POST'){requireManager(actor);const input=await body(request),clock=await readClock(env.DB),job=emptyJob(input,actor,(await company(env.DB))?.time_zone);if(input.customer_id)await linkCustomer(env.DB,job,actor,input);await insertJob(env.DB,actor,job,clock);return json({job,role:role(actor)},201)}return json({error:'method_not_allowed'},405)}
+ if(parts.length===1){
+  if(method==='GET'){
+   const shown = await visibleJobs(env.DB, actor)
+   const projected = await projectJobFields(env.DB, actor, (await named(env.DB, shown)).map(job => display(job, actor)))
+   return json({role:role(actor),...(actor.permissions?{role_name:actor.permissions.name}:{}),...projected,...(actor.role==='member'||isTeamRole(actor.role)&&actor.role!=='project_manager'||actor.permissions&&!actor.permissions.financial?{}:{currency_totals:currencyTotals(shown)})})
+  }
+  if(method==='POST'){
+   requireManager(actor)
+   const input = await body(request), clock = await readClock(env.DB)
+   const job = emptyJob(input, actor, (await company(env.DB))?.time_zone)
+   if(input.customer_id) await linkCustomer(env.DB, job, actor, input)
+   const writes = await newJobFieldWrites(env.DB, actor, job, input.custom_fields)
+   await insertJob(env.DB, actor, job, clock, writes)
+   return json({job,role:role(actor)},201)
+  }
+  return json({error:'method_not_allowed'},405)
+ }
  // Observe the installation clock before reading any cross-job schedule state.
  const clock=await readClock(env.DB),previous=await jobOf(env.DB,actor,parts[1])
  const timeline=await clientTimelineResponse(request,env.DB,previous,actor,parts,clock);if(timeline)return timeline

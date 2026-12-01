@@ -2,12 +2,12 @@
 // The name and colour are the ones setup saves in src/branding.json; replace
 // the purpose and tagline with the product's own when it has one.
 import type { EditionIdentity } from './base/identity'
-import branding from './branding.json'
+import { appearance } from './appearance'
 
 export const identity: EditionIdentity = {
-  product: branding.name,
-  deployment: branding.name,
-  purpose: '{deployment} keeps building jobs, site records and approved changes together.',
+  product: 'Plinth',
+  deployment: appearance.name,
+  purpose: appearance.lobbyPurpose,
   tagline: 'From accepted quote to a reconciled progress-claim export.',
   signInPath: '/signin',
   // The run site `rer deploy --site` publishes (deploy-site.json).
@@ -18,5 +18,5 @@ export const identity: EditionIdentity = {
   mark: '/brand/mark.svg',
   band: '/site/band-1536.webp',
   fonts: '/fonts/fonts.css',
-  accentColor: branding.primaryColor,
+  accentColor: appearance.primaryColor,
 }

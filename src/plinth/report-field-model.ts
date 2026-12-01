@@ -9,6 +9,16 @@ export interface ReportColumn { id: string; name: string; type: ReportFieldType 
 export interface ReportFieldDefinition extends ReportColumn {
  record_scope: ReportRecordScope
  required_at_stages: string[]
+ show_on_jobs?: boolean
+}
+
+export function jobFieldText(value: ReportFieldValue | undefined): string {
+ if (value === null || value === undefined) return ''
+ if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+ if (typeof value !== 'object') return String(value)
+ return new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: value.currency, currencyDisplay: value.currency === 'USD' ? 'symbol' : 'code',
+ }).format(value.amount_cents / 100)
 }
 
 export function reportScope(value: unknown): ReportRecordScope {
@@ -34,12 +44,15 @@ export function parseFieldDefinition(input: Input, previous?: ReportFieldDefinit
   for (const key of ['id', 'record_scope', 'type'] as const) need(input[key] === undefined || input[key] === previous[key], `Field ${key} cannot change`, 409, 'immutable_field')
  }
  const merged = { ...previous, ...input }, stages = merged.required_at_stages ?? []
+ const scope = reportScope(merged.record_scope)
+ const showOnJobs = merged.show_on_jobs
+ need(showOnJobs === undefined || typeof showOnJobs === 'boolean' && scope === 'job', 'show_on_jobs is a boolean for job fields only')
  need(Array.isArray(stages) && stages.length <= 20, 'required_at_stages must contain at most 20 stages')
  const required = stages.map(stage => text(stage, 'required stage', 80))
  need(new Set(required).size === required.length, 'Required stages must be unique')
  return { id: previous?.id ?? (input.id === undefined ? crypto.randomUUID() : reportIdentity(input.id)),
-  record_scope: reportScope(merged.record_scope), name: text(merged.name, 'field name', 120),
-  type: reportFieldType(merged.type), required_at_stages: required }
+  record_scope: scope, name: text(merged.name, 'field name', 120),
+  type: reportFieldType(merged.type), required_at_stages: required, ...(showOnJobs ? { show_on_jobs: true } : {}) }
 }
 export function validateFieldDefinitions(definitions: ReportFieldDefinition[]): void {
  need(definitions.length <= 200, 'At most 200 custom field definitions are supported')
@@ -91,6 +104,6 @@ export function parseFieldValues(input: unknown, definitions: ReportFieldDefinit
 /** The caller supplies the destination stage of the real existing record transition. */
 export function requireFieldsAtStage(definitions: ReportFieldDefinition[], scope: ReportRecordScope, stage: string, values: ReportValues): void {
  const missing = definitions.filter(field => field.record_scope === scope && field.required_at_stages.includes(stage)
-  && (values[field.id] === undefined || values[field.id] === null || (typeof values[field.id] === 'string' && !(values[field.id] as string).trim())))
+  && (!Object.hasOwn(values, field.id) || values[field.id] == null || (typeof values[field.id] === 'string' && !(values[field.id] as string).trim())))
  need(!missing.length, `Complete required fields before ${stage}: ${missing.map(field => field.name).join(', ')}`, 409, 'required_fields', { stage, field_ids: missing.map(field => field.id) })
 }

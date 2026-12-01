@@ -22,7 +22,7 @@ body{background:var(--grid-paper),var(--paper);color:var(--ink);font-family:var(
 .door-card{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:520px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-lg);padding:40px 36px 36px;box-shadow:var(--shadow-float)}
 h1{margin:0;font-size:34px;font-weight:800;line-height:1}.lockup{display:inline-flex;align-items:center;gap:12px;max-width:100%;color:var(--ink);text-decoration:none}.mark{width:34px;height:38px;display:block}.word{font-family:var(--rer-font-heading);font-weight:800;letter-spacing:-.045em}
 .line{margin:24px 0 0;font-size:17px;line-height:1.5;max-width:40ch;color:var(--body)}
-.btn{margin-top:28px;display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;padding:12px 24px;border-radius:var(--radius);background:var(--ox);color:#fff;text-decoration:none;font-size:17px;font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 12px 24px -14px rgba(128,16,48,.85)}.btn:hover{background:var(--ox-hover)}.btn svg{width:18px;height:18px}
+.btn{margin-top:28px;display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;padding:12px 24px;border-radius:var(--radius);background:var(--rer-brand-accent,var(--ox));color:var(--rer-brand-accent-text,#fff);text-decoration:none;font-size:17px;font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 12px 24px -14px color-mix(in srgb,var(--rer-brand-accent,var(--ox)) 85%,transparent)}.btn:hover{box-shadow:inset 0 0 0 2px currentColor}.btn svg{width:18px;height:18px}
 .credit{margin:22px 0 0;font-size:15px;color:var(--muted)}.credit a{color:var(--blue);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 @media(max-width:600px){.door{padding:40px 16px 200px}.door-card{padding:32px 20px 28px}.door-art{height:180px}h1{font-size:30px}.mark{width:29px;height:32px}}
 `
@@ -38,16 +38,17 @@ const accentStyle = (identity: EditionIdentity) => identity.accentColor ? `:root
 export function lobbyHtml(identity: EditionIdentity, state: SetupState): string {
   checkIdentity(identity)
   const claimed = state === 'claimed', product = escape(identity.product)
-  const line = claimed ? escape(deploymentLine(identity)) : `This ${product} is waiting for its owner.`
+  const deployment = escape(identity.deployment)
+  const line = claimed ? escape(deploymentLine(identity)) : `This ${deployment} is waiting for its owner.`
   const action = claimed ? `<a class="btn" href="${escape(identity.signInPath)}">Sign in${ARROW}</a>` : `<a class="btn" href="/setup">Finish setup${ARROW}</a>`
   const credit = claimed
     ? `<p class="credit">Powered by <a href="${escape(identity.runSite)}">${product}</a>, free and open source</p>`
     : identity.manualSetupTokenClaim ? '<p class="credit">You’ll need the setup token from your install.</p>' : ''
-  const title = claimed ? `${escape(identity.deployment)} · ${product}` : `Finish setup · ${product}`
+  const title = claimed ? `${deployment} · ${product}` : `Finish setup · ${deployment}`
   const art = identity.band ? `<div class="door-art" aria-hidden="true"><img src="${escape(identity.band)}" alt=""></div>` : ''
   return `<!doctype html><html lang="en" data-state="${state}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>`
     + `<link rel="icon" href="${escape(identity.mark)}">${identity.fonts ? `<link rel="stylesheet" href="${escape(identity.fonts)}">` : ''}<link rel="stylesheet" href="${escape(identity.theme)}"><style>${accentStyle(identity)}${STYLE}</style></head>`
-    + `<body><main class="door">${art}<section class="door-card"><h1><a class="lockup" href="/"><img class="mark" src="${escape(identity.mark)}" alt=""><span class="word">${product}</span></a></h1>`
+    + `<body><main class="door">${art}<section class="door-card"><h1><a class="lockup" href="/"><img class="mark" src="${escape(identity.mark)}" alt=""><span class="word">${deployment}</span></a></h1>`
     + `<p class="line">${line}</p>${action}${credit}</section></main></body></html>`
 }
 

@@ -15,6 +15,8 @@ rer dev just-every/run-plinth
 
 Already have Node 22 or later? `npx -y @runeditrun/rer dev just-every/run-plinth` does both in one line. It runs on macOS, Linux or Windows with WSL2, with git. To start it again later, run `cd run-plinth && rer dev`.
 
+If you already have a checkout, run `rer dev` from its root. If `rer` is missing and Node is available, run `npx -y @runeditrun/rer cli install` and add `"$HOME/.local/bin"` to `PATH` in that shell. See [local setup and toolchain recovery](RUN-LOCALLY.md) for the exact-version fallback on managed machines.
+
 The first run installs the locked dependencies, selects Node 22.20.0 and pnpm 10.12.4, prepares D1 and creates your local owner. Open the printed `RER_OPEN` link to sign in, finish the short setup screen, then open **Jobs**. That link is a credential: keep it private. Setup and mail are local; no external messages are sent. A compatible repeated `rer dev` reuses the server. Stop it with `rer dev --stop` or Ctrl-C.
 
 For an installation using your real mailbox, run `npx -y @runeditrun/rer install just-every/run-plinth`, then `rer setup` from the checkout and enter the owner's email at the prompt. `rer dev` opens signed in automatically, including with the legacy `--login` flag. Local mail is silently suppressed. A hosted installation sends client and manager invitations through its configured mail provider.
@@ -62,9 +64,13 @@ Worker `construction-plinth`, project `construction/plinth`, edition `plinth`, l
 
 Plinth exposes the shared Base agent door at `/mcp`, canonical OAuth resource metadata, `/api/rer/agent-policy`, and `/agents`. Business sponsors bind through signed Business person IDs to current native accounts. Native role, custom permission and job grants still apply. Local credentials retain their draft-only scope. Read the [agent door guide](docs/AGENT-DOOR.md) for the registry and boundaries.
 
+## Adapt Plinth for your company
+
+Start with [the adaptation guide](docs/ADAPTING.md) for installed branding, job fields and workflow rules. [Saltmarsh Outdoor Co.](examples/saltmarsh-outdoor/README.md) is a worked example of a small Maine retailer tracking custom gear service jobs.
+
 ## Development
 
-`rer describe` lists supported commands; `rer check` validates the command contract. `rer verify` builds and runs the integration tests and hosted-output checks; build and deploy do not run tests. CI has one **Verify** workflow per pushed commit, capped below 200 tests. See [ACCEPTANCE.md](ACCEPTANCE.md), [source reuse](docs/REUSE.md) and [the command contract](SEED-COMMAND-CONTRACT.md).
+`rer describe` lists supported commands. `rer check` validates the command contract. `rer verify` is the local entry point for the build, integration tests and hosted-output checks. The **Verify** workflow also checks the edition lock, uses the adopted Base agent-door runner and runs installed browser journeys. The integration suite is capped below 200 tests. See [ACCEPTANCE.md](ACCEPTANCE.md), [source reuse](docs/REUSE.md) and [the command contract](SEED-COMMAND-CONTRACT.md).
 
 This edition started from committed Base `fc0e1041efa55771142bbb57c4ab4743147e264d` and pins published `@runeditrun/rer` **0.2.143**. The Base auth, installer, import kit, archive and deployment paths are reused. The run site wears the desk-approved look (the stepladder mark, Inter, chalk-line blue, oxblood and sea-glass; tokens in `public/site/theme.css`); setup and the workspace keep Albert Sans until their own round.
 

@@ -2,7 +2,7 @@ import { Field } from './shared'
 import type { ReportColumn, ReportFieldDefinition, ReportFieldValue } from '../plinth/report-field-model'
 export function fieldInput(column: ReportColumn, value: ReportFieldValue | undefined, name = column.id) {
  if(column.type==='boolean')return <label>{column.name}<select name={name} defaultValue={value===undefined||value===null?'':String(value)}><option value="">Not set</option><option value="true">Yes</option><option value="false">No</option></select></label>
- return <Field label={column.name+(column.type==='money'?' (integer cents)':'')} name={name} type={column.type==='date'?'date':column.type==='number'||column.type==='money'?'number':'text'} step={column.type==='number'?'any':undefined} required={false} defaultValue={value===undefined||value===null?'':typeof value==='object'?String(value.amount_cents):String(value)} />
+ return <Field label={column.name+(column.type==='money'?' (integer cents)':'')} name={name} type={column.type==='date'?'date':column.type==='number'||column.type==='money'?'number':'text'} step={column.type==='number'?'any':undefined} required={false} maxLength={column.type==='text'?4000:undefined} defaultValue={value===undefined||value===null?'':typeof value==='object'?String(value.amount_cents):String(value)} />
 }
 export function fieldFormValue(column: ReportColumn, raw: FormDataEntryValue|null, currency='USD'): ReportFieldValue {
  const value=String(raw??'');if(!value)return null

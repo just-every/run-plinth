@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { api, initials } from './shared'
 import { Icon, type IconName } from './icons'
+import { appearance } from '../appearance'
 
 export type View = 'meetings' | 'plans' | 'jobs' | 'imports' | 'people' | 'audit' | 'customers' | 'leads' | 'vendors' | 'trade' | 'rfis' | 'punch' | 'bids' | 'todos' | 'subcontractor-records' | 'documents'
 export type Me = { displayName: string; email: string; role: string }
@@ -13,7 +14,7 @@ export function Rail({ view, role, roleName, me, jobs, selected, open, onView, o
   const manager = role === 'owner' || role === 'admin' || role === 'manager'
   const item = (to: View, icon: IconName, label: string, badge?: number) => <li><button aria-current={view === to && (to !== 'jobs' || !selected) ? 'page' : undefined} className={view === to ? 'is-active' : undefined} onClick={() => onView(to)}><Icon name={icon} />{label}{badge !== undefined && <span className="rail-count">{badge}</span>}</button></li>
   return <aside className={`rail${open ? ' is-open' : ''}`} aria-label="Workspace" role={open ? 'dialog' : undefined} aria-modal={open ? true : undefined}>
-    <div className="rail-top"><a className="lockup" href="/app"><img src="/brand/mark.svg" alt="" /><span data-rer-name>Plinth</span></a><button className="icon-button rail-close" aria-label="Close menu" data-tip="Close menu" onClick={onClose}><Icon name="close" /></button></div>
+    <div className="rail-top"><a className="lockup" href="/app"><img src="/brand/mark.svg" alt="" /><span data-rer-name>{appearance.name}</span></a><button className="icon-button rail-close" aria-label="Close menu" data-tip="Close menu" onClick={onClose}><Icon name="close" /></button></div>
     <ul className="rail-nav">
       {item('jobs', 'folder', 'Jobs', jobs.length)}
       {item('todos','folder','My to-dos')}
@@ -42,7 +43,7 @@ export function Rail({ view, role, roleName, me, jobs, selected, open, onView, o
 export function TopBar({ query, onQuery, onMenu, onNew, manager }: { query: string; onQuery: (value: string) => void; onMenu: () => void; onNew: () => void; manager: boolean }) {
   return <header className="topbar">
     <button className="icon-button menu-button" aria-label="Open menu" data-tip="Open menu" onClick={onMenu}><Icon name="menu" /></button>
-    <a className="lockup topbar-lockup" href="/app"><img src="/brand/mark.svg" alt="" /><span>Plinth</span></a>
+    <a className="lockup topbar-lockup" href="/app"><img src="/brand/mark.svg" alt="" /><span data-rer-name>{appearance.name}</span></a>
     <div className="search"><Icon name="search" /><label className="visually-hidden" htmlFor="job-search">Search jobs</label><input id="job-search" role="searchbox" type="text" value={query} onChange={e => onQuery(e.target.value)} placeholder="Search job records" />{query && <button type="button" className="icon-button search-clear" aria-label="Clear search" data-tip="Clear search" onClick={() => onQuery('')}><Icon name="close" /></button>}</div>
     <p className="today">{new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).replace(',', '')}</p>
     {manager && <button className="primary new-job" onClick={onNew}><Icon name="plus" />New job</button>}
