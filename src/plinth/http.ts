@@ -62,6 +62,7 @@ import { invoiceAction, invoiceProjection, invoiceBalance, depositLiability, inv
 import { remittanceAction, remittanceFields, receivables } from './remittances'
 import { sendInvoice } from './invoice-send'
 import { jobMailResponse } from './mail-http'
+import { clientTimelineResponse } from './client-timeline'
 import { jobPayResponse, payPublicResponse } from './pay-http'
 import { mailPublicResponse } from './mail-events'
 import { configureRetainage, releaseRetainage, currentRetainageBalance } from './retainage'
@@ -180,6 +181,7 @@ export async function nativePlinth(request:Request,original:Bindings,actor:Actor
  if(parts.length===1){if(method==='GET'){const all=await jobs(env.DB),allowed=actor.role==='member'?await Promise.all(all.map(job=>clientAccess(env.DB,job,actor.email))):all.map(job=>assignedJob(actor,job));const shown=all.filter((job,i)=>allowed[i]);return json({role:role(actor),...(actor.permissions?{role_name:actor.permissions.name}:{}),jobs:(await named(env.DB,shown)).map(job=>display(job,actor)),...(actor.role==='member'||isTeamRole(actor.role)&&actor.role!=='project_manager'||actor.permissions&&!actor.permissions.financial?{}:{currency_totals:currencyTotals(shown)})})}if(method==='POST'){requireManager(actor);const input=await body(request),clock=await readClock(env.DB),job=emptyJob(input,actor,(await company(env.DB))?.time_zone);if(input.customer_id)await linkCustomer(env.DB,job,actor,input);await insertJob(env.DB,actor,job,clock);return json({job,role:role(actor)},201)}return json({error:'method_not_allowed'},405)}
  // Observe the installation clock before reading any cross-job schedule state.
  const clock=await readClock(env.DB),previous=await jobOf(env.DB,actor,parts[1])
+ const timeline=await clientTimelineResponse(request,env.DB,previous,actor,parts,clock);if(timeline)return timeline
  if(parts[2]==='recovery-evidence')return json(await recoveryEvidenceResponse(env.DB,previous,actor,parts,method,method==='POST'?await body(request):undefined))
  if(actor.role==='member'){const feature=clientRouteFeature(parts[2]);if(feature)requirePortalFeature(previous,'client',feature)}
  if(parts[2]==='room-boards'&&method==='GET'){
