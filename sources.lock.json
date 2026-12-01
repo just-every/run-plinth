@@ -109,7 +109,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "3875f183f36d21ab8ff196e7cafe5ff9741a614c78e77d9e80749bfd2d4e5802",
+      "sha256": "9b8c341f037fb5f929982a7c9ea7d119d0aad6545a13a428246efd00325cac90",
       "executable": false
     },
     ".gitignore": {
@@ -137,7 +137,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "50f885318fd42fbea8be62ee50ac0d9ac04719b889fee206d95c8036ff4eff98",
+      "sha256": "14c0c7a876c6bf36dfac77a7914057ee0c19f56ac55ad3671cb712044adcc091",
       "executable": false
     },
     "composition.lock.json": {
@@ -589,7 +589,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "5e9419f5e4ce75ba7f478f94ed40ec799d32c3321f14114b654969d2e68d401d",
+      "sha256": "afd0c62ab1a6f68816b40b96cb38db801c17956e2e5cc8726d27b7abe360ed46",
       "executable": false
     },
     "packaging.json": {
@@ -597,7 +597,7 @@
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "0e7551cff3ab78e4a6fcc03c8bbc6a295bf1199dbc5ec97c70ce1c4d3c991440",
+      "sha256": "10fb96ee0aac40950c459bce232eed0a3f5ecd6b2dea43c07d19ae3c0d16705d",
       "executable": false
     },
     "public/apple-touch-icon.png": {
@@ -853,11 +853,11 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "3db3957563c18a47caacbef6005c28fe28016736d18a9d94b96ca2d77be59f7c",
+      "sha256": "06498b54448356d120dfabdf614d9a56a8feebd1b726d8d1a38f888651544d25",
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "6692abb50fce94147a68ac297a53512976845ec6013a827060f60cfd32d7ae65",
+      "sha256": "acc0cf5ba7eee3538cccf34b9bec565f1f63749bda9d67f6f12de67acad09991",
       "executable": false
     },
     "rer-project.json": {
@@ -1101,7 +1101,7 @@
       "executable": false
     },
     "scripts/verify/installed.mjs": {
-      "sha256": "4bf5db7fbb4dfd71888a99f342d1cddd30ea5e572df03fa0c08d2edc395df17b",
+      "sha256": "7b25b5fa554aefcde04ae7b64eb64ba3b83b41862246ec7b9f457acbdb12b74d",
       "executable": false
     },
     "scripts/verify/native-signin.mjs": {
@@ -1109,7 +1109,7 @@
       "executable": false
     },
     "scripts/verify/provider-edge.mjs": {
-      "sha256": "91ffffcc3649ac143d81164dc620617e21d361f0497a78bf713c54ef3e4c69d1",
+      "sha256": "d478bac7e19bef722712a09cdd971dde21272460a3a92ece15c5943e67d1ac1a",
       "executable": false
     },
     "scripts/verify/test-budget.mjs": {
@@ -1121,7 +1121,7 @@
       "executable": false
     },
     "seed.json": {
-      "sha256": "9391daa545d154815020d450bce9f5ddb300db388406fa6c2d524e61233ef720",
+      "sha256": "5c9fbc7fa5422ae000d3f370b43d8b23696698ad3afb5a50354daa0d89a4b234",
       "executable": false
     },
     "src/appearance.ts": {
@@ -3553,7 +3553,7 @@
       "executable": false
     },
     "src/plinth/continuity-notice.ts": {
-      "sha256": "fc45a1ad6a7361205e4016c8522a3d5a094efc18e400a2b0bc1d8b693eb9191f",
+      "sha256": "f75052ad5a093d812886bf09046bfa90d8abed4797cd83229697357d3c410ab0",
       "executable": false
     },
     "src/plinth/continuity.ts": {
@@ -4073,7 +4073,7 @@
       "executable": false
     },
     "src/plinth/report-schedule.ts": {
-      "sha256": "efea1b002601881dd8e8f82344776d1c7eac26cd316d39b80e83b6508b71159b",
+      "sha256": "fb37b9117843f515347b37e4e7b89eb8d3b3586121b75b21427f6d8839e9936b",
       "executable": false
     },
     "src/plinth/report-store.ts": {
@@ -4265,7 +4265,7 @@
       "executable": false
     },
     "src/plinth/sov-document.ts": {
-      "sha256": "dfeb0c3c35c4b4064a917f8bd4f2201bb0f9a137ea46ae969844c3d929c68727",
+      "sha256": "f730d6740d6e93d6fa1de039d4c0107a9ce6b6b1ed64e936c030cfe41b19ba7c",
       "executable": false
     },
     "src/plinth/sov-model.ts": {
@@ -4357,7 +4357,7 @@
       "executable": false
     },
     "src/plinth/todo-notices.ts": {
-      "sha256": "1a49860b0f37393fbaae1b4725044ba7e998ebcdcf6f3649fb833b6faa8be67e",
+      "sha256": "b0aa652deb31ddeeb6c938a69916de4fef5595934e0805b7c0874ff4b383de23",
       "executable": false
     },
     "src/plinth/todo-store.ts": {
@@ -4941,7 +4941,7 @@
       "executable": false
     },
     "src/ui/decisions.tsx": {
-      "sha256": "34bb837ed3a29be6756f37a7bbab02a0ab07b839c18fec44ae22ffe83d4fe69d",
+      "sha256": "f06b57db350fdd15d040eaec23ef7c6cdca763fed3163426dd8b409c31f9eb13",
       "executable": false
     },
     "src/ui/drawing-recognition.tsx": {
@@ -5337,7 +5337,7 @@
       "executable": false
     },
     "src/ui/workspace-shell.css": {
-      "sha256": "dd68766ff7493a668257836303be768f78103c9e7d0b53015cfefb5002aa389d",
+      "sha256": "a5f07c9cb2ea1cdf03cf26a0e2674dd39fb0228a1002eb5ad4866eac2e55ba00",
       "executable": false
     },
     "src/ui/workspace.css": {

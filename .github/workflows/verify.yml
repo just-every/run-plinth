@@ -55,6 +55,8 @@ jobs:
       - run: npm install --global pnpm@10.12.4
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Set the company name this installation is built with
+        run: node -e "const f='src/branding.json',b=JSON.parse(require('fs').readFileSync(f,'utf8'));b.name='Ashgrove Builders';require('fs').writeFileSync(f,JSON.stringify(b,null,2)+'\n')"
       - run: pnpm run build
       - name: Exercise emitted Worker and native sign-in at 1440 and 390
         run: perl -e 'alarm 1200; exec @ARGV' -- node scripts/verify/installed.mjs ${{ matrix.journey }}

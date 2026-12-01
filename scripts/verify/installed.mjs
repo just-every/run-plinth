@@ -57,6 +57,11 @@ try {
  await page.getByRole('checkbox').check()
  await page.getByRole('button', { name: 'Finish setup', exact: true }).click()
  await page.waitForURL('**/app')
+ // The workspace carries the name setup saved in src/branding.json (CI builds with a company name that is not the seed's).
+ const brand = JSON.parse(await readFile('src/branding.json', 'utf8')).name
+ await page.locator('.rail .lockup').waitFor()
+ assert.equal((await page.locator('.rail .lockup').innerText()).trim(), brand, 'The signed-in shell names the company')
+ assert.ok((await page.title()).startsWith(brand), 'The browser title names the company')
  await owner.storageState({ path: ownerState })
  await requireStatus(await post('/auth/invite', { email: 'client@dev.localhost', displayName: 'Synthetic Plinth client', role: 'member', returnTo: '/app' }), 202, 'Native client invitation', worker)
  const client = await browser.newContext(), clientPage = await client.newPage()

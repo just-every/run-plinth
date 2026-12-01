@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.1 (2 Dec 2026)
+
+The signed-in rail and top bar, browser titles, agent strip, payment application title and staff email subjects use the application name saved during setup (`src/branding.json`). The header makes room for longer names.
+
+- Pins rer 0.2.161.
+
 ## 0.1.0 (27 Nov 2026)
 
 First published release.

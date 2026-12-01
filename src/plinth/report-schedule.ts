@@ -17,6 +17,7 @@ import { warrantyDay, warrantyOccurrence } from './warranty-schedule'
 import { nextDate } from './time-zone'
 import { drawPacket } from './report-packet'
 import { reportRecords } from './report-records'
+import branding from '../branding.json'
 
 export interface ReportDelivery { id:string; due_on:string; generated_at:string; status:string; label:string; content:unknown; provider_message_id?:string }
 export interface ReportSchedule {
@@ -123,7 +124,7 @@ export async function dispatchReportSchedules(original:Bindings,now:number){
     const optional=await optionalNotice(env,s.recipient_email),link=new URL('/api/plinth/report-schedules/'+s.id+'/downloads/'+delivery.id,env.AUTH_ORIGIN).href
     const current=await loadWarrantyJob(env.DB,job.id) as ReportJob|null,currentSchedule=current?.report_schedules?.find(r=>r.id===s.id),fresh=current&&currentSchedule?await guards(env.DB,current,currentSchedule):null
     need(current&&fresh,'Report authority changed',409,'conflict');await checkWarrantySend(env.DB,current,await readClock(env.DB),fresh)
-    const message=await sender.send({deliveryId:delivery.id,from:env.MAIL_FROM,to:[s.recipient_email],subject:'Your scheduled Plinth '+(s.kind==='digest'?'manager digest':'draw packet'),text:'Sign in to download your permission-scoped report: '+link+(optional?.text??''),html:'<p><a href="'+link+'">Sign in to download your scheduled report</a></p>',headers:{},...(optional?.unsubscribe?{unsubscribe:optional.unsubscribe}:{})})
+    const message=await sender.send({deliveryId:delivery.id,from:env.MAIL_FROM,to:[s.recipient_email],subject:'Your scheduled '+branding.name+' '+(s.kind==='digest'?'manager digest':'draw packet'),text:'Sign in to download your permission-scoped report: '+link+(optional?.text??''),html:'<p><a href="'+link+'">Sign in to download your scheduled report</a></p>',headers:{},...(optional?.unsubscribe?{unsubscribe:optional.unsubscribe}:{})})
     outcome=statusOf(message);if('providerMessageId' in message)providerId=String(message.providerMessageId)
    }
   }catch(error){outcome=error instanceof DomainError&&error.code==='conflict'?{status:'cancelled',label:'Report authority changed; no message was sent'}:{status:'unknown',label:'Provider outcome unknown. No automatic resend.'}}
