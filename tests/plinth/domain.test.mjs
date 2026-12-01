@@ -557,10 +557,14 @@ test('Receiver delivery refuses unsafe configured addresses and never follows re
  } finally { await f.close() }
 })
 
-test('Receiver credential and scoped job grants must be current and can be explicitly regranted', async () => {
+test('Receiver delivery keeps payloads private and requires current credential and job grants', async () => {
  const {connectorFixture} = await import('./connector-support.mjs'), f = await connectorFixture()
  try {
-  assert.equal((await f.deliver()).value.status, 'accepted')
+  const result = await f.deliver(undefined, {confirm: true, job: f.job, body: {description: 'Private record body', amount_cents: 123456}})
+  assert.equal(result.value.status, 'accepted')
+  const payload = JSON.parse(f.received[0].raw)
+  assert.deepEqual(payload, {api_version: '1', id: f.event.id, job_id: f.job.id, job_version: f.event.job_version, type: f.event.type, subject_id: f.event.subject_id, created_at: f.event.created_at})
+  for (const privateValue of ['Private record body', '123456', f.job.name, f.job.client_email, f.job.address]) assert.ok(!f.received[0].raw.includes(privateValue))
   assert.equal((await f.post(`/agent-credentials/${f.credential.id}/revoke`)).status, 200)
   assert.equal((await f.deliver()).status, 403); assert.equal(f.received.length, 1)
   await f.agent()
@@ -574,17 +578,6 @@ test('Receiver credential and scoped job grants must be current and can be expli
   assert.equal((await f.deliver(narrowed.subscription.id)).status, 404); assert.equal(f.received.length, 2)
   const restored = await f.create({credential_id: replacement.id})
   assert.equal((await f.deliver(restored.subscription.id)).value.status, 'accepted'); assert.equal(f.received.length, 3)
- } finally { await f.close() }
-})
-
-test('Receiver payloads disclose references only even when the caller submits a record body', async () => {
- const {connectorFixture} = await import('./connector-support.mjs'), f = await connectorFixture()
- try {
-  const result = await f.deliver(undefined, {confirm: true, job: f.job, body: {description: 'Private record body', amount_cents: 123456}})
-  assert.equal(result.value.status, 'accepted')
-  const payload = JSON.parse(f.received[0].raw)
-  assert.deepEqual(payload, {api_version: '1', id: f.event.id, job_id: f.job.id, job_version: f.event.job_version, type: f.event.type, subject_id: f.event.subject_id, created_at: f.event.created_at})
-  for (const privateValue of ['Private record body', '123456', f.job.name, f.job.client_email, f.job.address]) assert.ok(!f.received[0].raw.includes(privateValue))
  } finally { await f.close() }
 })
 
