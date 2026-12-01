@@ -250,6 +250,12 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     await field('/consent',{consent:true},fieldWorker)
     await field('/location',{latitude:44.000123,longitude:-73.000123},fieldWorker)
     await field('/location',{latitude:44.123456,longitude:-73.123456},fieldWorker)
+    const fieldRate=(await field('/rates',{employee_id:fieldPerson.id,hour_cents:3000,burden_bps:2000,overtime_bps:15000,human_reviewed:true,reference:'Reviewed archive field rate'})).record
+    const shift={dated_on:'2026-11-02',cost_code:'01-100',activity:'Archive framing shift',minutes:300,break_minutes:30,classification:'regular',reason:'Recorded by crew'}
+    const {record:{id:shiftId}}=await field('',shift,fieldWorker)
+    await field(`/${shiftId}/correct`,{...shift,cost_code:'06-100',minutes:270,reason:'Corrected shift duration and cost code'},fieldWorker)
+    const archivedShift=(await field(`/${shiftId}/approve`,{})).record
+    assert.equal(archivedShift.approval.amount_cents,14400)
     const archivedField=(await f.json(`/api/plinth/jobs/${c.job.id}/time`,{cookie:fieldWorker})).value
     assert.equal(archivedField.location_choice.inside,false);assert.equal(archivedField.location_choice.reminder.kind,'clock_out')
     // Native connector secrets stay installation-local while draft replay identity travels with its job.
@@ -323,6 +329,8 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
       const field=JSON.parse(rows(exported).find(r=>r.table==='pl_jobs'&&r.row.id===costJobId).row.data).field_time
       assert.deepEqual(field.location_choices,[archivedField.location_choice],'FIELD-002 retains only explicit consent and the latest inside state and reminder')
       assert.deepEqual(Object.keys(field.location_choices[0]).sort(),['by','consent','employee_id','inside','reminder'])
+      assert.deepEqual(field.rates,[fieldRate],'FIELD-002 retains the reviewed rate and evidence')
+      assert.deepEqual(field.entries,[archivedShift],'FIELD-002 retains the original shift, exact correction, approval and cost source')
     }
     for(const records of [original,restored]){
       const recovered=JSON.parse(rows(records).find(r=>r.table==='pl_jobs'&&r.row.id===recoveryArchive.c.job.id).row.data)
@@ -554,6 +562,6 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
 
     await cp(after,join(erased,'after-erasure.rer'))
     const refused=command(erased,'import','--input',before,'--journal','after-erasure.rer','--yes')
-    assert.equal(refused.status,4); assert.match(refused.stdout+refused.stderr,/erasure_epoch/)
+    assert.equal(refused.status,4,refused.stdout+refused.stderr); assert.match(refused.stdout+refused.stderr,/erasure_epoch/)
   } finally { if(f) await f.close(); await rm(folder,{recursive:true,force:true}) }
 })
