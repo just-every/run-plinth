@@ -2,7 +2,7 @@ import { productSource, productStatus } from './product-source'
 import { object } from './model'
 import { requireJobManager } from './auth'
 import { active, find, need, recordApproval, stamp, text, usdOnly, type Actor, type Input, type Job } from './model'
-import { clientSelections, decisionHeld, selected, selectionRevision, selectionTracker } from './selection-model'
+import { clientSelections, decisionHeld, selected, selectionRevision, selectionScheduleCase, selectionTracker } from './selection-model'
 
 export function revisionWithProducts(job:Job,input:Input,actor:Actor,revision:number){const result=selectionRevision(input,actor,revision);for(const [i,option] of result.options.entries()){const raw=object((input.options as unknown[])[i]);if(raw.product_id!==undefined)option.product_source=productSource(job,raw.product_id,raw.product_revision_id);else if(raw.product_source!==undefined){const source=object(raw.product_source);option.product_source=productSource(job,source.product_id,source.id)}}return result}
 
@@ -51,6 +51,18 @@ export function selectionOrderInput(job: Job, selectionId: string, revisionId: s
  const { revision, option } = selected(job, selectionId, revisionId)
  return { supplier: option.supplier, description: `${revision.room}: ${revision.category} — ${option.name}. ${option.specifications}`, source: { kind: 'selection', selection_id: selectionId, revision_id: revisionId }, lines: [{ description: option.name, cost_code: revision.cost_code, quantity: '1', unit: 'selection', unit_cents: option.price_cents }], ...(input.vendor_email ? { vendor_email: input.vendor_email } : {}), ...(input.promised_on ? { promised_on: input.promised_on } : {}) }
 }
-export function selectionProjection(job: Job, client: boolean) {
- return (client ? clientSelections(job) : job.selections ?? []).map(s => ({ ...s, revisions: s.revisions.map(r => ({ ...r, ...(!client?{options:r.options.map(o=>({...o,...(o.product_source?{product_notices:productStatus(job,o.product_source)}:{})}))}:{}), procurement: selectionTracker(job, s.id, r.id) })) }))
+export function selectionProjection(job: Job, client: boolean, scheduleVisible = !client) {
+ const selections = job.selections ?? []
+ const shown = client ? clientSelections(job) : selections
+ return shown.map(s => {
+  const source = client ? find(selections, s.id) : s
+  return { ...s, ...(!scheduleVisible ? { installation_task_id: undefined } : {}), revisions: s.revisions.map(r => {
+   const procurement = selectionTracker(job, s.id, r.id, !client && !!source.installation_task_id)
+   const current = source.revisions.at(-1)!
+   const schedule_case = r.id === current.id ? selectionScheduleCase(job, source, current, procurement, client) : undefined
+   if (schedule_case && !scheduleVisible) delete schedule_case.installation
+   const options = client ? r.options : r.options.map(o => ({ ...o, ...(o.product_source ? { product_notices: productStatus(job, o.product_source) } : {}) }))
+   return { ...r, options, procurement, schedule_case }
+  }) }
+ })
 }

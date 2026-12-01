@@ -59,7 +59,9 @@ function lineState(order: Order) {
 export function fulfillment(order: Order): PoFulfillment {
  const received = sum(order.receipts.map(r => r.amount_cents)), returned = sum((order.returns ?? []).map(r => r.amount_cents)), freight = sum((order.shipments ?? []).map(s => s.freight_cents)), net = received - returned
  const lines = lineState(order).map(s => ({ line_id: s.line.id, ordered: show(s.ordered), received: show(s.received - s.returned), returned: show(s.returned), outstanding: show(s.ordered - s.received + s.returned) }))
- const delivery_status = order.status === 'draft' ? 'draft' : order.status === 'cancelled' ? 'cancelled' : net >= order.amount_cents ? 'received' : net > 0 ? 'partially_received' : order.shipments?.length ? 'shipped' : order.acknowledgment ? 'acknowledged' : 'issued'
+ const complete = lines.length ? lines.every(l => l.outstanding === '0') : net >= order.amount_cents
+ const partial = lines.length ? lines.some(l => l.received !== '0') : net > 0
+ const delivery_status = order.status === 'draft' ? 'draft' : order.status === 'cancelled' ? 'cancelled' : complete ? 'received' : partial ? 'partially_received' : order.shipments?.length ? 'shipped' : order.acknowledgment ? 'acknowledged' : 'issued'
  return { delivery_status, commitment_cents: order.amount_cents, received_cents: net, returned_cents: returned, outstanding_cents: order.amount_cents - net, freight_cents: freight, lines }
 }
 /** Line receipts and returns price at the line's unit price: a receipt never exceeds what is outstanding and a return never exceeds what was kept. */

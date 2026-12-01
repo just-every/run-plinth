@@ -2,6 +2,118 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createActiveJob, createFixture } from './helpers.mjs'
 
+test('AGENT-004 — a booked tile installation moves the decision cutoff, and a linked PO closes the case only on full receipt', async () => {
+ const f = await createFixture({ now: Date.parse('2026-11-06T15:00:00Z') })
+ try {
+  const email = 'tile-client@example.com'
+  const client = await f.invite(email, 'Tile client'), foreign = await f.invite('other-tile-client@example.com'), token = await f.agent()
+  const created = await f.json('/api/plinth/jobs', { method: 'POST', cookie: f.owner, body: { name: 'Primary bath tile', client_email: email, time_zone: 'America/New_York' } })
+  assert.equal(created.status, 201)
+  let job = created.value.job
+  const root = `/api/plinth/jobs/${job.id}`
+  const act = async (path, body = {}, session = { cookie: f.owner }) => {
+   const response = await f.json(root + path, { method: 'POST', ...session, body: { expected_version: job.version, ...body } })
+   if (response.status === 200 && response.value.job) job = response.value.job
+   return response
+  }
+  const save = async (...args) => { const response = await act(...args); assert.equal(response.status, 200, JSON.stringify(response.value)); return response.value }
+  const read = (path = '', cookie = f.owner) => f.json(root + path, { cookie })
+  const refresh = async () => { job = (await read()).value.job }
+  await save('/quotes', { lines: [{ description: 'Primary bath renovation', quantity: 1, unit_cents: 1_000_000 }] })
+  await save(`/quotes/${job.quotes[0].id}/accept`, { method: 'signed', evidence: 'Signed renovation scope', schedule_choice: { kind: 'none', reason: 'Book tile separately' } })
+  const booking = { trade: 'Tile installer', description: 'Install primary bath wall tile', start: '2026-11-30T01:00:00Z', end: '2026-11-30T03:00:00Z' }
+  const task = (await save('/schedules', booking)).record
+  const draftTask = (await save('/schedules', { ...booking, trade: 'Draft crew' }, { token })).record
+  const otherJob = await createActiveJob(f, 'Unrelated tile job', 'other-tile-client@example.com')
+  const other = await f.json(`/api/plinth/jobs/${otherJob.id}/schedules`, { method: 'POST', cookie: f.owner, body: { ...booking, trade: 'Separate crew', expected_version: otherJob.version } })
+  assert.equal(other.status, 200)
+
+  const options = [
+   { name: 'Sea-glass zellige', supplier: 'Lakeland Tile Supply', specifications: 'Handmade 4 × 4 in wall tile', price_cents: 426_000 },
+   { name: 'White subway', supplier: 'Lakeland Tile Supply', specifications: 'Glazed 3 × 6 in wall tile', price_cents: 352_000 },
+  ]
+  const terms = { room: 'Primary bath', category: 'Wall tile', allowance_cents: 380_000, cost_code: '09-300', decision_on: '2026-10-30', lead_days: 21, options }
+  const selection = (await save('/selections', terms)).record
+  const path = `/selections/${selection.id}`
+  const current = () => job.selections[0].revisions.at(-1)
+  const selectionAction = (action, input = {}, session) => save(`${path}/${action}`, { revision_id: current().id, ...input }, session)
+  await selectionAction('present')
+  const originalRevision = structuredClone(current())
+  const link = { revision_id: current().id, task_id: task.id }
+  assert.equal((await act(`${path}/installation`, link, { cookie: client })).status, 403)
+  assert.equal((await act(`${path}/installation`, link, { token })).status, 403)
+  assert.equal((await act(`${path}/installation`, { ...link, task_id: other.value.record.id })).status, 404)
+  assert.equal((await act(`${path}/installation`, { ...link, task_id: draftTask.id })).status, 409)
+  assert.equal((await act(`${path}/installation`, { ...link, expected_version: job.version - 1 })).status, 409)
+  await selectionAction('installation', { task_id: task.id })
+  const tracked = () => current().schedule_case
+  assert.deepEqual(tracked().installation, { description: booking.description, starts_on: '2026-11-29' })
+  assert.deepEqual(tracked().deadline, { latest_safe_on: '2026-11-08', lead_days: 21 })
+  assert.equal(tracked().status, 'open')
+  assert.match(tracked().reminder.message, /by 2026-11-08/)
+  assert.deepEqual(tracked().reminder.substitute, { option_id: current().options[1].id, price_difference_cents: -74_000 })
+  assert.equal(current().decision_on, originalRevision.decision_on, 'The presented revision retains its recorded date')
+  assert.equal((await read('', foreign)).status, 404)
+  const clientView = () => read('', client).then(r => r.value.job.selections[0])
+  let view = await clientView()
+  assert.equal(view.installation_task_id, undefined)
+  assert.deepEqual(view.revisions[0].schedule_case, { status: 'open', deadline: tracked().deadline })
+
+  const followup = (await read('/followup-rules')).value
+  const person = followup.recipients.find(p => p.email === email)
+  await save('/followup-rules', { kind: 'selection', mode: 'scheduled', starts_on: '2026-10-27', stop_on: '2026-12-31', recipients: [person.id], escalation_recipient: followup.owner_id, quiet_start: '20:00', quiet_end: '08:00', time_zone: 'America/New_York', approval_limit_cents: 500_000, steps: [{ after_days: 0, label: 'Tile decision reminder', escalate: false }], reason: 'Review the linked selection reminder', confirm: true })
+  await refresh()
+  const preview = async asOf => (await read(`/followup-rules/preview?as_of=${asOf}T15:00:00Z`)).value.actions[0]
+  assert.equal((await preview('2026-11-04')).reason, 'Recipient consent is off')
+  await save('/followup-consent', { kind: 'selection', allowed: true, confirm: true }, { cookie: client })
+  await refresh()
+  const initial = await preview('2026-11-04')
+  assert.equal(initial.due_on, '2026-11-01'); assert.equal(initial.status, 'eligible')
+  const calls = f.messages.length
+  await save(`/schedules/${task.id}/move`, { start: '2026-12-04T01:00:00Z', end: '2026-12-04T03:00:00Z' })
+  assert.equal(tracked().deadline.latest_safe_on, '2026-11-12')
+  assert.match(tracked().reminder.message, /by 2026-11-12/)
+  const moved = await preview('2026-11-04')
+  assert.equal(moved.key, initial.key); assert.equal(moved.due_on, '2026-11-05'); assert.equal(moved.reason, 'Step not due')
+  assert.equal((await preview('2026-11-06')).status, 'eligible')
+  assert.equal(f.messages.length, calls)
+
+  await selectionAction('substitute', { ...terms, options: [options[1]], option_id: current().options[0].id, unavailable_reason: 'Supplier reports the sea-glass lot unavailable', previous_available_on: '2026-11-25', available_on: '2026-11-24', specification_comparison: 'Glazed rectangular tile instead of square handmade tile', date_impact_days: -1 })
+  assert.equal(current().status, 'draft'); assert.equal(current().options[0].price_cents, 352_000)
+  assert.equal((await act(`${path}/present`, { revision_id: current().id })).value.error, 'substitution_review')
+  await selectionAction('present', { confirm_substitution: true })
+  await selectionAction('sign', { option_id: current().options[0].id, statement: 'I approve this exact white subway tile and price', confirm: true }, { cookie: client })
+  await refresh()
+  assert.equal(tracked().status, 'open'); assert.equal(tracked().reminder, undefined)
+  assert.equal((await preview('2026-11-06')).reason, 'Source resolved or held')
+  assert.equal(job.orders.length, 0); assert.equal(f.messages.length, calls)
+
+  const order = (await selectionAction('order', { vendor_email: 'tile-orders@example.com' })).record
+  const po = `/orders/${order.id}`, lineId = order.lines[0].id
+  assert.equal(current().procurement[0].delivery_status, 'draft')
+  assert.deepEqual((await clientView()).revisions.at(-1).procurement, [])
+  await save(`${po}/issue`)
+  assert.equal((await act(`${po}/send`, {}, { token })).status, 403)
+  await save(`${po}/send`)
+  assert.equal(f.messages.length, calls + 1)
+  await save(`${po}/acknowledge`, { by_name: 'Supplier dispatch', reference: 'Vendor acknowledgment T14', acknowledged_on: '2026-11-06', promised_on: '2026-11-24' })
+  assert.equal(tracked().status, 'open')
+  assert.equal(current().procurement[0].delivery_status, 'acknowledged')
+  const receipt = { lines: [{ line_id: lineId, quantity: '0.5' }], reference: 'Tile delivery ticket' }
+  assert.equal((await act(`${po}/receive`, receipt, { token })).status, 403)
+  await save(`${po}/receive`, receipt)
+  await refresh()
+  assert.equal(tracked().status, 'open')
+  view = await clientView()
+  assert.deepEqual(view.revisions.at(-1).procurement[0], { order_id: order.id, delivery_status: 'partially_received', acknowledged_on: '2026-11-06', promised_on: '2026-11-24', quantities: [{ ordered: '1', received: '0.5', returned: '0', outstanding: '0.5' }] })
+  await save(`${po}/receive`, { ...receipt, reference: 'Final tile delivery ticket' })
+  await refresh()
+  assert.equal(tracked().status, 'closed')
+  assert.equal((await clientView()).revisions.at(-1).schedule_case.status, 'closed')
+  assert.equal(job.orders[0].receipts.at(-1).recorded_by.role, 'owner')
+ } finally { await f.close() }
+})
+
 test('CLIENT-002 — room allowances, exact client signatures, immutable replacements and signed-choice PO fulfillment through public HTTP', async () => {
  const f = await createFixture()
  try {

@@ -14,6 +14,7 @@ import { invoiceBalance } from './invoices'
 import { suppression } from './mail-store'
 import { day } from './purchase-order-model'
 import { wallClock, nextDate, timeZone } from './time-zone'
+import { decisionHeld, selectionDeadline } from './selection-model'
 import type { FollowupKind, FollowupRevision, FollowupSource, FollowupAction } from './followup-model'
 const kinds:FollowupKind[]=['estimate','selection','collection']
 const state=(job:Job)=>job.followup??{rules:[],consents:[]}
@@ -25,7 +26,15 @@ const dateAt=(at:string,zone:string)=>wallClock(Date.parse(at),zone).date
 /** The live sources are read afresh; no preview can keep a resolved source eligible. */
 export function followupSources(job:Job):FollowupSource[]{
  const quotes=job.quotes.slice(-1).map(q=>({id:q.id,revision:String(q.revision),kind:'estimate' as const,title:'Estimate revision '+q.revision,event_on:dateAt(q.prepared_by.at,job.time_zone??'UTC'),scheduled_on:dateAt(q.prepared_by.at,job.time_zone??'UTC'),amount_cents:q.total_cents,outstanding:q.status==='draft'&&job.status==='quoting'}))
- const selections=(job.selections??[]).flatMap(s=>{const r=s.revisions.at(-1);return !r||r.status==='draft'?[]:[{id:s.id,revision:r.id,kind:'selection' as const,title:r.room+' · '+r.category,event_on:dateAt(r.presented_by!.at,job.time_zone??'UTC'),scheduled_on:r.decision_on,amount_cents:Math.max(r.allowance_cents,...r.options.map(o=>o.price_cents)),outstanding:r.status==='presented'&&!s.decisions?.some(d=>d.revision_id===r.id&&['withdraw','dispute'].includes(d.kind))}]})
+ const selections=(job.selections??[]).flatMap(s=>{
+  const r=s.revisions.at(-1)
+  if (!r || r.status==='draft') return []
+  const schedule=selectionDeadline(job,s,r)
+  return [{id:s.id,revision:r.id,kind:'selection' as const,title:r.room+' · '+r.category,
+   event_on:dateAt(r.presented_by!.at,job.time_zone??'UTC'),scheduled_on:schedule?.deadline.latest_safe_on??r.decision_on,
+   ...(schedule?{remind_on:schedule.remind_on}:{}),amount_cents:Math.max(r.allowance_cents,...r.options.map(o=>o.price_cents)),
+   outstanding:r.status==='presented'&&!decisionHeld(s,r.id)&&(!s.installation_task_id||!!schedule)}]
+ })
  const invoices=(job.invoices??[]).filter(i=>i.issued).map(i=>({id:i.id,revision:i.number!,kind:'collection' as const,title:i.number+' · '+i.description,event_on:i.due_on,scheduled_on:i.due_on,amount_cents:Math.max(0,invoiceBalance(job,i).due_cents),outstanding:invoiceBalance(job,i).due_cents>0}))
  return [...quotes,...selections,...invoices]
 }
@@ -69,7 +78,7 @@ export async function followupPreview(db:D1Database,job:Job,asOf:number){
    const invoice=source.kind==='collection'?job.invoices!.find(i=>i.id===source.id):undefined
    const collection=invoice?collectionInvoice(job,invoice):undefined
    const source_revision=collection?await digest({balance:collection,original:invoice!.issued,receipts:invoice!.receipts,allocations:invoice!.deposit_applications,corrections:invoice!.corrections,write_offs:invoice!.write_offs}):source.revision
-   const anchor=r.mode==='event'?source.event_on:[source.scheduled_on,r.starts_on].sort().at(-1)!
+   const anchor=r.mode==='event'?source.event_on:[source.remind_on??source.scheduled_on,r.starts_on].sort().at(-1)!
    for(const step of r.steps){
     const due_on=nextDate(anchor,step.after_days)
     for(const id of step.escalate?[r.escalation_recipient]:r.recipients){

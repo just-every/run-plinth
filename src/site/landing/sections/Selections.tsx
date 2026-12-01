@@ -43,7 +43,7 @@ export function Selections() {
         <p className="card-foot"><Segs>{['Overage $460.00', 'e-signed by Ana Alvarez', <>Wed Oct 28, 9:14 pm <Tick /></>]}</Segs></p>
       </div>
       <div className="card deadline-card">
-        <h3><Segs>{['Latest safe decision', 'Fri Oct 30']}</Segs></h3>
+        <h3><Segs>{['Latest safe decision', 'Mon Nov 9']}</Segs></h3>
         <p className="muted"><Segs>{['3-week lead time', 'tile starts Mon Nov 30']}</Segs></p>
         <ol className="rail">{steps.map(([icon, text], i) => <li key={i}>{icon === 'done' ? <Done /> : <span className="rail-icon"><Icon name={icon} /></span>}<span>{text}</span></li>)}</ol>
       </div>
