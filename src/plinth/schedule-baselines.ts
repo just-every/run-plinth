@@ -114,12 +114,12 @@ export async function previewScheduleTemplate(job: BaselineJob, actor: Actor, in
  const preview = await previewSchedule(job, actor, await templateScheduleInput(job, template, input), all)
  return {...preview,digest:await templateDigest(preview.digest,template)}
 }
-export async function applyScheduleTemplate(job: BaselineJob, actor: Actor, input: Input, template: ScheduleTemplate, all: Job[]) {
+export async function applyScheduleTemplate(db: D1Database, job: BaselineJob, actor: Actor, input: Input, template: ScheduleTemplate, all: Job[]) {
  requireJobManager(actor)
  const proposal = await templateScheduleInput(job, template, input)
  const reviewed = await previewSchedule(job, actor, proposal, all)
  need(input.digest === await templateDigest(reviewed.digest,template),'The source template changed. Preview its current revision before applying.',409,'schedule_review')
- const preview = await publishSchedule(job, actor, { ...proposal, digest: reviewed.digest }, all)
+ const preview = await publishSchedule(db, job, actor, { ...proposal, digest: reviewed.digest }, all)
  const publication = job.approvals.at(-1)!
  job.schedule_template = { template_id: template.id, template_version: template.version, template_name: template.name, start: utc(input.start, 'start'), task_ids: await Promise.all(template.tasks.map(task => templateTaskId(job.id, template.id, task.id))), publication_id: publication.id, approved_by: stamp(actor) }
  recordApproval(job, actor, 'schedule.template', { id: template.id, prepared_by: template.revisions.at(-1)!.approved_by, revision: template.version }, { application: job.schedule_template, publication_id: publication.id })

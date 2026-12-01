@@ -105,7 +105,7 @@ export async function actSignedChange(db: D1Database, job: Job, actor: Actor, ro
   const plan={calendar:row.schedule.calendar,tasks:row.schedule.tasks}
   const preview=await previewSchedule(job,actor,plan,all)
   need(canonical(preview.tasks.map(({prepared_by,revision,updated_at,...t})=>t))===canonical(row.schedule.tasks.map(({prepared_by,revision,updated_at,...t})=>t)),'Reviewed schedule changed',409,'change_schedule')
-  await publishSchedule(job,actor,{...plan,digest:preview.digest},all)
+  await publishSchedule(db, job,actor,{...plan,digest:preview.digest},all)
   const billing=object(input.billing),claim=prepareClaim(job,actor,{description:'Draft billing for signed change: '+row.document.scope,...billing})
   need(claim.sov,'A coded draft billing application is required');linkContinuityClaim(job,claim)
   const invoice=await invoiceAction(db,job,actor,{kind:'milestone',source_application_id:claim.id,recipient_email:client.email,description:'Signed change: '+row.document.scope,due_on:billing.due_on,terms:billing.terms})

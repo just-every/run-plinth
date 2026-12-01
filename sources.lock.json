@@ -121,7 +121,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "8fd9b51403db5fa0778738caf9042288d2be48a9d075e4167138191faf9ff6e0",
+      "sha256": "4db5d55d43026013ad6a9433c6549c10127f1a7a23aed331b854a640c2f6fa27",
       "executable": false
     },
     "agent-surface.json": {
@@ -145,7 +145,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "657cf7b86aa3ff17adf108e88b824ddcacd2666d35c8783e1e9e04b7272a8a22",
+      "sha256": "48194286e43f485f3552960293fbb1402bed9bf5aa114f7dd22553384b4ead23",
       "executable": false
     },
     "DEMO.md": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/CLAIMS.md": {
-      "sha256": "6740576c9d08f787bce6c08d4734d81e653fa0dbaf086f8e91ef307b98364587",
+      "sha256": "e0540548710cad5bbc5cd3130ee8404dbb6fe11a3fead5eb5ced7970225ffbf8",
       "executable": false
     },
     "docs/COLLECTION-REVIEWS.md": {
@@ -285,7 +285,7 @@
       "executable": false
     },
     "docs/SCHEDULING.md": {
-      "sha256": "0e435854f069139cddd098239c47eaf257a29afc6d6389f2e53fdd7932ba5d23",
+      "sha256": "23e9bb7829a4044bc884cdd6bbe24cbf60505bfa8a0cf2d00919f5bdc087b9be",
       "executable": false
     },
     "docs/SIGNED-CHANGES.md": {
@@ -1073,7 +1073,7 @@
       "executable": false
     },
     "scripts/verify/installed.mjs": {
-      "sha256": "cc4dbb23125e54d25e6f561eff13ee4808d2a0d214b295f7d90deea9471b85c1",
+      "sha256": "466b63b3e0e1d6e51c4278d5b9448ccd9d740b8b509c1478269bad51610bffac",
       "executable": false
     },
     "scripts/verify/native-signin.mjs": {
@@ -3697,7 +3697,7 @@
       "executable": false
     },
     "src/plinth/http.ts": {
-      "sha256": "a95b0ef74eae9975826a842dae994dc8ea2a6626b71bdb0f903c2cbc9eaa6118",
+      "sha256": "0667decd3cf2267b50c6c6e09e087153af9ba46b84aa294a2c21a446bc65aa79",
       "executable": false
     },
     "src/plinth/import-context.ts": {
@@ -3845,7 +3845,7 @@
       "executable": false
     },
     "src/plinth/model.ts": {
-      "sha256": "bc99730f1363246e3f188d540eac9f9e2a26fb851d268c4bc21e4044110669b8",
+      "sha256": "ff30751b05df169f9df39e842f67d9b89fd3f039f29a838c73bb4c1c291a26c5",
       "executable": false
     },
     "src/plinth/opening-export.ts": {
@@ -4097,7 +4097,7 @@
       "executable": false
     },
     "src/plinth/schedule-baselines.ts": {
-      "sha256": "59c7692a4f10c331ae38040b95906171cec4f8fa4f48da092878fa1f57fbd326",
+      "sha256": "396f89907f58b57b3aa4c9f7b85ef2949c85ea5dbc732f68170c22371d19a20c",
       "executable": false
     },
     "src/plinth/schedule-calendar.ts": {
@@ -4105,7 +4105,7 @@
       "executable": false
     },
     "src/plinth/schedule-changes.ts": {
-      "sha256": "53cf71e9d246cb00e562042316bdaee7689a77e3ead5a29a072c23cf10b297b3",
+      "sha256": "797574abad2fea17746d1f0f59f2e2949c1b484496b1741644e65863f72ed4cd",
       "executable": false
     },
     "src/plinth/schedule-constraint-model.ts": {
@@ -4120,8 +4120,12 @@
       "sha256": "2f320cb572301441b323afe0ed6505da68692cb2285136e90270bfeb537f57bc",
       "executable": false
     },
+    "src/plinth/schedule-notices.ts": {
+      "sha256": "68c6cb23df4fec24456cc9a8ef3c4c6d696174da80f264835f19d377d28eba99",
+      "executable": false
+    },
     "src/plinth/schedule-plan.ts": {
-      "sha256": "62b44d1e83897a2a7d08a99d648e83fef3b1daa4360d0ede956f6a09bde8a8f2",
+      "sha256": "8c21902dd466409373d0ac660a844c85ef804f283382ca45976c113c751c5a29",
       "executable": false
     },
     "src/plinth/schedule-resource-model.ts": {
@@ -4141,7 +4145,7 @@
       "executable": false
     },
     "src/plinth/scope-contacts.ts": {
-      "sha256": "b9d428c4c992e6e9b810a94c83e5aa6382e7c5def2a530cbda54ad364b616c2e",
+      "sha256": "a9d6e1a47a052e8865a2d7e928faf19199caa0e004259d1c1ff25ef0ff15b3a9",
       "executable": false
     },
     "src/plinth/search.ts": {
@@ -4185,7 +4189,7 @@
       "executable": false
     },
     "src/plinth/signed-changes.ts": {
-      "sha256": "45b83adbcc915103fd2828480aaa5bdae3025d72e24f30b3259bb81c9297c4e4",
+      "sha256": "ded13bc71fedd296697b65f5094dcb305f126ef817e2ccea66796dff43b1ce66",
       "executable": false
     },
     "src/plinth/site-contacts.ts": {
@@ -4293,7 +4297,7 @@
       "executable": false
     },
     "src/plinth/trade-confirmations.ts": {
-      "sha256": "074b77d9c5e38e7cfca40fd58bc1335d6d2f4697434d71c4bc2d25b83c985c74",
+      "sha256": "f7528443e6119684ed8e2206929483cb87f64292b9c33959a7de12f505edbe60",
       "executable": false
     },
     "src/plinth/us-conventions.ts": {
@@ -5093,7 +5097,7 @@
       "executable": false
     },
     "src/ui/schedule-capacity.tsx": {
-      "sha256": "6bd30380d3ad1963040d187e03a1db76420c98706af433c58fc5b24e81b891e4",
+      "sha256": "04d7ed16d7b1822ee1f8ba9ae40f81fcb7a6936f8962187421b3069b9e5781a3",
       "executable": false
     },
     "src/ui/schedule-constraints.tsx": {
@@ -5205,7 +5209,7 @@
       "executable": false
     },
     "src/ui/trade-inbox.tsx": {
-      "sha256": "16c31ad32dbfce83e3f89e9bb3015eb1fc6ed319a1cc70344198c84a8ee10c12",
+      "sha256": "ee389ab2d569fa4c435dc0c16e87d072142917ece840e34f9d0989311e3a8d59",
       "executable": false
     },
     "src/ui/vendors.tsx": {
@@ -5597,7 +5601,7 @@
       "executable": false
     },
     "tests/journeys/schedule-capacity.mjs": {
-      "sha256": "549a484340f6ca537a4b9353281ac181a9b9fed3440c514a0d6e1689d331f01b",
+      "sha256": "a73689a3140e510aa59641ff59a4e18f1c75295efd4ebc3e16bfe49011b8fecc",
       "executable": false
     },
     "tests/journeys/schedule-constraints.mjs": {
@@ -5826,6 +5830,10 @@
     },
     "tests/plinth/schedule-baselines.test.mjs": {
       "sha256": "e9e69a927e64f71a25d5c2fdf8cce8d0fc2f6f79d111bc269777fc1589fbcdaa",
+      "executable": false
+    },
+    "tests/plinth/schedule-notices.test.mjs": {
+      "sha256": "1d75a32d2a7a88f40b88917919828a8f153f6d8b40c47ef2d7c22e8f69e6982e",
       "executable": false
     },
     "tests/plinth/schedule-travel.test.mjs": {

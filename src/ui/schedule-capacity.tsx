@@ -1,15 +1,27 @@
 import {useEffect,useState} from 'react'
 import type {JobProps} from './job'
 import type {ScheduleResource} from '../plinth/schedule-resource-model'
+import type {builderScheduleNotices} from '../plinth/schedule-notices'
 import {invitationSnapshot} from '../plinth/schedule-resource-model'
 import {api,dateTime,Field,Form} from './shared'
 export function ScheduleCapacity({job,role,mutate}:JobProps){
- const [data,setData]=useState<{resources:ScheduleResource[];bookings:{job_name:string;description:string;start:string;end:string;resources:{resource_id:string;units:number}[]}[];conflicts:{reason:string;job_name:string;start:string;end:string}[]}>(),[error,setError]=useState('')
+ const [data,setData]=useState<{schedule_notices:Awaited<ReturnType<typeof builderScheduleNotices>>;resources:ScheduleResource[];bookings:{job_name:string;description:string;start:string;end:string;resources:{resource_id:string;units:number}[]}[];conflicts:{reason:string;job_name:string;start:string;end:string}[]}>(),[error,setError]=useState('')
  const allowed=['owner','admin','project_manager'].includes(role)
  const refresh=()=>api(`/jobs/${job.id}/capacity`).then(setData).catch(e=>setError(e.message))
  useEffect(()=>{if(allowed)refresh()},[job.id,job.version,allowed])
  if(!allowed)return null
  return <section className="card"><h2>Capacity and trade confirmations</h2><p>Bookings remain at risk until the invited person explicitly confirms these exact dates. Alternatives do not move or reserve work.</p>{error&&<p role="alert">{error}</p>}
+ {!!data?.schedule_notices.length && <div className="record">
+  <h3>Schedule change acknowledgments</h3>
+  {data.schedule_notices.map(notice => <article className="record" key={notice.id}>
+   <h4>{notice.description} · Revision {notice.revision}</h4>
+   <p>Previous dates {dateTime(notice.before.start)} – {dateTime(notice.before.end)}</p>
+   <p>New dates {notice.after ? <>{dateTime(notice.after.start)} – {dateTime(notice.after.end)}</> : 'Cancelled'}</p>
+   <ul>{notice.recipients.map(recipient => <li key={recipient.email}>
+    {recipient.email} · {recipient.acknowledged_by ? <>Acknowledged {dateTime(recipient.acknowledged_by.at)}</> : recipient.active ? 'Awaiting acknowledgment' : 'Access removed'}
+   </li>)}</ul>
+  </article>)}
+ </div>}
  {data?.conflicts.map((c,i)=><p className="notice" key={i}>{c.reason.replaceAll('_',' ')} · {c.job_name} · {dateTime(c.start)} – {dateTime(c.end)}</p>)}
  {job.schedules.filter(t=>t.status==='booked'&&!t.milestone).map(task=>{const invitations=job.trade_invitations?.filter(i=>i.task_id===task.id)??[],confirmed=invitations.some(i=>i.snapshot===invitationSnapshot(task)&&i.responses.at(-1)?.kind==='confirm')&&!data?.conflicts.length;return <article className="record" key={task.id}><h3>{task.description}</h3><p className="notice">{confirmed?'Explicitly confirmed':'At risk — attendance is not confirmed'}</p><p>{dateTime(task.start)} – {dateTime(task.end)} · Travel {task.travel_minutes??0} elapsed minutes</p>
  <Form submit="Save resource allocation" action={async f=>{await mutate(`/schedules/${task.id}/resources`,{resources:data?.resources.flatMap(r=>Number(f.get(r.id))>0?[{resource_id:r.id,units:Number(f.get(r.id))}]:[]),travel_minutes:Number(f.get('travel'))});await refresh()}}><div className="fields">{data?.resources.map(r=><Field key={r.id} label={`${r.name} units (capacity ${r.capacity})`} name={r.id} type="number" min="0" max={r.capacity} defaultValue={task.resources?.find(a=>a.resource_id===r.id)?.units??0}/>)}<Field label="Travel buffer (elapsed minutes)" name="travel" type="number" min="0" max="1440" defaultValue={task.travel_minutes??0}/></div></Form>

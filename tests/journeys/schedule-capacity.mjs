@@ -1,11 +1,21 @@
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 import {chromium,expect} from '@playwright/test'
-const base=process.env.PLINTH_URL,shots=process.env.PLINTH_SCREENSHOTS;assert.ok(base&&shots&&process.env.PLINTH_OWNER_OPEN&&process.env.PLINTH_CLIENT_OPEN);await mkdir(shots,{recursive:true})
+const base=process.env.PLINTH_URL,shots=process.env.PLINTH_SCREENSHOTS
+const personas=[
+ {state:process.env.PLINTH_STATE,open:process.env.PLINTH_OWNER_OPEN},
+ {state:process.env.PLINTH_CLIENT_STATE,open:process.env.PLINTH_CLIENT_OPEN},
+ {state:process.env.PLINTH_ADMIN_STATE,open:process.env.PLINTH_ADMIN_OPEN},
+]
+assert.ok(base&&shots&&personas.every(person=>person.state||person.open));await mkdir(shots,{recursive:true})
 const browser=await chromium.launch({headless:true,args:['--use-mock-keychain','--password-store=basic']})
 try{
- const owner=await browser.newContext(),trade=await browser.newContext(),page=await owner.newPage(),tp=await trade.newPage()
- for(const [p,url] of [[page,process.env.PLINTH_OWNER_OPEN],[tp,process.env.PLINTH_CLIENT_OPEN]]){await p.goto(url);await p.waitForURL(u=>!u.pathname.startsWith('/auth/')&&!u.pathname.startsWith('/__dev/'))}
+ const signIn=async({state,open})=>{
+  const context=await browser.newContext({storageState:state}),page=await context.newPage()
+  await page.goto(open??base+'/app');await page.waitForURL(u=>!u.pathname.startsWith('/auth/')&&!u.pathname.startsWith('/__dev/'))
+  return {context,page}
+ }
+ const {context:owner,page}=await signIn(personas[0]),{context:trade,page:tp}=await signIn(personas[1])
  const capture=async(p,name)=>{for(const width of [1440,390]){await p.setViewportSize({width,height:1000});await p.waitForTimeout(100);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' fits '+width);await p.screenshot({path:`${shots}/SCH-003-${name}-${width}.png`,fullPage:true,animations:'disabled'})}}
  const post=async(path,body)=>{const r=await owner.request.post(base+'/api/plinth'+path,{headers:{origin:base},data:body});assert.ok(r.ok(),path+' '+await r.text());return r.json()}
  const create=async name=>{let {job}=await post('/jobs',{name,client_email:'capacity-client@example.com',address:'22 Sample Avenue'});job=(await post(`/jobs/${job.id}/quotes`,{expected_version:job.version,lines:[{description:'Agreed remodel',quantity:1,unit_cents:1000000}]})).job;return (await post(`/jobs/${job.id}/quotes/${job.quotes[0].id}/accept`,{expected_version:job.version,method:'email',evidence:'Recorded acceptance',schedule_choice:{kind:'none',reason:'Dates to be reviewed'}})).job}
@@ -28,9 +38,16 @@ try{
  south=(await (await owner.request.get(base+`/api/plinth/jobs/${south.id}`)).json()).job;assert.equal(south.schedules[0].start,'2026-11-06T11:00:00.000Z')
  const refusal=await owner.request.post(base+`/api/plinth/jobs/${south.id}/schedules/${task}/move`,{headers:{origin:base},data:{expected_version:south.version,start:'2026-11-06T12:00:00Z',end:'2026-11-06T13:00:00Z'}});assert.equal(refusal.status(),409)
  south=(await post(`/jobs/${south.id}/schedules/${task}/move`,{expected_version:south.version,start:'2026-11-06T13:00:00Z',end:'2026-11-06T14:00:00Z'})).job;await page.reload();await invite();await tp.reload();await tp.locator('button.signout').waitFor({state:'attached'});if(await tp.getByRole('button',{name:'Open menu',exact:true}).isVisible())await tp.getByRole('button',{name:'Open menu',exact:true}).click();await tp.getByRole('button',{name:'Trade inbox',exact:true}).click()
+ await expect(panel.getByText('Requested from client@dev.localhost',{exact:false})).toHaveCount(2)
+ const changed=inbox.filter({has:tp.getByRole('heading',{name:'Schedule moved · Install south cabinets',exact:true})})
+ await expect(changed.getByText('Previous dates',{exact:true})).toBeVisible();await expect(changed.getByText('New dates',{exact:true})).toBeVisible()
+ await expect(panel.getByText('client@dev.localhost · Awaiting acknowledgment',{exact:true})).toBeVisible()
+ await capture(tp,'schedule-change-notice');await capture(page,'schedule-acknowledgment-pending')
+ await changed.getByRole('checkbox',{name:'I have reviewed this schedule change.'}).check()
+ await changed.getByRole('button',{name:'Acknowledge schedule change'}).click()
+ await expect(changed.getByText(/^Acknowledged /)).toBeVisible();await page.reload();await expect(panel.getByText(/^client@dev.localhost · Acknowledged /)).toBeVisible();await capture(page,'schedule-acknowledgment-recorded')
  form=inbox.locator('form').filter({has:tp.getByRole('button',{name:'Confirm these exact dates',exact:true})});await form.getByLabel('Confirmation statement',{exact:true}).fill('I confirm the revised feasible slot');await form.getByRole('checkbox').check();await form.getByRole('button',{name:'Confirm these exact dates',exact:true}).click();await expect(inbox.getByText('Exact dates explicitly confirmed',{exact:true})).toBeVisible();await capture(tp,'explicit-confirmation');await page.reload();await expect(panel.getByText('Explicitly confirmed',{exact:true})).toBeVisible();await capture(page,'office-confirmed')
- assert.ok(process.env.PLINTH_ADMIN_OPEN)
- const pm=await browser.newContext(),pp=await pm.newPage();await pp.goto(process.env.PLINTH_ADMIN_OPEN);await pp.waitForURL(u=>!u.pathname.startsWith('/auth/')&&!u.pathname.startsWith('/__dev/'))
+ const {context:pm,page:pp}=await signIn(personas[2])
  const team=(await (await owner.request.get(base+'/api/plinth/team')).json()).team.find(p=>p.email==='admin@dev.localhost');assert.ok(team)
  const grant=await owner.request.put(base+'/api/plinth/team/'+team.id,{headers:{origin:base},data:{expected_version:team.version??0,role:'project_manager',job_ids:[south.id],po_limit_cents:0}});assert.ok(grant.ok(),await grant.text())
  await pp.goto(base+`/app?job=${south.id}&tab=Schedule`);const pmPanel=pp.getByRole('heading',{name:'Capacity and trade confirmations',exact:true}).locator('..')
@@ -39,5 +56,6 @@ try{
  form=pmPanel.locator('form').filter({has:pp.getByRole('button',{name:'Save resource allocation',exact:true})});await form.getByLabel('Travel buffer (elapsed minutes)',{exact:true}).fill('61');await form.getByRole('button',{name:'Save resource allocation',exact:true}).click();await expect(pmPanel.getByText('Travel 61 elapsed minutes',{exact:false})).toBeVisible()
  form=pmPanel.locator('form').filter({has:pp.getByRole('button',{name:'Request explicit trade confirmation',exact:true})});await form.getByLabel('Released trade scope',{exact:true}).selectOption(scopeId);await form.getByLabel('Invited contact email',{exact:true}).fill('client@dev.localhost');await form.getByRole('button',{name:'Request explicit trade confirmation',exact:true}).click();await expect(pmPanel.getByText('Requested from client@dev.localhost · Dev admin',{exact:false})).toBeVisible();await capture(pp,'assigned-pm-invitation');await pm.close()
  console.log('SCH-003 PASS: cross-job allocations, absence, risk, alternative without reservation, feasible explicit confirmation at 1440/390')
+ console.log('SCH-004 PASS: trade notices show before/after dates and update the builder acknowledgment status')
  await owner.close();await trade.close()
 }catch(error){let n=0;for(const context of browser.contexts())for(const p of context.pages()){await p.screenshot({path:`${shots}/SCH-003-failure-${n++}.png`,fullPage:true});console.log('Browser failure state: '+new URL(p.url()).pathname+' '+(await p.locator('body').innerText()).slice(0,300))}throw error}finally{await browser.close()}

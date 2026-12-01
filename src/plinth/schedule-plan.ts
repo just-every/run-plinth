@@ -5,6 +5,7 @@ import { latestActual, taskActualDates } from './schedule-baseline-model'
 import { requireJobManager } from './auth'
 import { active, need, object, recordApproval, stamp, text, type Actor, type Input, type Job, type Schedule } from './model'
 import { scheduleTime } from './operations'
+import { recordScheduleNotice } from './schedule-notices'
 import { addWork, nextWork, subtractWork, workingCalendar, workingMinutes } from './schedule-calendar'
 import type { SchedulePreview, TaskDependency } from './schedule-model'
 
@@ -18,7 +19,8 @@ function normalize(job: Job, actor: Actor, input: Input): Schedule[] {
   const raw = object(value), id = text(raw.id, 'Task id', 80)
   need(/^[a-zA-Z0-9_-]+$/.test(id) && !seen.has(id), 'Task ids must be unique letters, digits, dashes or underscores'); seen.add(id)
   const old = job.schedules.find(s => s.id === id)
-  const start = scheduleTime(raw, 'start')
+  const requestedStart = scheduleTime(raw, 'start')
+  const start = raw.status === 'cancelled' && old ? old.start : requestedStart
   const milestone = raw.milestone === true
   const duration = raw.duration_minutes === undefined && old ? Math.round((Date.parse(old.end) - Date.parse(old.start)) / 60000) : integer(raw.duration_minutes, 'Duration')
   need(milestone ? duration === 0 : duration > 0, 'Milestones have zero duration; work tasks need positive duration')
@@ -84,7 +86,7 @@ export async function previewSchedule(job: Job, actor: Actor, input: Input, all:
  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(canonical)))), b => b.toString(16).padStart(2, '0')).join('')
  return { blockers: scheduleBlockers(job, tasks), tasks, calendar, changes, conflicts, completion_before: finish(job.schedules), completion_after: completion, critical_path: critical.reverse(), digest }
 }
-export async function publishSchedule(job: Job, actor: Actor, input: Input, all: Job[]) {
+export async function publishSchedule(db: D1Database, job: Job, actor: Actor, input: Input, all: Job[]) {
  requireJobManager(actor)
  const preview = await previewSchedule(job, actor, input, all)
  need(input.digest === preview.digest, 'Preview these exact dates before publishing', 409, 'schedule_review')
@@ -96,6 +98,7 @@ export async function publishSchedule(job: Job, actor: Actor, input: Input, all:
   task.prepared_by = old?.prepared_by ?? stamp(actor)
   const semantic = (s: Schedule) => JSON.stringify({ ...s, prepared_by: undefined, revision: undefined, updated_at: undefined })
   if (!old || semantic(old) !== semantic(task)) { task.revision = old ? (old.revision ?? 0) + 1 : 0; task.updated_at = new Date().toISOString() }
+  if (old) await recordScheduleNotice(db, job, actor, old, task)
  }
  job.schedule_published_actuals = preview.tasks.flatMap(task => { const actual = latestActual(job, task.id); return actual ? [{ task_id: task.id, actual_start: actual.actual_start, ...(actual.actual_finish ? {actual_finish: actual.actual_finish} : {}) }] : [] })
  job.schedules = preview.tasks; job.schedule_calendar = preview.calendar; job.schedule_critical_path = preview.critical_path

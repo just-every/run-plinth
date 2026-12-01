@@ -29,3 +29,9 @@ Invite a person through **People & access**, then select their released company 
 The contact-grant default was ratified by ct on 2026-10-21. Assigned project managers may allocate and invite on their own jobs; other-job allocations are anonymous and installation-wide calendar edits remain owner/admin-only. The narrow inbox shows the job name, site address, task description/trade, dates, travel buffer, current/at-risk state and the person’s own responses. SCH-004 and NOTIFY-001 carry outbound delivery and escalation.
 
 Owners/admins may change assigned company contacts with `POST /api/plinth/jobs/:job/subcontracts/:scope/access` (`contact_ids`, `reason`), or place a released scope on hold (`hold: true`, `reason`). Both actions retain the award, financial obligations and history while current portal grants end on the next request. Releasing the scope again uses the ordinary fresh compliance check.
+
+## Acknowledge a published change
+
+A published move or cancellation appears in **Trade inbox** for each active contact previously invited to that exact work task whose released company scope still grants access. One notice per contact and task revision shows the previous and new dates, or the previous dates and cancellation. The latest change accepts an explicit acknowledgment. A later move or cancellation supersedes the earlier notice, and revoked contacts lose access on their next request.
+
+Under **Schedule → Capacity and trade confirmations → Schedule change acknowledgments**, builders see who still owes an acknowledgment for the latest change. Attendance at new dates requires a fresh invitation and confirmation. Calendar subscribers keep the same event UID and see an increased sequence. A cancellation retains the last booked slot in the feed with cancelled status.
