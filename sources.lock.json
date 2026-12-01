@@ -3545,7 +3545,7 @@
       "executable": false
     },
     "src/plinth/cost-http.ts": {
-      "sha256": "19e55119f9b33f7a9f9cc03a27ed3f7cf37780c19da8bf4e5d9d18165d51b770",
+      "sha256": "1b73a2d60f8279c98346e82821af427726f599a4938edbf5d85087ee2da297e3",
       "executable": false
     },
     "src/plinth/cost-labor.ts": {
@@ -3689,7 +3689,7 @@
       "executable": false
     },
     "src/plinth/http.ts": {
-      "sha256": "b88d1e7ec07da9a27078b9a6db6bc5dceef64387deaad5160d34a63ff9c3a9a8",
+      "sha256": "2039ea50fcff3f11deb6b753da0ef18bfff3055c55a0dba1282151ec9caac030",
       "executable": false
     },
     "src/plinth/import-context.ts": {
@@ -3829,7 +3829,7 @@
       "executable": false
     },
     "src/plinth/model.ts": {
-      "sha256": "40e86aebbc9fae6a0e08b088bbfdf811f76eb4c4db47d06ccadec655b096e184",
+      "sha256": "802a15abfd19608dbf3d272ade3e5a5569c3ccbb54f4faee441a7196301df721",
       "executable": false
     },
     "src/plinth/opening-export.ts": {
@@ -3869,7 +3869,7 @@
       "executable": false
     },
     "src/plinth/permissions.ts": {
-      "sha256": "5a06284c6d1a88fc6b4cd0b0b76010b8571c4887f2040559d535f14143fe24d3",
+      "sha256": "07168c0ba2085f6cf136ce8811ad441694ff92e64abc69481530a1bbcfb22bb9",
       "executable": false
     },
     "src/plinth/plan-access.ts": {
@@ -3948,8 +3948,20 @@
       "sha256": "f8389bfa09dded9f50cfde22cfb6b5eb5aff3a4af3f39e6a47f38ad6c9342ff8",
       "executable": false
     },
+    "src/plinth/quote-proposal-http.ts": {
+      "sha256": "4b24ec6b50c1245adebf654fce0346243ef1393487930bda4fa4f7d4bb4ed50f",
+      "executable": false
+    },
+    "src/plinth/quote-proposal-model.ts": {
+      "sha256": "c3e4237740a44e0e057bc29693e19c4f4283b6e41ed7c641d92e1d419d1c716d",
+      "executable": false
+    },
+    "src/plinth/quote-proposals.ts": {
+      "sha256": "2f116de1e8e3eff93a15ba8886dda14fa3500b69e31e3f643d6964df27d57e3d",
+      "executable": false
+    },
     "src/plinth/quotes.ts": {
-      "sha256": "19cf24141f5f02f69dc23612f66090ff56cb350db1d19fc1d43742ae5173f54d",
+      "sha256": "d666a243aa7c619d8d4770889e560972379b5daef419d8905a3a8891753f1bca",
       "executable": false
     },
     "src/plinth/refund-posting.ts": {
@@ -5005,7 +5017,7 @@
       "executable": false
     },
     "src/ui/quote-acceptance.tsx": {
-      "sha256": "dd3bc90ebe9f7961612f6a00af05237b6454166bc17754f51d32fc1f7f981d2c",
+      "sha256": "e41acda9fbfebdbca0f4a400bcdf5204b50a6485eb688e44a0c48d910273f91e",
       "executable": false
     },
     "src/ui/report-schedules.tsx": {
@@ -5085,7 +5097,7 @@
       "executable": false
     },
     "src/ui/scope.tsx": {
-      "sha256": "ba2c6a1ba05923f4ed0199c88332c6d4fbb06231f55aa6abca5a8f6bcbf5b149",
+      "sha256": "f740180e135b7f7c95cc778526c3c8a81a17704bd4aaf71e815c7fdcdec658b0",
       "executable": false
     },
     "src/ui/selection-decisions.tsx": {
@@ -5738,6 +5750,10 @@
     },
     "tests/plinth/purchase-orders.test.mjs": {
       "sha256": "9bfb2337ec4d476f4ee6fe53d221261d49fa892835796f12c6100d2381ae6cb1",
+      "executable": false
+    },
+    "tests/plinth/quote-proposals.test.mjs": {
+      "sha256": "afa62678198fc7ea5f6b835e838fdab4269efbd0986a377fa320693c1d4093a3",
       "executable": false
     },
     "tests/plinth/recovery-evidence-support.mjs": {
