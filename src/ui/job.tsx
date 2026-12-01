@@ -18,7 +18,7 @@ import { PunchWorkspace } from './punch'
 import { RfiWorkspace } from './rfis'
 import { Products } from './products'
 import { Warranties } from './warranties'
-import { Correspondence } from './correspondence'
+import { ClientTimeline, Correspondence } from './correspondence'
 import { Selections } from './selections'
 import { useEffect, useRef, useState } from 'react'
 import type { Job } from '../plinth/model'
@@ -34,17 +34,18 @@ import { JobCustomer } from './job-customer'
 import { History } from './history'
 import { Subcontracts } from './job-subcontracts'
 
-export const sections = ['Quote', 'Room boards', 'Plans', 'Documents', 'Schedule', 'Daily logs', 'Changes', 'Selections', 'Purchasing', 'Receipts', 'Billing', 'Customer', 'Warranty', 'RFIs', 'Punch', 'Bids', 'Today', 'To-dos', 'Handover', 'Messages', 'Meetings', 'Decision search', 'Financial review', 'History'] as const
+export const sections = ['Timeline', 'Quote', 'Room boards', 'Plans', 'Documents', 'Schedule', 'Daily logs', 'Changes', 'Selections', 'Purchasing', 'Receipts', 'Billing', 'Customer', 'Warranty', 'RFIs', 'Punch', 'Bids', 'Today', 'To-dos', 'Handover', 'Messages', 'Meetings', 'Decision search', 'Financial review', 'History'] as const
 export type Section = typeof sections[number]
 export type JobProps = { job: Job; manager: boolean; role: string; refresh: () => Promise<void>; mutate: (path: string, body?: Record<string, unknown>) => Promise<any>; go: (section: Section) => void }
 export const contractTotal = (job: Job) => (job.quotes.find(q => q.status === 'accepted')?.total_cents || 0) + job.variations.filter(v => v.status === 'approved').reduce((sum, v) => sum + v.amount_cents, 0)
 
-export function JobWorkspace({ id, role, onBack, onChange }: {id: string; role: string; onBack: () => void; onChange: () => Promise<void>}) {
+export function JobWorkspace({ id, role, customRole, onBack, onChange }: {id: string; role: string; customRole: boolean; onBack: () => void; onChange: () => Promise<void>}) {
   const [job, setJob] = useState<Job>(), [section, setSection] = useState<Section>(), [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const heading = useRef<HTMLHeadingElement>(null), currentId = useRef(id)
   currentId.current = id
   const manager = office(role)
+  const canUseTimeline = role === 'client' || (manager && !customRole)
   async function refresh() {
     setLoading(true); setError('')
     try { const result = await api('/jobs/' + id); if (currentId.current === id) setJob(result.job) }
@@ -62,10 +63,10 @@ export function JobWorkspace({ id, role, onBack, onChange }: {id: string; role: 
     } catch (e) { await refresh().catch(() => {}); throw e }
   }
   if (!job) return <ReadState label="Opening job" loading={loading} error={error} retry={refresh}/>
-  const open = section ?? (role === 'bookkeeper' || role === 'reader' ? 'Financial review' : role === 'estimator' ? 'Quote' : limited(role) ? 'Today' : job.status === 'active' ? 'Schedule' : 'Quote')
+  const open = section ?? (role === 'client' ? 'Timeline' : role === 'bookkeeper' || role === 'reader' ? 'Financial review' : role === 'estimator' ? 'Quote' : limited(role) ? 'Today' : job.status === 'active' ? 'Schedule' : 'Quote')
   const clientSection:Partial<Record<Section,string>>={Quote:'contracts',Documents:'documents',Schedule:'schedule','Daily logs':'photos',Changes:'changes',Selections:'selections',Billing:'billing','To-dos':'todos',Handover:'handover',Punch:'punch'}
   const roleSections:Record<string,readonly Section[]>={estimator:['Plans','Quote','Bids','To-dos'],superintendent:['Plans','Today','Schedule','Daily logs','Punch','To-dos'],crew:['Plans','Today','Schedule','Daily logs','Punch','To-dos'],bookkeeper:['Financial review'],reader:['Financial review']}
-  const sectionAllowed=(s:Section)=>s==='Receipts'?job.status==='active'&&(job.currency??'USD')==='USD'&&(manager||role==='crew'||role==='superintendent'):s==='Room boards'?role==='owner':s==='Plans'?role!=='client'&&role!=='bookkeeper'&&role!=='reader':s==='Meetings'?true:s==='Handover'&&role==='client'?(!job.portal_features||job.portal_features.includes('handover')||job.portal_features.includes('warranty')):limited(role)?roleSections[role]!.includes(s):manager||s==='History'||s==='Messages'||s==='Decision search'||!job.portal_features||!!clientSection[s]&&job.portal_features.includes(clientSection[s]!)
+  const sectionAllowed=(s:Section)=>s==='Timeline'?canUseTimeline:s==='Receipts'?job.status==='active'&&(job.currency??'USD')==='USD'&&(manager||role==='crew'||role==='superintendent'):s==='Room boards'?role==='owner':s==='Plans'?role!=='client'&&role!=='bookkeeper'&&role!=='reader':s==='Meetings'?true:s==='Handover'&&role==='client'?(!job.portal_features||job.portal_features.includes('handover')||job.portal_features.includes('warranty')):limited(role)?roleSections[role]!.includes(s):manager||s==='History'||s==='Messages'||s==='Decision search'||!job.portal_features||!!clientSection[s]&&job.portal_features.includes(clientSection[s]!)
   const props: JobProps = { job, manager, role, mutate, refresh, go: setSection }
   const changes = job.variations.filter(v => v.status === 'draft').length
   return <div className="job">
@@ -82,6 +83,7 @@ export function JobWorkspace({ id, role, onBack, onChange }: {id: string; role: 
     {!sectionAllowed(open)?<p role="alert" className="notice">This feature is not available for your access.</p>:<div className="job-body">
       {error && <ReadState label="Refreshing job" loading={loading} error={error} retry={refresh}/>}
       {open !== 'Schedule' && !limited(role) && <DecisionStrip job={job} manager={manager} go={setSection} />}
+      {open === 'Timeline' && <ClientTimeline key={job.id} {...props}/>}
       {open === 'Financial review' && <FinancialAccess {...props}/>}
       {open === 'Receipts' && <ReceiptExpenses key={job.id} {...props}/>}
       {open === 'Room boards' && role==='owner' && <RoomBoards {...props}/>}
@@ -102,7 +104,7 @@ export function JobWorkspace({ id, role, onBack, onChange }: {id: string; role: 
       {open === 'Today' && (manager || limited(role)) && <DailyWork {...props}/>}
       {open === 'To-dos' && <Todos job={job}/>}
       {open === 'Handover' && <>{(!job.portal_features||job.portal_features.includes('handover'))&&<Handover {...props}/>}<Satisfaction {...props}/></>}
-      {open === 'Messages' && <Correspondence {...props}/>}
+      {open === 'Messages' && <Correspondence {...props} openTimeline={canUseTimeline ? () => setSection('Timeline') : undefined}/>}
       {open === 'Meetings' && <Meetings {...props}/>}
       {open === 'Decision search' && <DecisionSearch {...props}/>}
       {open === 'History' && <History {...props} onErased={onBack} />}

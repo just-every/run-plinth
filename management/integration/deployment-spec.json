@@ -369,6 +369,12 @@
     },
     {
       "binding": "DB",
+      "name": "202612010100_client_timeline.sql",
+      "sha256": "b223366622a4b1c63a23e745dfbf89ebe2d2057e2d777fdee344f2e6ee00f0ec",
+      "sql": "CREATE TABLE pl_timeline_replies (\n sequence INTEGER PRIMARY KEY,\n id TEXT NOT NULL UNIQUE,\n job_id TEXT NOT NULL REFERENCES pl_jobs(id) ON DELETE CASCADE,\n record_kind TEXT NOT NULL CHECK(record_kind IN ('diary', 'selection', 'invoice')),\n record_id TEXT NOT NULL,\n author TEXT NOT NULL,\n audience_role TEXT NOT NULL CHECK(audience_role IN ('builder', 'client')),\n created_at TEXT NOT NULL,\n body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 4000)\n);\nCREATE INDEX pl_timeline_replies_job ON pl_timeline_replies(job_id);\n"
+    },
+    {
+      "binding": "DB",
       "name": "202612010100_leads.sql",
       "sha256": "892b1b3f8ec6bc4dfb1acb0456d73fa94cd782676edb37e230cca580edd8fb0d",
       "sql": "-- Leads are private company records. A converted lead follows its job's erasure.\nCREATE TABLE pl_leads (\n id TEXT PRIMARY KEY NOT NULL,\n version INTEGER NOT NULL CHECK(version > 0),\n estimator_id TEXT,\n job_id TEXT UNIQUE REFERENCES pl_jobs(id) ON DELETE CASCADE,\n data TEXT NOT NULL CHECK(COALESCE(\n  json_valid(data)\n  AND json_extract(data,'$.id') = id\n  AND json_extract(data,'$.version') = version\n  AND json_extract(data,'$.estimator_id') IS estimator_id\n  AND json_extract(data,'$.job_id') IS job_id,\n  0\n ))\n);\nCREATE INDEX pl_leads_estimator ON pl_leads(estimator_id);\n"

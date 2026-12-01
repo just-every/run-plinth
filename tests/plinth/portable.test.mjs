@@ -79,6 +79,11 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     await current(`/rfis/${archiveRfi.id}/respond`,{text:'Archive exact revised design response',cost_impact_cents:0,date_impact_days:0,attachments:[{name:'rfi-response.pdf',mime:'application/pdf',base64:drawingBytes.toString('base64')}]})
     const archiveSelection=await current('/selections',{room:'Kitchen',category:'Archive fixture decision',allowance_cents:30000,cost_code:'22-400',decision_on:'2020-01-01',lead_days:14,options:[{name:'Archive exact option',supplier:'Synthetic supply',specifications:'Archive retained specification',price_cents:30000}]})
     await current(`/selections/${archiveSelection.id}/present`,{revision_id:archiveSelection.revisions[0].id})
+    const timelinePath = `/api/plinth/jobs/${job.id}/timeline`
+    const timelineReply = await f.json(`${timelinePath}/selection/${archiveSelection.id}/replies`, {
+      method: 'POST', cookie: f.owner, body: { body: 'The fixture sample is available for review on Friday.' },
+    })
+    assert.equal(timelineReply.status, 201)
     await current(`/selections/${archiveSelection.id}/reminder`,{revision_id:archiveSelection.revisions[0].id,reason:'Archive pending decision reminder, not sent',attachments:[{name:'decision-source.pdf',mime:'application/pdf',base64:drawingBytes.toString('base64')}]})
     const meeting=await current('/meetings',{title:'Archive site meeting',held_on:'2026-10-26',agenda:'Review the exact fixture decision',minutes:'Builder reviewed the fixture specification on site.',attendees:['Builder'],decisions:'Keep the archive fixture decision',tags:['fixture'],sheet:'A1',cost_code:'22-400',actions:[{title:'Record the resolved fixture answer',owner_email:'builder@example.com',due_on:'2026-11-01'}]})
     const threadedOriginal=await spreadsheetDocument(Buffer.from(png,'base64'))
@@ -361,6 +366,11 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     const confirmationUrl=receiver.messages.at(-1).text.match(/https?:\/\/[^\s<>]+/g).map(value=>new URL(value)).find(url=>url.pathname==='/auth/confirm')
     const confirmation=await receiver.request('/auth/confirm',{method:'POST',body:{token:confirmationUrl.searchParams.get('token')}});assert.equal(confirmation.status,303)
     const restoredOwner=confirmation.headers.get('set-cookie').split(';')[0];receiver.messages.length=0
+    try {
+      const restoredTimeline = await receiver.json(timelinePath, { cookie: restoredOwner })
+      assert.equal(restoredTimeline.status, 200)
+      assert.deepEqual(restoredTimeline.value.entries.find(e => e.kind === 'selection' && e.id === archiveSelection.id)?.replies, [timelineReply.value.reply])
+    } catch (error) { await receiver.close(); throw error }
     try{const restoredOpening=await receiver.json('/api/plinth/jobs/'+openingCase.job.id+'/costs',{cookie:restoredOwner});assert.equal(restoredOpening.status,200);assert.deepEqual(restoredOpening.value,openingLedger);const restoredOpeningJob=await receiver.json('/api/plinth/jobs/'+openingCase.job.id,{cookie:restoredOwner});assert.equal(restoredOpeningJob.status,200);assert.deepEqual(restoredOpeningJob.value.job.claims,openingNative.claims);assert.deepEqual(restoredOpeningJob.value.job.sov,openingNative.sov);const openingOriginals=await receiver.json('/api/plinth/imports/'+openingCommit.value.job.id+'/originals',{cookie:restoredOwner});assert.equal(openingOriginals.status,200);assert.equal(openingOriginals.value.originals.length,2);assert.ok(openingOriginals.value.originals.some(o=>o.original.base64===openingSource.base64));assert.ok(openingOriginals.value.originals.some(o=>o.original.base64===openingSource.ledger.base64));const catalogRestored=await receiver.json('/api/plinth/estimate-catalog',{cookie:restoredOwner});assert.equal(catalogRestored.status,200);for(const rate of importedRates)assert.deepEqual(catalogRestored.value.entries.find(r=>r.id===rate.id),rate);const catalogOriginal=await receiver.json('/api/plinth/imports/'+importedCatalogCommit.value.job.id+'/originals',{cookie:restoredOwner});assert.equal(catalogOriginal.status,200);assert.equal(catalogOriginal.value.originals[0].original.base64,importedCatalog.base64);const recoveredWorkbook=await receiver.json('/api/plinth/jobs/'+workbookJob.id,{cookie:restoredOwner});assert.equal(recoveredWorkbook.status,200);assert.deepEqual(recoveredWorkbook.value.job.quotes,workbookJob.quotes);assert.deepEqual(recoveredWorkbook.value.job.import_evidence,workbookJob.import_evidence);const retained=await receiver.json('/api/plinth/imports/'+workbookCommit.value.job.id+'/originals',{cookie:restoredOwner});assert.equal(retained.status,200);assert.equal(retained.value.originals[0].original.base64,workbook.base64);const outcome=await (await receiver.mf.getWorker()).scheduled({scheduledTime:new Date('2031-01-31T10:00:00Z'),cron:'0 * * * *'});assert.equal(outcome.outcome,'ok');assert.equal(receiver.messages.length,0,'AUTO-002 / CARE-003 restored pending reminders remain inert until an office person reconfirms the agreement under receiving authority')}finally{await receiver.close()}
     for(const exported of [original,restored]){
       for(const value of ['synthetic-plinth-private-path','synthetic-plinth-private-query'])assert.ok(!JSON.stringify(exported).includes(value),'OPS-002 endpoint paths and query credentials never enter a recovery archive')
@@ -571,6 +581,7 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     await f.close(); f=undefined
     succeeds(command(source,'export','--output',after))
     const erasedRows=rows(await archive(after))
+    assert.ok(!erasedRows.some(r => r.table === 'pl_timeline_replies' && r.row.job_id === job.id), 'Job erasure also removes the shared timeline replies')
     assert.ok(!erasedRows.some(r=>r.table==='pl_file_extraction_work'&&r.row.job_id===job.id),'Erasure removes pending extraction custody before old recovery is fenced')
     assert.ok(!erasedRows.some(r=>r.table==='pl_file_extraction_pages'&&r.row.file_id===archivedExtraction.file.id),'Erasure removes every derived page')
     assert.ok(!erasedRows.some(r=>r.table==='pl_jobs'&&r.row.id===recoveryArchive.c.job.id),'Erasure removes private recovery observations and evidence captures')
