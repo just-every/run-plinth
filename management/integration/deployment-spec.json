@@ -366,6 +366,12 @@
       "name": "202611270100_owner_signin.sql",
       "sha256": "98da904e768e35b43fb1be83d9dcc9c9b5d86ab3a795234ed5223c4fddc567d9",
       "sql": "-- One-time owner sign-in links minted by `rer signin` with the deployment's own\n-- Cloudflare credentials, written straight into this table through the D1 API.\n-- Apply as a NEW numbered migration under the seed's next unused number; never\n-- rewrite an applied migration. Additive only. token_hash is the SHA-256 of the\n-- link token (owner-signin-grant.mjs); the token itself is never stored.\nCREATE TABLE IF NOT EXISTS oa_owner_signins (\n id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE,\n operator_id TEXT NOT NULL REFERENCES oa_operators(id), operator_version INTEGER NOT NULL,\n created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "202612010100_client_timeline.sql",
+      "sha256": "b223366622a4b1c63a23e745dfbf89ebe2d2057e2d777fdee344f2e6ee00f0ec",
+      "sql": "CREATE TABLE pl_timeline_replies (\n sequence INTEGER PRIMARY KEY,\n id TEXT NOT NULL UNIQUE,\n job_id TEXT NOT NULL REFERENCES pl_jobs(id) ON DELETE CASCADE,\n record_kind TEXT NOT NULL CHECK(record_kind IN ('diary', 'selection', 'invoice')),\n record_id TEXT NOT NULL,\n author TEXT NOT NULL,\n audience_role TEXT NOT NULL CHECK(audience_role IN ('builder', 'client')),\n created_at TEXT NOT NULL,\n body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 4000)\n);\nCREATE INDEX pl_timeline_replies_job ON pl_timeline_replies(job_id);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",
