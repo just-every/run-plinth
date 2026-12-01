@@ -109,7 +109,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "56f5a5568239b8cc9c84472542ac0737530b4ff7dd79e74104ef51f8c5ccab5d",
+      "sha256": "aa06411c198e46f90fa182c2b78432a2ccea17ba3e4db3f0f9c32032c6aeaee9",
       "executable": false
     },
     ".gitignore": {
@@ -1073,7 +1073,7 @@
       "executable": false
     },
     "scripts/verify/installed.mjs": {
-      "sha256": "4f6b94c961542c827cab84ac28429c401098fbaf3e88bfe9fcaad988f5df4e15",
+      "sha256": "021d0a262c3554ecf541a4def1ffe34fcf71efbd5840170c7baafd657df1c5e0",
       "executable": false
     },
     "scripts/verify/native-signin.mjs": {
@@ -1081,7 +1081,7 @@
       "executable": false
     },
     "scripts/verify/provider-edge.mjs": {
-      "sha256": "91ffffcc3649ac143d81164dc620617e21d361f0497a78bf713c54ef3e4c69d1",
+      "sha256": "d478bac7e19bef722712a09cdd971dde21272460a3a92ece15c5943e67d1ac1a",
       "executable": false
     },
     "SEED-COMMAND-CONTRACT.md": {
@@ -3509,7 +3509,7 @@
       "executable": false
     },
     "src/plinth/continuity-notice.ts": {
-      "sha256": "fc45a1ad6a7361205e4016c8522a3d5a094efc18e400a2b0bc1d8b693eb9191f",
+      "sha256": "f75052ad5a093d812886bf09046bfa90d8abed4797cd83229697357d3c410ab0",
       "executable": false
     },
     "src/plinth/continuity.ts": {
@@ -3981,7 +3981,7 @@
       "executable": false
     },
     "src/plinth/report-schedule.ts": {
-      "sha256": "efea1b002601881dd8e8f82344776d1c7eac26cd316d39b80e83b6508b71159b",
+      "sha256": "fb37b9117843f515347b37e4e7b89eb8d3b3586121b75b21427f6d8839e9936b",
       "executable": false
     },
     "src/plinth/report-store.ts": {
@@ -4169,7 +4169,7 @@
       "executable": false
     },
     "src/plinth/sov-document.ts": {
-      "sha256": "dfeb0c3c35c4b4064a917f8bd4f2201bb0f9a137ea46ae969844c3d929c68727",
+      "sha256": "f730d6740d6e93d6fa1de039d4c0107a9ce6b6b1ed64e936c030cfe41b19ba7c",
       "executable": false
     },
     "src/plinth/sov-model.ts": {
@@ -4253,7 +4253,7 @@
       "executable": false
     },
     "src/plinth/todo-notices.ts": {
-      "sha256": "1a49860b0f37393fbaae1b4725044ba7e998ebcdcf6f3649fb833b6faa8be67e",
+      "sha256": "b0aa652deb31ddeeb6c938a69916de4fef5595934e0805b7c0874ff4b383de23",
       "executable": false
     },
     "src/plinth/todo-store.ts": {
@@ -4357,7 +4357,7 @@
       "executable": false
     },
     "src/routes/__root.tsx": {
-      "sha256": "d8a6a84f95c6f8c35b7a962c94c8eda58dc37c5b4cc2ecbc13a943b6309d12b1",
+      "sha256": "56602fe7dbe0fd9a95dbf64f02c2b72293d08e49f3beedd6aa00033c69e4a73f",
       "executable": false
     },
     "src/routes/app.tsx": {
@@ -4833,7 +4833,7 @@
       "executable": false
     },
     "src/ui/decisions.tsx": {
-      "sha256": "34bb837ed3a29be6756f37a7bbab02a0ab07b839c18fec44ae22ffe83d4fe69d",
+      "sha256": "f06b57db350fdd15d040eaec23ef7c6cdca763fed3163426dd8b409c31f9eb13",
       "executable": false
     },
     "src/ui/drawing-recognition.tsx": {
@@ -5101,7 +5101,7 @@
       "executable": false
     },
     "src/ui/shell.tsx": {
-      "sha256": "66617dfea575324d4719659d2a3e833fe49d262bc1ec1a8844ce1781108f18f8",
+      "sha256": "aa4c30ea6fa2ce50cdef51e5bdc5ef02961334c50aabab882843bfb6e7a151bf",
       "executable": false
     },
     "src/ui/signed-changes.tsx": {
@@ -5201,7 +5201,7 @@
       "executable": false
     },
     "src/ui/workspace-shell.css": {
-      "sha256": "dd68766ff7493a668257836303be768f78103c9e7d0b53015cfefb5002aa389d",
+      "sha256": "a5f07c9cb2ea1cdf03cf26a0e2674dd39fb0228a1002eb5ad4866eac2e55ba00",
       "executable": false
     },
     "src/ui/workspace.css": {
