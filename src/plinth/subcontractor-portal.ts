@@ -4,26 +4,17 @@ import {requireJobManager} from './auth'
 import {decisionFiles,decisionDownload} from './decision-files'
 import {complianceRecord,evaluate,rules,today} from './compliance'
 import {getVendor,save as saveVendor} from './vendors'
-import {currentQualification,type Vendor} from './vendor-model'
 import {find,need,stamp,text,cents,usdOnly,type Actor,type Attachment,type Job,type Stamp} from './model'
 import {jobRequest} from './job-request'
 import {jobOf,jobs,readClock,saveJob} from './store'
 import {portalEnabled,requirePortalFeature} from './portal-policy'
+import {awardedCompanyScopes} from './subcontractor-access'
 
 export interface PortalSubmission {id:string;subcontract_id:string;vendor_id:string;kind:'bill'|'compliance';reference:string;note:string;amount_cents?:number;compliance_id?:string;attachments:Attachment[];by:Stamp}
 const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-robots-tag':'noindex, nofollow'}
 const json=(v:unknown)=>Response.json(v,{headers})
-/** Contact identities come only from the current directory and this company's explicit award. A bid invitation is never sufficient. */
 async function ownScopes(db:D1Database,job:Job,actor:Actor){
- if(await clientAccess(db,job,actor.email))return []
- const result: {scope:NonNullable<Job['subcontracts']>[number];vendor:Vendor}[]=[]
- for(const scope of job.subcontracts??[]){
-  if(scope.status==='cancelled')continue
-  const row=await db.prepare('SELECT data FROM pl_vendors WHERE id=?').bind(scope.vendor_id).first<{data:string}>();if(!row)continue
-  const vendor=JSON.parse(row.data) as Vendor
-  if(vendor.kind==='subcontractor'&&currentQualification(vendor,scope.trade)?.status==='qualified'&&vendor.contacts.some(c=>scope.contact_ids.includes(c.id)&&c.email.toLowerCase()===actor.email.toLowerCase()))result.push({scope,vendor})
- }
- return result
+ return await clientAccess(db,job,actor.email)?[]:awardedCompanyScopes(db,job,actor.email)
 }
 async function source(db:D1Database,job:Job,actor:Actor){
  const office=actor.role!=='member',owned=office?(job.subcontracts??[]).filter(s=>s.status!=='cancelled').map(scope=>({scope})):await ownScopes(db,job,actor),scopeIds=new Set(owned.map(r=>r.scope.id))
