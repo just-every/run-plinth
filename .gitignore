@@ -22,3 +22,5 @@ rer-package/
 delivery-artifact/
 artifacts/installed/
 .rer/
+
+.rer-home/

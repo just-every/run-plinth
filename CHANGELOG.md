@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.2 (2 Dec 2026)
+
+- rer 0.2.175: setup finishes inside an agent sandbox that refuses ps. Use the installation name from src/branding.json in the signed-in rail and top bar, browser titles, agent strip, payment application title and staff email subjects. The header makes room for longer names.
+
 ## 0.1.1 (2 Dec 2026)
 
 The signed-in rail and top bar, browser titles, agent strip, payment application title and staff email subjects use the application name saved during setup (`src/branding.json`). The header makes room for longer names.

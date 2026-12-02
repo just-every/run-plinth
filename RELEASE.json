@@ -1,6 +1,6 @@
 {
-  "version": "0.1.1",
-  "publicReleaseNotes": "Use the installation name from src/branding.json in the signed-in rail and top bar, browser titles, agent strip, payment application title and staff email subjects. The header makes room for longer names. Pin rer 0.2.161.",
+  "version": "0.1.2",
+  "publicReleaseNotes": "rer 0.2.175: setup finishes inside an agent sandbox that refuses ps. Use the installation name from src/branding.json in the signed-in rail and top bar, browser titles, agent strip, payment application title and staff email subjects. The header makes room for longer names.",
   "previousVersion": "0.1.0",
   "breaking": false,
   "agentUpdateInstructions": "Back up the installation, preserve its src/branding.json when updating to the tagged source, and rebuild. No database migrations are required.",

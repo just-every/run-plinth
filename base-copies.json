@@ -793,7 +793,7 @@
       },
       "acknowledged": {
         "src/modules/agent-door/credentials.ts": {
-          "sha256": "5de7f1ccb653ebac225969e7bafbddd15d43986937928272eff6fbadc096383c",
+          "sha256": "8a37e9c3541260946e7ad0730ea741844b80e31dea782f98a3e6e2fdb5399b27",
           "mode": "100644"
         }
       }
