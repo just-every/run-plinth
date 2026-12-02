@@ -1,0 +1,11 @@
+{
+  "opens": "the client portal at / and the signed-in jobs workspace at /app after the owner is provisioned",
+  "takes": {
+    "about": {
+      "label": "public company introduction"
+    },
+    "offers": {
+      "label": "public services (names only)"
+    }
+  }
+}

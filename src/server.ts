@@ -4,6 +4,8 @@ import { agentHttpBoundary } from './plinth/agent-door/http'
 import { plinthAgentDoor } from './plinth/agent-door/index'
 import { plinthScheduled } from './plinth/scheduled'
 import { withDemo } from './modules/demo/index.mjs'
+import { withFirstRun } from '@runeditrun/rer/modules/first-run'
+import { applyFirstRun, clientPortalProfile, firstRunContent, plinthClaimed } from './plinth/first-run'
 import { seedDemo } from './demo'
 import { rejectedResponse } from './base/rejected-response'
 import start from '@tanstack/react-start/server-entry'
@@ -53,14 +55,14 @@ async function response(request: Request, env: Bindings, execution: ExecutionCon
   }
   // The installed variant: the Lobby at / and the public claim state it reads.
   // Local dev serves the saved origin's data at its own port (RER_DEV_ORIGIN).
-  const state = await setupStateResponse(request, runtimeBindings(env))
+  const state = await setupStateResponse(request, runtimeBindings(env), plinthClaimed)
   if (state) return state
-  const lobby = await lobbyResponse(request, runtimeBindings(env), identity)
+  const lobby = await lobbyResponse(request, runtimeBindings(env), identity, plinthClaimed, clientPortalProfile)
   if (lobby) return lobby
   return dispatch(request, () => api.fetch(request, env, execution), async () => noTransform(await start.fetch(request)))
 }
 
-export default withDemo({
+const worker = {
   scheduled: plinthScheduled,
   // Cloudflare Email Routing delivers a client's reply here; the handler stores only replies to a message it sent.
   email: (message, env) => plinthEmail(message, runtimeBindings(env)),
@@ -69,4 +71,6 @@ export default withDemo({
     // product doors. Finish it before workerd releases the HTTP connection.
     return rejectedResponse(request, await response(request, env, execution))
   },
-} satisfies ExportedHandler<Bindings>, { seed: seedDemo })
+} satisfies ExportedHandler<Bindings>
+
+export default withDemo(withFirstRun<Bindings, typeof worker>(worker, { content: firstRunContent, apply: applyFirstRun }), { seed: seedDemo })

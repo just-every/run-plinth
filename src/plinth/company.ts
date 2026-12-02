@@ -5,7 +5,7 @@ import { timeZone } from './time-zone'
 import { displayPhone, usAddress, usPhone, type UsAddress } from './us-conventions'
 
 /** Company setup. New business is always USD; the time zone is the default for new jobs. */
-export interface Company { version: number; name: string; currency: 'USD'; time_zone: string; address: UsAddress; phone: string; phone_display: string; updated_by: Stamp }
+export interface Company { version: number; name: string; currency: 'USD'; time_zone: string; address: UsAddress | null; phone: string; phone_display: string; updated_by: Stamp }
 const headers = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' }
 export async function company(db: D1Database): Promise<Company | null> {
  const row = await db.prepare('SELECT data FROM pl_company WHERE id=1').first<{ data: string }>()

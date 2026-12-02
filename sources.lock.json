@@ -181,7 +181,7 @@
       "executable": false
     },
     "docs/BACKUP-RESTORE.md": {
-      "sha256": "4724ee119bd73e1b892cf3d0fb75d1efb9c27497f5bd454ef7cdaf6692d50fab",
+      "sha256": "4194102129c47bc15191a77fed54fe73a49f13a3675f9767151c74dbbcdce066",
       "executable": false
     },
     "docs/CLAIMS.md": {
@@ -309,7 +309,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "d3c6246d4a21bf947be41df4a63582c0dfd3bff40ffaa812aca229f9c84ebf6c",
+      "sha256": "651f4b3019a20856683bd122dea6c2a7e45e78bee1e43e581be64598ab1ad9e0",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -552,6 +552,10 @@
       "sha256": "98da904e768e35b43fb1be83d9dcc9c9b5d86ab3a795234ed5223c4fddc567d9",
       "executable": false
     },
+    "migrations/core/202612020100_company_first_run.sql": {
+      "sha256": "064513b0fbf44b75fde6a7177a1b5bdce3d8ac433162f5bc31ca7ab035ca7655",
+      "executable": false
+    },
     "ONBOARDING.md": {
       "sha256": "f8365e5206255cb0d379f6d8b66e77425fb2e25e4d3c26dc8df95510fcea3424",
       "executable": false
@@ -565,7 +569,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "31206c0dcb960a08ca0691e46ea5b54ddec436ac8ca8dc8d441253dab9e36e6e",
+      "sha256": "2491fb870d1e56d7aa8662d1bc2428ebf6e0b1d01dbcaac898b3917072a9fcde",
       "executable": false
     },
     "packaging.json": {
@@ -573,7 +577,7 @@
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "10fb96ee0aac40950c459bce232eed0a3f5ecd6b2dea43c07d19ae3c0d16705d",
+      "sha256": "9a2d3b7f29ce6c63ac2181f40876977f80a5c455f8b995444eb466c7208dcef8",
       "executable": false
     },
     "public/apple-touch-icon.png": {
@@ -829,7 +833,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "760f0e632ec0a9f75ee62c11ed764c2dbc10d6f97023077a24c0543cea35d1be",
+      "sha256": "c60fab424328760646a2b391eb134524ee6cb8aac91ffc204951d74250c5ef90",
       "executable": false
     },
     "RELEASE.json": {
@@ -1093,7 +1097,7 @@
       "executable": false
     },
     "src/auth.server.ts": {
-      "sha256": "943856557f96c51e962dc463a5d0c5db8db4341dd8f20ee9459b7bea4c9f583d",
+      "sha256": "ab29fe43566b3f340a53f5d4bfebdd6cc65b759d39b7be3d49732a11af0bce50",
       "executable": false
     },
     "src/base/contract-filter.ts": {
@@ -1145,7 +1149,7 @@
       "executable": false
     },
     "src/base/lobby.ts": {
-      "sha256": "663339b6f1a0139d3ba82cac20660d2008db1a24b28c94ba025326aa049e167a",
+      "sha256": "5ba90b99148f72556e82a1971f77c8e8dd3d5ca43745ef77171e265710f44c64",
       "executable": false
     },
     "src/base/page-style.ts": {
@@ -1226,6 +1230,10 @@
     },
     "src/family/construction/README.md": {
       "sha256": "84abac66e4a87409fe44223296a73279af8284cc6921e072ad751f1b8927e4c8",
+      "executable": false
+    },
+    "src/first-run.json": {
+      "sha256": "b50b65c54674aa29ee42afba29fd14e3694817ad97a3c1924328008515ad722f",
       "executable": false
     },
     "src/foundation/runtime/icon-head.ts": {
@@ -3377,7 +3385,7 @@
       "executable": false
     },
     "src/plinth/audit.ts": {
-      "sha256": "0c751779bae3234bcd030f894746dba6155191af17a17584903f8a612c86e1c7",
+      "sha256": "4da3040bc3bb33f5da1196cdb8436d15f255cf369b4352366f2bb48b6c9fb372",
       "executable": false
     },
     "src/plinth/auth.ts": {
@@ -3465,7 +3473,7 @@
       "executable": false
     },
     "src/plinth/company.ts": {
-      "sha256": "acf71c07b5cf5b31df6baf9dcaf806f1a9006f94c7d53e0be950e7fb3c63401e",
+      "sha256": "a469a603f9bfdd802fc2fab322bc4c7eb451745e71eaa4714c5601195e6f7d6c",
       "executable": false
     },
     "src/plinth/compliance.ts": {
@@ -3662,6 +3670,10 @@
     },
     "src/plinth/file-transcriptions.ts": {
       "sha256": "bd3deede5ac74e6aff79845c18296e0379f9c2117408cb865dfe5e6538086a95",
+      "executable": false
+    },
+    "src/plinth/first-run.ts": {
+      "sha256": "63184ba61199f5ca2ff1b65b1fbc6e76a143e65abf3b66395881f899a00ed4b3",
       "executable": false
     },
     "src/plinth/followup-model.ts": {
@@ -4269,7 +4281,7 @@
       "executable": false
     },
     "src/plinth/us-conventions.ts": {
-      "sha256": "da990bf5a4619501753e43e54e68834790f6fd6f9014b47554f6b13b20c79fdf",
+      "sha256": "83a4ba8c2d67cd366d604af8d88a467dc4e1abbb4a15b1d25bf6f6965bfdb41d",
       "executable": false
     },
     "src/plinth/variation-pricing.ts": {
@@ -4373,7 +4385,7 @@
       "executable": false
     },
     "src/server.ts": {
-      "sha256": "dca5d6dab6bc71e6395d717d4156d52ff0284654cb5e864b74d850bba9feef20",
+      "sha256": "72a1ae05145af11195d0b84968ec4c711c0da461aa9182a000168e71de07498c",
       "executable": false
     },
     "src/site/docs/DocsPage.tsx": {
@@ -4777,7 +4789,7 @@
       "executable": false
     },
     "src/ui/company.tsx": {
-      "sha256": "060a5e4e22a56517d8ff0228aa80f7650ca9a2d1e2b5f5ea8ac73d1e53ad9ccf",
+      "sha256": "9b2195ffa936e0e6c9479cff62f7875c3e51bca4f53957d637197eb781184265",
       "executable": false
     },
     "src/ui/connection-detail.tsx": {
@@ -5725,7 +5737,7 @@
       "executable": false
     },
     "tests/plinth/portable.test.mjs": {
-      "sha256": "36c0343742d7931713da9d957890ef70787d0681078112b88a4d499da6714728",
+      "sha256": "d51bba34bc3ec0cfbf4cec155f1d0ba5b1b822322bd84ef5e4d94327645d451d",
       "executable": false
     },
     "tests/plinth/portfolio-support.mjs": {

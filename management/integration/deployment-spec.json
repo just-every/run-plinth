@@ -366,6 +366,12 @@
       "name": "202611270100_owner_signin.sql",
       "sha256": "98da904e768e35b43fb1be83d9dcc9c9b5d86ab3a795234ed5223c4fddc567d9",
       "sql": "-- One-time owner sign-in links minted by `rer signin` with the deployment's own\n-- Cloudflare credentials, written straight into this table through the D1 API.\n-- Apply as a NEW numbered migration under the seed's next unused number; never\n-- rewrite an applied migration. Additive only. token_hash is the SHA-256 of the\n-- link token (owner-signin-grant.mjs); the token itself is never stored.\nCREATE TABLE IF NOT EXISTS oa_owner_signins (\n id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE,\n operator_id TEXT NOT NULL REFERENCES oa_operators(id), operator_version INTEGER NOT NULL,\n created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER\n);\n"
+    },
+    {
+      "binding": "DB",
+      "name": "202612020100_company_first_run.sql",
+      "sha256": "064513b0fbf44b75fde6a7177a1b5bdce3d8ac433162f5bc31ca7ab035ca7655",
+      "sql": "-- The installer publishes one client portal profile. Native owner bootstrap\n-- and manual owner confirmation keep their own records.\nCREATE TABLE pl_company_first_run (\n  id INTEGER PRIMARY KEY CHECK(id = 1),\n  data TEXT NOT NULL CHECK(json_valid(data))\n);\n"
     }
   ],
   "compatibilityDate": "2026-09-08",

@@ -19,6 +19,14 @@ The first run installs the locked dependencies, selects Node 22.20.0 and pnpm 10
 
 For an installation using your real mailbox, run `npx -y @runeditrun/rer install just-every/run-plinth`, then `rer setup` from the checkout and enter the owner's email at the prompt. `rer dev` opens signed in automatically, including with the legacy `--login` flag. Local mail is silently suppressed. A hosted installation sends client and manager invitations through its configured mail provider.
 
+## Set up with company details
+
+From the checkout, run `rer setup --answers .rer/company-answers.json --non-interactive` with a private JSON file containing `OWNER_EMAIL` and a `company` object. Use the public company name, contact email, phone and website, and optionally an `about` paragraph and `offers` containing service names. Enter the company's IANA `timeZone` and, for a US office address, use `street, city, ST ZIP` with an optional comma-separated unit after the street. Keep private contact and job details out of the company object, since setup saves company content into the installation's tracked source.
+
+After native owner provisioning, visitors see the branded client portal at `/` with company details and a sign-in link. Staff open **Jobs** directly after sign-in. **People & access → Company setup** has the company name, time zone and any supported US phone and address. The time zone is the default for new jobs, and new work uses USD. Clients use their invitation and see the jobs shared with their sign-in email. Staff can create a job from its real quote or move in existing job records.
+
+The installer adds the portal profile and native company defaults once per database and records both writes in Audit. Company setup edits survive subsequent installer runs. A checkout without company answers uses interactive owner confirmation.
+
 ## Take a job through the first release
 
 1. In **Jobs**, create a job with the client's email and site address. Open **Quote**, enter scope and total, then prepare the revision. Record the actual client acceptance method and reference. The accepted quote stays fixed.
@@ -66,7 +74,7 @@ Plinth exposes the shared Base agent door at `/mcp`, canonical OAuth resource me
 
 `rer describe` lists supported commands; `rer check` validates the command contract. `rer verify` builds and runs the integration tests and hosted-output checks; build and deploy do not run tests. CI has one **Verify** workflow per pushed commit, capped below 200 tests. See [ACCEPTANCE.md](ACCEPTANCE.md), [source reuse](docs/REUSE.md) and [the command contract](SEED-COMMAND-CONTRACT.md).
 
-This edition started from committed Base `fc0e1041efa55771142bbb57c4ab4743147e264d` and pins published `@runeditrun/rer` **0.2.161**. The Base auth, installer, import kit, archive and deployment paths are reused. The run site wears the desk-approved look (the stepladder mark, Inter, chalk-line blue, oxblood and sea-glass; tokens in `public/site/theme.css`); setup and the workspace keep Albert Sans until their own round.
+This edition started from committed Base `fc0e1041efa55771142bbb57c4ab4743147e264d` and pins published `@runeditrun/rer` **0.2.174**. The Base auth, installer, import kit, archive and deployment paths are reused. The run site wears the desk-approved look (the stepladder mark, Inter, chalk-line blue, oxblood and sea-glass; tokens in `public/site/theme.css`); setup and the workspace keep Albert Sans until their own round.
 
 ## Run site and guides
 
