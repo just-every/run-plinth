@@ -76,9 +76,16 @@ export function Form({ children, action, submit = 'Save', reset = true }: {child
     }
     const data = new FormData(form), start = performance.now(), fallback = form.closest('.card,.record')?.querySelector<HTMLElement>('summary,h2,h3')
     const focused = document.activeElement instanceof HTMLElement && form.contains(document.activeElement) ? document.activeElement : form.querySelector<HTMLButtonElement>('button[type=submit]')
-    setInvalid([]); setBusy(true); setError(''); setMessage(''); setElapsed(0); setCompleted('')
+    setInvalid([]); setError(''); setMessage(''); setElapsed(0); setCompleted('')
     let saved = false
-    try { await action(data); if (reset) form.reset(); setMessage('Saved.'); setCompleted(((performance.now() - start) / 1000).toFixed(1)); saved = true }
+    try {
+      // Synchronous field validation can reject the entry before there is a save to wait for.
+      const pending = action(data)
+      setBusy(true)
+      await pending
+      if (reset) form.reset()
+      setMessage('Saved.'); setCompleted(((performance.now() - start) / 1000).toFixed(1)); saved = true
+    }
     catch (e) { setInvalid(e instanceof FieldError && e.field ? [e.field] : []); setError(e instanceof Error ? e.message : 'Could not save.'); }
     // A frame can run before React commits: enable the controls before restoring focus.
     finally { flushSync(() => setBusy(false)); if (saved) requestAnimationFrame(() => { const target = focused?.isConnected ? focused : fallback; if (target?.isConnected) { if (!target.matches('input,select,textarea,button,summary')) target.tabIndex = -1; target.focus() } }) }

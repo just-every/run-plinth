@@ -64,6 +64,17 @@ try {
  await expect(input('Unit selling price', 1)).toBeFocused()
  await expect(input('Unit selling price', 1)).toHaveAttribute('aria-invalid', 'true')
  assert.ok(await input('Unit selling price', 1).evaluate(element => document.getElementById(element.getAttribute('aria-describedby'))?.textContent.includes('decimal places')))
+ // Enter from the invalid price must keep the keyboard user in the field throughout validation.
+ const price = input('Unit selling price', 1)
+ const focusLoss = await price.evaluateHandle(field => {
+  const events = []
+  field.addEventListener('blur', () => events.push('blur'), { once: true })
+  return events
+ })
+ await price.press('Enter')
+ await expect(price).toBeFocused()
+ assert.deepEqual(await focusLoss.jsonValue(), [], 'Local price validation keeps focus continuously')
+ await focusLoss.dispose()
  await input('Unit selling price', 1).fill(specs[0].sell)
  const failed = await failedRequest(page, '**/api/plinth/jobs/' + job.id + '/quotes', 'POST')
  await measured.getByRole('button', { name: 'Prepare measured estimate revision', exact: true }).click()

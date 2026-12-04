@@ -5157,7 +5157,7 @@
       "executable": false
     },
     "src/ui/estimate-editor.tsx": {
-      "sha256": "0747b0a32a6925175e95563597e52370ebbc24a54bc3f218bff319eb9162de41",
+      "sha256": "b2eb6557c0150a85535363f68e13d07929f9f17e4188d008fbd698cfd618be96",
       "executable": false
     },
     "src/ui/estimate-performance.tsx": {
@@ -5437,7 +5437,7 @@
       "executable": false
     },
     "src/ui/shared.tsx": {
-      "sha256": "0db339209b4d7954c3d6da5e3afc8df2675caaa3fc144a3e5ad8a8055ab965f4",
+      "sha256": "a65859a388849dd5b039e23c0d106ebcc1753e5deaf9d347222b5bf3d8a323b2",
       "executable": false
     },
     "src/ui/shell.tsx": {
@@ -5749,7 +5749,7 @@
       "executable": false
     },
     "tests/journeys/estimates.mjs": {
-      "sha256": "b4b8bc659686d0645dddc1a2a17c0fe4e88efb81f4fa25ff0a079ab605719541",
+      "sha256": "69f4ea506ae6c1f9b5663d2847cef971140e8fab6d46202081d9224cf36975b7",
       "executable": false
     },
     "tests/journeys/field-day.mjs": {

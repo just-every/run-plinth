@@ -19,14 +19,14 @@ export function EstimateEditor({ quote, mutate }: { quote?: Quote; mutate: JobPr
  }
  return <details ref={editor} className="side-section"><summary>{quote ? 'Revise measured estimate' : 'Build a measured estimate'}</summary>
   <p>Enter measurement and rate units. For a conversion, enter the exact numerator and denominator: 18 inches at a rate per foot uses 1 ÷ 12. Each cost and selling line rounds half-up to cents before totals are added.</p>
-  <Form reset={false} submit="Prepare measured estimate revision" action={async f => {
+  <Form reset={false} submit="Prepare measured estimate revision" action={f => {
    const lines = rows.map((row, index) => {
     const get = (name: string) => f.get(`line-${index}-${name}`)
     const cost = get('cost')
     return { id: row.key, description: get('description'), quantity: get('quantity'), unit: get('unit'), rate_unit: get('rate-unit'), cost_code: get('code'), phase: get('phase'), category: get('category'), unit_cents: cents(get('sell'), `line-${index}-sell`), ...(row.source?.product_source?{product_source:row.source.product_source}:{}), ...(cost ? { cost_unit_cents: cents(cost, `line-${index}-cost`) } : {}), conversion: { numerator: get('numerator'), denominator: get('denominator') }, alternate_group: get('group'), alternate_option: get('option') }
    })
    const alternate_selections = Object.fromEntries([...groups.keys()].flatMap((group, index) => { const selected = f.get(`alternate-${index}`); return selected ? [[group, selected]] : [] }))
-   await mutate('/quotes', { lines, alternate_selections, inclusions: terms(f.get('inclusions')), exclusions: terms(f.get('exclusions')), notes: f.get('estimate-notes') || undefined })
+   return mutate('/quotes', { lines, alternate_selections, inclusions: terms(f.get('inclusions')), exclusions: terms(f.get('exclusions')), notes: f.get('estimate-notes') || undefined })
   }}>
    {rows.map((row, index) => {
     const source = row.source, name = (field: string) => `line-${index}-${field}`
