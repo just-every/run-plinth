@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/BACKUP-RESTORE.md": {
-      "sha256": "4194102129c47bc15191a77fed54fe73a49f13a3675f9767151c74dbbcdce066",
+      "sha256": "1992004ce37c68f5b51f2f0dc01793a0e5b96794e1a1565e96aa8ec9fd522312",
       "executable": false
     },
     "docs/CLAIMS.md": {
@@ -325,7 +325,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "dec9d1957105da087fb366b3b185326e98ac2c07f162e297008a87ef55f3993b",
+      "sha256": "3b58e05e68ad52aa237ccd2fd9f7300429a006008a2e8c2bdd60631e4e156a6c",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -586,6 +586,10 @@
     },
     "migrations/core/202612040101_business_retired.sql": {
       "sha256": "1bfc79bfe6432e03a4eba9843ab10fae6a501e7ac5b9fd98caf42054c9f36c0c",
+      "executable": false
+    },
+    "migrations/core/202612040102_local_relay_history.sql": {
+      "sha256": "762c71ebea3aa7eea209ce783fd3625b6509f0278162bed7b1fd9a8c3818f48a",
       "executable": false
     },
     "ONBOARDING.md": {
@@ -869,7 +873,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "022656b1e6b4b3707e38f253e4c57f97f0a090b1e531b9c07d38ff5136517af9",
+      "sha256": "d6380da12b102e90c9e30216cc989701f3bbe6fdcc597e948c4cf90f1ffa5772",
       "executable": false
     },
     "rer-project.json": {
@@ -1057,7 +1061,7 @@
       "executable": false
     },
     "scripts/installer/local.mjs": {
-      "sha256": "2134f218cb1a08f967ed5704989df904917d996726623dffbc9f526ad3989ab0",
+      "sha256": "86c6534ac06b2b9740f09baff2f7de23116377ebfb27b099d36462ad3d1efbc9",
       "executable": false
     },
     "scripts/installer/seed.mjs": {
@@ -5541,7 +5545,7 @@
       "executable": false
     },
     "test-budget.json": {
-      "sha256": "150fceb96a26e22c742cad3162895eeffe3d86b12fcb9a27dbaca2b639bdb453",
+      "sha256": "9d93d26ad801098b266afaec0e480cd376f15f65f4e4f4bcecfe888d62e9527d",
       "executable": false
     },
     "tests/email-link.mjs": {
@@ -6053,7 +6057,7 @@
       "executable": false
     },
     "tests/plinth/helpers.mjs": {
-      "sha256": "91f40a981712fded8c3ad0321046f83f225409f3c0e1d6c587756fbc3bbe22ae",
+      "sha256": "e2387fd1e6c95ec4891a46f818548c9e64406b25fc96ddedf5d6d20c6a77895e",
       "executable": false
     },
     "tests/plinth/imports.test.mjs": {
@@ -6101,7 +6105,7 @@
       "executable": false
     },
     "tests/plinth/portable.test.mjs": {
-      "sha256": "1e2bc6f2887afd2f25da22c4450f2b0a2d77bb4904ad78da9355421e67f362e5",
+      "sha256": "a38666ba97bdabde6dcafd7c9ac34f19809ab990c9c0950374de617667180a67",
       "executable": false
     },
     "tests/plinth/portfolio-support.mjs": {
@@ -6126,6 +6130,10 @@
     },
     "tests/plinth/recovery-evidence-support.mjs": {
       "sha256": "dd5dd6890523d43ee83f0cffa507c6d99200621da8369933d3b7dfd753108c5c",
+      "executable": false
+    },
+    "tests/plinth/relay-upgrade.test.mjs": {
+      "sha256": "95803b86275eba289b2d2cb11856f6833e23524eb7deb7c82b9857953f86b9bc",
       "executable": false
     },
     "tests/plinth/report-schedule-support.mjs": {

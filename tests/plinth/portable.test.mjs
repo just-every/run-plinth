@@ -349,6 +349,15 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     runRecord(await runMcp(f,connectorToken,'plinth.runs.continue',{run_id:archivedRun.run.id,sequence:0}))
     const archivedRunState=(await runApi(f,'/'+archivedRun.run.id)).value.record
     const archivedRunSchedule=await runApi(f,'/schedules',{job_id:job.id,expected_job_version:job.version,starts_at:'2026-10-29T08:00:00.000Z',purpose:'Inert recovery review',confirm:true});assert.equal(archivedRunSchedule.status,201)
+    const archivedDecision = 'synthetic-plinth-relay-decision'
+    const pendingApproval = 'synthetic-plinth-pending-approval'
+    await f.db.batch([
+      f.db.prepare("INSERT INTO agent_door_state(id,envelope) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET envelope=excluded.envelope").bind(JSON.stringify({business:'source-business'})),
+      f.db.prepare("INSERT INTO agent_door_audit(id,at,agent,classes,row) VALUES(?,?,'agent','[]',?)").bind(archivedDecision,new Date().toISOString(),JSON.stringify({id:archivedDecision,door:'mcp',consent:'source-consent'})),
+      f.db.prepare("INSERT INTO agent_door_approvals(id,state,saved) VALUES(?,'pending',?)").bind(pendingApproval,JSON.stringify({decision_id:archivedDecision})),
+      f.db.prepare('UPDATE agent_door_state SET envelope=NULL WHERE id=1'),
+    ])
+    assert.equal(await f.db.prepare('SELECT business FROM agent_door_relay WHERE decision_id=?').bind(archivedDecision).first('business'),'source-business')
     const cookie=f.owner; await f.close();f=undefined
     const restarted=await createFixture({persistTo:source,ownerCookie:cookie});try{const api=extractionApi(restarted,archivedExtraction);const work=(await api.read()).value.extraction;assert.equal(work.progress,25);await restarted.scheduled(Date.parse('2026-11-02T12:00:00Z'));assert.equal((await api.read()).value.extraction.progress,50);assert.equal((await api.search(pageTerms[0])).value.results[0].text.split(pageTerms[0]).length-1,1);for(const task of archivedExport.tasks){const r=await restarted.json('/api/plinth/reports/work/'+task.id,{cookie});assert.equal(r.status,200);assert.equal(r.value.task.state,task.state);assert.equal(r.value.task.progress,task.progress)}}finally{await restarted.close()}
     const before=join(folder,'before.rer'), after=join(folder,'after.rer'), roundtrip=join(folder,'roundtrip.rer')
@@ -358,6 +367,9 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     const original=await archive(before), restored=await archive(roundtrip)
     const rows = records => records.filter(r=>r.kind==='part').flatMap(r=>r.items)
     for(const exported of [original,restored]){
+      for(const table of ['agent_door_state','agent_door_agents','agent_door_calls','agent_door_approvals','agent_door_reviews','agent_door_relay'])
+        assert.ok(!exported[0].tables.some(t=>t.name===table),table+' stays on the source installation')
+      assert.ok(rows(exported).some(r=>r.table==='agent_door_audit' && r.row.id===archivedDecision))
       const bytes=JSON.stringify(exported)
       for(const coordinate of ['44.000123','73.000123','44.123456','73.123456'])assert.ok(!bytes.includes(coordinate),'FIELD-002 worker coordinates are absent from every CLI archive record')
       const field=JSON.parse(rows(exported).find(r=>r.table==='pl_jobs'&&r.row.id===costJobId).row.data).field_time
@@ -372,6 +384,8 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
       assert.ok(!records[0].tables.some(t=>t.name==='pl_recovery_evidence_grants'),'Owner review never becomes restored standing agent authority')
     }
     const receiver=await createFixture({persistTo:destination,ownerCookie:cookie})
+    assert.equal(await receiver.db.prepare('SELECT business FROM agent_door_relay WHERE decision_id=?').bind(archivedDecision).first(),null)
+    assert.equal(await receiver.db.prepare('SELECT state FROM agent_door_approvals WHERE id=?').bind(pendingApproval).first(),null)
     const signIn=await receiver.request('/auth/magic-link',{method:'POST',body:{email:['builder','example.com'].join('@'),returnTo:'/app'}});assert.equal(signIn.status,202)
     const confirmationUrl=receiver.messages.at(-1).text.match(/https?:\/\/[^\s<>]+/g).map(value=>new URL(value)).find(url=>url.pathname==='/auth/confirm')
     const confirmation=await receiver.request('/auth/confirm',{method:'POST',body:{token:confirmationUrl.searchParams.get('token')}});assert.equal(confirmation.status,303)

@@ -40,6 +40,10 @@ Check **Jobs**, accepted quotes, approvals and downloaded daily-log photos. Open
 
 The recovered owner signs in first. Invite staff and clients again from **People & access** to restore access to their existing account and job records. They must accept the new invitation on this installation.
 
+The private archive preserves agent audit history and retired references. Business pairing, relay membership, agent identities, pending agent approvals and reviews, and cached calls stay on the source installation. Pair the destination and authorize new work there. Restored decisions stay in its local audit.
+
+An archive from the earlier custody migration can contain a Business pairing and pending agent approvals. The corrected importer refuses that archive with `schema_mismatch`. Restore it in isolation at its original revision, keep the Worker stopped while applying the custody repair, then export a fresh archive for the destination.
+
 ## Reconnect native receivers
 
 Backups retain an inert checklist of receiver origins, job IDs, event types and

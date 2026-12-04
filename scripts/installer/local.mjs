@@ -8,6 +8,9 @@ import { localPortability } from '@runeditrun/rer/portability';
 import * as model from './ui/seed.mjs';
 
 export { selectLocalState };
+// Pairing, agent identities and outstanding work belong to the originating installation.
+const localAgentTables = ['agent_door_state', 'agent_door_agents', 'agent_door_calls',
+ 'agent_door_approvals', 'agent_door_reviews', 'agent_door_relay'];
 const lifecycle = operatorInstaller({
  database: 'foundation', features: model.features,
  async prepare({ root, input, store }) {
@@ -24,7 +27,7 @@ export const { install } = lifecycle;
 export const commandAdapter = createCommandAdapter(lifecycle, {
  dev: developmentTarget, preview: previewTarget, verify: ['pnpm', ['run', 'verify:app']], deploy: ownerDeploy('deploy.json', lifecycle),
  mailOffSignIn: 'rer signin',
- portability: localPortability({ database: 'foundation', policy: { includeTables: ['oa_operators','oa_bootstrap','oa_external_identities','oa_invitation_cancellations','oa_auth_settings','oa_auth_audit','oa_domain_rules','oa_logout_events','oc_owner_claims','oc_idp_grants'], excludeTables: ['pl_actuals_refresh_reviews','pl_file_extraction_reviews','pl_agent_forecast_reviews','pl_agent_run_consents','pl_agent_schedule_consents','pl_recovery_evidence_grants','pl_learning_consents','pl_background_reviews','rer_dependency_keys','rer_dependency_pending','rer_dependency_codes','pl_guard','pl_calendar_tokens','pl_warranty_scheduler','pl_connector_subscriptions','pl_connector_deliveries','pl_connector_event_order','pl_api_limits'], replaceableTables: ['pl_clock'], product: 'construction/plinth', requiredConfiguration: ['OWNER_EMAIL', 'SESSION_SECRET', 'SETUP_TOKEN', 'AUTH_ORIGIN', 'MAIL_PROVIDER', 'MAIL_FROM'] }, transient: ['local runtime caches and logs'] }),
+ portability: localPortability({ database: 'foundation', policy: { includeTables: ['oa_operators','oa_bootstrap','oa_external_identities','oa_invitation_cancellations','oa_auth_settings','oa_auth_audit','oa_domain_rules','oa_logout_events','oc_owner_claims','oc_idp_grants'], excludeTables: [...localAgentTables,'pl_actuals_refresh_reviews','pl_file_extraction_reviews','pl_agent_forecast_reviews','pl_agent_run_consents','pl_agent_schedule_consents','pl_recovery_evidence_grants','pl_learning_consents','pl_background_reviews','rer_dependency_keys','rer_dependency_pending','rer_dependency_codes','pl_guard','pl_calendar_tokens','pl_warranty_scheduler','pl_connector_subscriptions','pl_connector_deliveries','pl_connector_event_order','pl_api_limits'], replaceableTables: ['pl_clock'], product: 'construction/plinth', requiredConfiguration: ['OWNER_EMAIL', 'SESSION_SECRET', 'SETUP_TOKEN', 'AUTH_ORIGIN', 'MAIL_PROVIDER', 'MAIL_FROM'] }, transient: ['local runtime caches and logs'] }),
  setup: { manifestFile: 'rer-setup.json' }, browserModule: 'scripts/installer/ui/seed.mjs',
  // The run site (rer build --site, rer deploy --site, RER_SITE): pages from
  // edition identity and Run data, written to an ignored folder; its domain is in deploy-site.json.
