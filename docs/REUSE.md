@@ -30,8 +30,8 @@ PDF rendering for EST-004 uses [Mozilla PDF.js](https://github.com/mozilla/pdf.j
 
 ## Shared company agent door
 
-The agent door tracks Base’s `rer-v0.2.191` commit
-`9adaa7ddd1b59e660a05511798ed5ade659ce205` with Plinth’s recorded custody
+The agent door tracks Base’s `rer-v0.2.192` commit
+`af59c6b4f39119b4def06eee9043335a1e4e32cf` with Plinth’s recorded custody
 adaptations. Business settings retain their `rer-v0.2.190` revision. The byte-exact operator auth
 copy and its supporting assets retain their revisions in `base-copies.json`.
 The 4 December migrations add replay custody, Business-scoped decision relay,

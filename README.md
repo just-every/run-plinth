@@ -80,7 +80,7 @@ Start with [the adaptation guide](docs/ADAPTING.md) for installed branding, job 
 
 `rer describe` lists supported commands. `rer check` validates the command contract. `pnpm run verify:adopted` runs the build, integration tests, hosted-output checks and the agent-door conformance suite from Plinth's adopted Base revision. The **Verify** workflow also checks the edition lock and runs installed browser journeys. The integration suite is capped below 200 tests. See [ACCEPTANCE.md](ACCEPTANCE.md), [source reuse](docs/REUSE.md) and [the command contract](SEED-COMMAND-CONTRACT.md).
 
-This edition started from committed Base `fc0e1041efa55771142bbb57c4ab4743147e264d` and pins published `@runeditrun/rer` **0.2.191**. The Base auth, installer, import kit, archive and deployment paths are reused. The run site wears the desk-approved look (the stepladder mark, Inter, chalk-line blue, oxblood and sea-glass; tokens in `public/site/theme.css`); setup and the workspace keep Albert Sans until their own round.
+This edition started from committed Base `fc0e1041efa55771142bbb57c4ab4743147e264d` and pins published `@runeditrun/rer` **0.2.192**. The Base auth, installer, import kit, archive and deployment paths are reused. The run site wears the desk-approved look (the stepladder mark, Inter, chalk-line blue, oxblood and sea-glass; tokens in `public/site/theme.css`); setup and the workspace keep Albert Sans until their own round.
 
 ## Run site and guides
 
