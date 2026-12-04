@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { flushSync } from 'react-dom'
 import type { Line, Quote } from '../plinth/model'
 import type { JobProps } from './job'
 import { cents, Field, Form } from './shared'
@@ -12,7 +13,11 @@ const terms = (value: FormDataEntryValue | null) => String(value ?? '').split('\
 export function EstimateEditor({ quote, mutate }: { quote?: Quote; mutate: JobProps['mutate'] }) {
  const [rows, setRows] = useState<EditLine[]>(() => quote?.lines.map(editLine) ?? [editLine()])
  const editor = useRef<HTMLDetailsElement>(null)
- const focusLine = (index: number) => requestAnimationFrame(() => editor.current?.querySelectorAll<HTMLInputElement>('input[name$="-description"]')[index]?.focus())
+ function changeLines(next: EditLine[], focusIndex: number) {
+  // Move focus with the row change, before the user's next Tab or text entry.
+  flushSync(() => setRows(next))
+  editor.current?.querySelectorAll<HTMLInputElement>('input[name$="-description"]')[focusIndex]?.focus()
+ }
  const groups = new Map<string, Set<string>>()
  for (const row of rows) if (row.group.trim() && row.option.trim()) {
   const options = groups.get(row.group.trim()) ?? new Set<string>(); options.add(row.option.trim()); groups.set(row.group.trim(), options)
@@ -39,10 +44,10 @@ export function EstimateEditor({ quote, mutate }: { quote?: Quote; mutate: JobPr
      <div className="fields"><Field label={`Conversion numerator ${index + 1}`} name={name('numerator')} inputMode="decimal" defaultValue={source?.conversion?.numerator ?? '1'} /><Field label={`Conversion denominator ${index + 1}`} name={name('denominator')} inputMode="decimal" defaultValue={source?.conversion?.denominator ?? '1'} /></div>
      <div className="fields"><Field label={`Unit cost ${index + 1}`} name={name('cost')} inputMode="decimal" required={false} defaultValue={amount(source?.cost_unit_cents)} /><Field label={`Unit selling price ${index + 1}`} name={name('sell')} inputMode="decimal" defaultValue={amount(source?.unit_cents)} /></div>
      <div className="fields"><Field label={`Alternate group ${index + 1}`} name={name('group')} required={false} value={row.group} maxLength={100} onChange={(event: ChangeEvent<HTMLInputElement>) => setRows(current => current.map(item => item.key === row.key ? { ...item, group: event.target.value } : item))} /><Field label={`Alternate option ${index + 1}`} name={name('option')} required={false} value={row.option} maxLength={100} onChange={(event: ChangeEvent<HTMLInputElement>) => setRows(current => current.map(item => item.key === row.key ? { ...item, option: event.target.value } : item))} /></div>
-     <button type="button" className="secondary" disabled={rows.length === 1} onClick={() => { setRows(current => current.filter(item => item.key !== row.key)); focusLine(Math.min(index, rows.length - 2)) }}>Remove line {index + 1}</button>
+     <button type="button" className="secondary" disabled={rows.length === 1} onClick={() => changeLines(rows.filter(item => item.key !== row.key), Math.min(index, rows.length - 2))}>Remove line {index + 1}</button>
     </section>
    })}
-   <button type="button" className="secondary" disabled={rows.length >= 100} onClick={() => { setRows(current => [...current, editLine()]); focusLine(rows.length) }}>Add estimate line</button>
+   <button type="button" className="secondary" disabled={rows.length >= 100} onClick={() => changeLines([...rows, editLine()], rows.length)}>Add estimate line</button>
    {!!groups.size && <section className="record"><h3>Choose alternates</h3><p>Lines in an alternate group are included only for the selected option. Other lines remain in the base scope.</p>{[...groups.entries()].map(([group, options], index) => <label key={group}>Selected option: {group}<select aria-label={`Selected option: ${group}`} name={`alternate-${index}`} defaultValue={quote?.alternate_selections?.[group] ?? ''}><option value="">No option included</option>{[...options].map(option => <option key={option} value={option}>{option}</option>)}</select></label>)}</section>}
    <label>Inclusions (one per line)<textarea aria-label="Inclusions (one per line)" name="inclusions" rows={3} defaultValue={quote?.inclusions?.join('\n') ?? ''} /></label>
    <label>Exclusions (one per line)<textarea aria-label="Exclusions (one per line)" name="exclusions" rows={3} defaultValue={quote?.exclusions?.join('\n') ?? ''} /></label>

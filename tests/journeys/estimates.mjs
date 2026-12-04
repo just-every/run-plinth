@@ -42,6 +42,8 @@ try {
   const index = offset + 1
   if (offset) await page.getByRole('button', { name: 'Add estimate line', exact: true }).click()
   for (const [label, value] of [['Description', spec.description], ['Cost code', spec.code], ['Phase', spec.phase], ['Quantity', spec.quantity], ['Measurement unit', spec.unit], ['Rate unit', spec.rateUnit], ['Conversion numerator', spec.numerator], ['Conversion denominator', spec.denominator], ['Unit cost', spec.cost], ['Unit selling price', spec.sell]]) await input(label, index).fill(value)
+  await expect(input('Description', index)).toHaveValue(spec.description)
+  await expect(input('Cost code', index)).toHaveValue(spec.code)
   await input('Cost category', index).selectOption(spec.category)
   if (spec.group) { await input('Alternate group', index).fill(spec.group); await input('Alternate option', index).fill(spec.option) }
  }
@@ -55,27 +57,28 @@ try {
  await page.getByLabel('Inclusions (one per line)', { exact: true }).fill('Install and protect finishes')
  await page.getByLabel('Exclusions (one per line)', { exact: true }).fill('Unforeseen concealed defects')
  await capture('measured-editor')
- await page.setViewportSize({ width: 1440, height: 1100 })
- // Two pages share this browser; a resize can leave this one without window focus, so focus checks read "inactive".
- await page.bringToFront()
  const measured = page.getByRole('form', { name: 'Prepare measured estimate revision', exact: true })
- await input('Unit selling price', 1).fill('invalid amount')
- await measured.getByRole('button', { name: 'Prepare measured estimate revision', exact: true }).click()
- await expect(input('Unit selling price', 1)).toBeFocused()
- await expect(input('Unit selling price', 1)).toHaveAttribute('aria-invalid', 'true')
- assert.ok(await input('Unit selling price', 1).evaluate(element => document.getElementById(element.getAttribute('aria-describedby'))?.textContent.includes('decimal places')))
- // Enter from the invalid price must keep the keyboard user in the field throughout validation.
  const price = input('Unit selling price', 1)
- const focusLoss = await price.evaluateHandle(field => {
-  const events = []
-  field.addEventListener('blur', () => events.push('blur'), { once: true })
-  return events
- })
- await price.press('Enter')
- await expect(price).toBeFocused()
- assert.deepEqual(await focusLoss.jsonValue(), [], 'Local price validation keeps focus continuously')
- await focusLoss.dispose()
- await input('Unit selling price', 1).fill(specs[0].sell)
+ for (const width of [390, 1440]) {
+  await page.setViewportSize({ width, height: 1100 })
+  await page.bringToFront()
+  await price.fill('invalid amount')
+  await measured.getByRole('button', { name: 'Prepare measured estimate revision', exact: true }).click()
+  await expect(price).toBeFocused()
+  await expect(price).toHaveAttribute('aria-invalid', 'true')
+  assert.ok(await price.evaluate(element => document.getElementById(element.getAttribute('aria-describedby'))?.textContent.includes('decimal places')))
+  // Enter from the invalid price must keep the keyboard user in the field throughout validation.
+  const focusLoss = await price.evaluateHandle(field => {
+   const events = []
+   field.addEventListener('blur', () => events.push('blur'), { once: true })
+   return events
+  })
+  await price.press('Enter')
+  await expect(price).toBeFocused()
+  assert.deepEqual(await focusLoss.jsonValue(), [], 'Local price validation keeps focus continuously')
+  await focusLoss.dispose()
+ }
+ await price.fill(specs[0].sell)
  const failed = await failedRequest(page, '**/api/plinth/jobs/' + job.id + '/quotes', 'POST')
  await measured.getByRole('button', { name: 'Prepare measured estimate revision', exact: true }).click()
  await expect(measured.getByRole('status')).toContainText('seconds elapsed')

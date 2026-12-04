@@ -5157,7 +5157,7 @@
       "executable": false
     },
     "src/ui/estimate-editor.tsx": {
-      "sha256": "b2eb6557c0150a85535363f68e13d07929f9f17e4188d008fbd698cfd618be96",
+      "sha256": "ff96cf8fdd1f25a8be32d5ec264b7f52df0d4ab29734ef202c7a31d0d6db28f3",
       "executable": false
     },
     "src/ui/estimate-performance.tsx": {
@@ -5749,7 +5749,7 @@
       "executable": false
     },
     "tests/journeys/estimates.mjs": {
-      "sha256": "69f4ea506ae6c1f9b5663d2847cef971140e8fab6d46202081d9224cf36975b7",
+      "sha256": "0298fe1bd257a5bc4d1bd93aba4e5e4fdd8305bf80d7a0fa70aaf2b16b22e00d",
       "executable": false
     },
     "tests/journeys/field-day.mjs": {
