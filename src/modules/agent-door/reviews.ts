@@ -54,7 +54,10 @@ export async function reviewDoor(rt: Runtime, request: Request, person: Person, 
   }
   row.state = action === 'flag' ? 'flagged' : action === 'undo' ? 'undone' : 'reviewed'
   row.marked_by = person.id; row.marked_at = new Date(rt.now()).toISOString()
-  await rt.options.db.prepare("UPDATE agent_door_reviews SET state=?,marked_by=?,marked_at=? WHERE id=? AND json_extract(saved,'$.tombstone') IS NULL").bind(row.state, person.id, row.marked_at, id).run()
+  await rt.options.db.prepare(`UPDATE agent_door_reviews
+    SET state=?, marked_by=?, marked_at=?, saved=json_set(saved,'$.marked_name',?)
+    WHERE id=? AND json_extract(saved,'$.tombstone') IS NULL`)
+    .bind(row.state, person.id, row.marked_at, person.name, id).run()
   if (action === 'flag') effects.push({ type: 'review.flagged', uri: `${rt.options.origin}/agents/reviews/${id}`, data: { classes: saved.classes, decision_id: saved.decision_id } })
   await appendEvents(rt, effects.map(effect => ({ ...effect, actor: { kind: 'person', person: { id: person.id, name: person.name } } })), saved.decision_id)
   return json({ review: reviewView(rt, row) })

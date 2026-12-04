@@ -63,13 +63,14 @@ export async function archiveBusinessHistory(f) {
     f.db.prepare("INSERT INTO bs_team(email,operator_id,invite,state,business_id,business_role) VALUES('fixture@example.test',?,2,'active','source-member','admin')").bind(operator),
     f.db.prepare('INSERT INTO agent_door_state(id,envelope) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET envelope=excluded.envelope').bind(JSON.stringify({business:'source-business'})),
     f.db.prepare("INSERT INTO agent_door_approvals(id,state,saved) VALUES(?,'pending',?)").bind(pendingApproval,JSON.stringify({ decision_id: id })),
-    f.db.prepare("INSERT INTO agent_door_reviews(id,state,saved) VALUES(?,'open',?)").bind(review,JSON.stringify({ decision_id: reviewedDecision })),
+    f.db.prepare("INSERT INTO agent_door_reviews(id,state,saved) VALUES(?,'open',?)").bind(review,JSON.stringify({ decision_id: reviewedDecision, principal: { person: row.sponsor, agent: row.agent }, reviewers: ['sponsor'], classes: [], tool: row.tool })),
     f.db.prepare("INSERT INTO agent_door_audit(id,at,agent,classes,row) VALUES(?,?,'agent','[]',?)").bind(id,at,JSON.stringify(row)),
     f.db.prepare("INSERT INTO agent_door_audit(id,at,agent,classes,row) VALUES(?,?,'agent','[]',?)").bind(reviewed.id,at,JSON.stringify(reviewed)),
     f.db.prepare('INSERT INTO agent_door_relay(decision_id,business) VALUES(?,?)').bind(id,'source-business'),
     f.db.prepare('UPDATE agent_door_approvals SET approvals=? WHERE id=?').bind(JSON.stringify([{ ref: 'sponsor', person: operator, name: 'Historical builder' }]),pendingApproval),
-    f.db.prepare("UPDATE agent_door_reviews SET state='reviewed',marked_by=? WHERE id=?").bind(operator,review),
   ])
+  const marked = await f.json('/agents/api/reviews/' + review + '/reviewed', { method: 'POST', cookie: f.owner, body: {} })
+  assert.equal(marked.status, 200)
   assert.equal(await f.db.prepare('SELECT business FROM agent_door_relay WHERE decision_id=?').bind(id).first('business'),'source-business')
 }
 

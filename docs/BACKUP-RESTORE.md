@@ -51,6 +51,8 @@ Plinth v0.1.1 used rer 0.2.161 and could archive the source Business settings an
 3. Update that recovery checkout to the corrected revision, retaining its local D1 state. Install the corrected checkout's locked dependencies. Run `pnpm exec wrangler d1 migrations apply DB --local` to apply the pending migrations in order. This records available human attribution while the source approval and review records are still present.
 4. From the upgraded recovery checkout, run `pnpm exec rer export --output /private/path/recovered.rer`. Import this new archive into a separate empty checkout of the corrected revision. Set up the destination owner there and pair to the destination Business.
 
+For a v0.1.1 flag, recovery uses the name on the retained flag event when it can match that event to the marked review, decision, person and time. If the name is missing or the match is ambiguous, the audit keeps the recorded reviewer ID alone. Later profile renames do not change that attribution.
+
 If an intermediate archive omitted the live approval or review records, recovery can preserve only the attribution already in its audit. Upgrade and re-export the original installation when those records are still available.
 
 ## Reconnect native receivers

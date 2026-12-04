@@ -940,6 +940,7 @@
         "src/modules/agent-door/credentials.ts": "125433419f539aba1f49128403c7529ee4e62c25",
         "src/modules/agent-door/pages.ts": "125433419f539aba1f49128403c7529ee4e62c25",
         "src/modules/agent-door/pipeline.ts": "125433419f539aba1f49128403c7529ee4e62c25",
+        "src/modules/agent-door/reviews.ts": "125433419f539aba1f49128403c7529ee4e62c25",
         "src/modules/agent-door/schema/agent-door.sql": "125433419f539aba1f49128403c7529ee4e62c25",
         "src/modules/agent-door/types.ts": "125433419f539aba1f49128403c7529ee4e62c25"
       },
@@ -974,6 +975,10 @@
         },
         "src/modules/agent-door/pipeline.ts": {
           "sha256": "2e882c43f4070e85e6e5a74e6c3758bd0570d713d6878578939c5d6084b9d862",
+          "mode": "100644"
+        },
+        "src/modules/agent-door/reviews.ts": {
+          "sha256": "7d696f6ad111908e95100c522eaf29f818050f296a29f6deb79c32ce5aeae219",
           "mode": "100644"
         },
         "src/modules/agent-door/schema/agent-door.sql": {
