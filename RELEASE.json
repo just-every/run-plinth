@@ -3,13 +3,14 @@
   "publicReleaseNotes": "Set up Plinth with a company name, public introduction, and services. The installed client portal shows those details and staff sign in to Jobs. Uses rer 0.2.190, the current Base agent door, and shared setup and update instructions.",
   "previousVersion": "0.1.1",
   "breaking": false,
-  "agentUpdateInstructions": "Back up the installation and preserve its branding and first-run content. Rehearse the additive migrations on a restored copy, then use the normal migration and build commands. Existing installations can deploy without company answers. Apply all listed migrations before starting the updated Worker. Existing agent decisions stay in the local audit. Business feeds resume with new consented decisions.",
+  "agentUpdateInstructions": "Back up the installation and preserve its branding and first-run content. Rehearse the ordered migrations on a restored copy, then use the normal migration and build commands. Existing installations can deploy without company answers. Apply all listed migrations before starting the updated Worker. The custody migrations retain local audit history and available human attribution, clear unverified relay memberships, and preserve the feed cursor. Pair a restored installation with its own Business. See docs/BACKUP-RESTORE.md for released v0.1.1 archives.",
   "migrations": [
     "migrations/core/202612010100_client_timeline.sql",
     "migrations/core/202612010100_leads.sql",
     "migrations/core/202612020100_company_first_run.sql",
     "migrations/core/202612040100_agent_door_custody.sql",
     "migrations/core/202612040101_business_retired.sql",
-    "migrations/core/202612040102_local_relay_history.sql"
+    "migrations/core/202612040102_local_relay_history.sql",
+    "migrations/core/202612040103_business_audit_custody.sql"
   ]
 }

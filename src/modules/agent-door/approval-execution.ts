@@ -117,7 +117,7 @@ export async function executeApproval(rt: Runtime, id: string, saved: SavedAppro
   ])
   if (row.outcome === 'running') row.outcome = result.outcome
   outcomeRow(row, result); row.approval = { id, by }
-  await audit(rt, row, evidence)
+  await audit(rt, row, evidence, saved.principal.business)
   await appendEvents(rt, effects.map(effect => ({ ...effect, actor: { kind: 'agent', ...preparedBy(saved.principal) } })), row.id)
   return { state, code: result.code }
 }

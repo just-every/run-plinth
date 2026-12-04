@@ -22,7 +22,7 @@ test('AGENT-004 — private archive restore retains the linked installation, sig
    for (const file of checkoutFiles) await cp(join(root, file), join(target, file), { recursive: true })
    await symlink(join(root, 'node_modules'), join(target, 'node_modules'), 'dir')
   }
-  execFileSync(process.execPath, [join(root, 'node_modules/wrangler/bin/wrangler.js'), 'd1', 'migrations', 'apply', 'DB', '--local', '--persist-to', join(source, '.wrangler/state'), '--config', join(source, 'wrangler.jsonc')], { env, stdio: 'pipe' })
+  execFileSync(process.execPath, [join(root, 'node_modules/wrangler/bin/wrangler.js'), 'd1', 'migrations', 'apply', 'DB', '--local', '--persist-to', join(source, '.wrangler/state'), '--config', join(source, 'wrangler.jsonc')], { env, stdio: ['ignore', 'ignore', 'pipe'] })
   fixture = await createFixture({ persistTo: source })
   const email = 'tile-archive@example.com', client = await fixture.invite(email)
   let job = await createActiveJob(fixture, 'Archived tile decision', email)

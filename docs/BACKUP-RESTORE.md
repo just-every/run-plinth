@@ -40,9 +40,18 @@ Check **Jobs**, accepted quotes, approvals and downloaded daily-log photos. Open
 
 The recovered owner signs in first. Invite staff and clients again from **People & access** to restore access to their existing account and job records. They must accept the new invitation on this installation.
 
-The private archive preserves agent audit history and retired references. Business pairing, relay membership, agent identities, pending agent approvals and reviews, and cached calls stay on the source installation. Pair the destination and authorize new work there. Restored decisions stay in its local audit.
+The private archive keeps the agent audit, including recorded approver and reviewer names, and retired references. The destination starts with fresh Business settings, team mappings and agent policy. Pair it with its own Business, bind its owner and authorize new work. Reconnect single sign-on if the installation uses it. Historical approvals and reviews can be read in the audit. Their requests, credentials, cached calls and relay entries stay with the source. The destination Business feed begins with its own newly authorized activity.
 
-An archive from the earlier custody migration can contain a Business pairing and pending agent approvals. The corrected importer refuses that archive with `schema_mismatch`. Restore it in isolation at its original revision, keep the Worker stopped while applying the custody repair, then export a fresh archive for the destination.
+## Recover a released v0.1.1 archive
+
+Plinth v0.1.1 used rer 0.2.161 and could archive the source Business settings and executable agent requests. Its archives, and archives from the earlier custody candidate, have a different schema. A direct import into the corrected edition refuses them with `schema_mismatch`.
+
+1. Keep the original archive and any later erasure journal private. In an isolated, empty checkout of the **exact revision that wrote the archive** (tag `v0.1.1` for that release), install its locked dependencies with `pnpm install --frozen-lockfile`.
+2. Use that checkout's CLI to run `pnpm exec rer import --input /private/path/old.rer --yes`. Include the checkout-relative `--journal` when required by an erasure. Keep the recovered installation offline, with the application and scheduled jobs stopped.
+3. Update that recovery checkout to the corrected revision, retaining its local D1 state. Install the corrected checkout's locked dependencies. Run `pnpm exec wrangler d1 migrations apply DB --local` to apply the pending migrations in order. This records available human attribution while the source approval and review records are still present.
+4. From the upgraded recovery checkout, run `pnpm exec rer export --output /private/path/recovered.rer`. Import this new archive into a separate empty checkout of the corrected revision. Set up the destination owner there and pair to the destination Business.
+
+If an intermediate archive omitted the live approval or review records, recovery can preserve only the attribution already in its audit. Upgrade and re-export the original installation when those records are still available.
 
 ## Reconnect native receivers
 

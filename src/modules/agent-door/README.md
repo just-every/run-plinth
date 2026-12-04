@@ -191,8 +191,9 @@ in the audit, never link names or record bodies. No arguments, sponsor identity,
 agent names, facts, evidence, keys, digests, rules or traces are projected.
 Approval executions and door replays have their own linked audit ids.
 
-The trigger-maintained `agent_door_relay` holds one row per decision, capturing
-its first Business. Audit, approval and review changes replace its sequence,
+The audit batch inserts one `agent_door_relay` row for a new consented MCP
+decision when the verified credential's Business matches the current pairing.
+A replay or execution also requires its original decision in that Business feed. Audit, approval and review changes replace its sequence,
 including native erasure. Erased projections contain exactly
 `{id,seq,at,erased:true,tool,classes,disposition,agent}`. The feed retains no
 subject payload. Re-pairing cannot expose an old Business's feed to a new one.

@@ -113,10 +113,13 @@ function approvalFeed(rt: Runtime, items: Approval[]): string {
   return `<section aria-labelledby="approvals-title"><h2 id="approvals-title">Waiting for approval</h2><ul class="stack">${pending.map(item => `<li><a class="row-title" href="/agents/approvals/${segment(item.id)}" data-approval-id="${escape(item.id)}">${escape(actionName(rt, item.tool, uriOf(item.summary)))}</a><p class="meta">${escape(attribution(item))} · expires ${time(item.expires_at)}</p>${actionSummary(item.summary)}</li>`).join('')}</ul></section>`
 }
 
-function activity(rt: Runtime, rows: AuditRow[]): string {
-  return `<section aria-labelledby="activity-title"><h2 id="activity-title">Recent activity</h2>${rows.length ? `<ul class="stack">${rows.map(row => {
+function activity(rt: Runtime, rows: Array<{ row: string; live_approval: string | null }>): string {
+  return `<section aria-labelledby="activity-title"><h2 id="activity-title">Recent activity</h2>${rows.length ? `<ul class="stack">${rows.map(record => {
+    const row: AuditRow = JSON.parse(record.row)
     const name = escape(actionName(rt, row.tool, row.resource))
-    return `<li><p class="row-title">${row.approval ? `<a href="/agents/approvals/${segment(row.approval.id)}">${name}</a>` : name}</p><p class="meta">${escape(row.tombstone ? 'Erased record' : row.agent.name)}${row.tombstone ? '' : ' for ' + escape(row.sponsor.name)} · ${escape(activityOutcome(row.decision, row.outcome, row.code))} · ${time(row.at)}</p></li>`
+    const marks = [row.approval?.names?.length && 'Approved by ' + row.approval.names.join(', '),
+      row.review?.name && 'Reviewed by ' + row.review.name].filter(Boolean).join(' · ')
+    return `<li><p class="row-title">${record.live_approval ? `<a href="/agents/approvals/${segment(record.live_approval)}">${name}</a>` : name}</p><p class="meta">${escape(row.tombstone ? 'Erased record' : row.agent.name)}${row.tombstone ? '' : ' for ' + escape(row.sponsor.name)} · ${escape(activityOutcome(row.decision, row.outcome, row.code))} · ${time(row.at)}${marks ? ' · ' + escape(marks) : ''}</p></li>`
   }).join('')}</ul>` : empty('No agent activity yet.')}</section>`
 }
 
@@ -133,7 +136,8 @@ async function dashboard(rt: Runtime, request: Request, person: Person): Promise
     policyState(rt), approvalDoor(rt, request, person), reviewDoor(rt, request, person),
     canAudit ? rt.options.db.prepare("SELECT c.value AS class,json_extract(a.row,'$.decision') AS decision,count(*) AS count FROM agent_door_audit a,json_each(a.classes) c WHERE a.at>=? AND a.at<=? GROUP BY c.value,json_extract(a.row,'$.decision') ORDER BY c.value,decision")
       .bind(new Date(weekStart).toISOString(), new Date(rt.now()).toISOString()).all<Count>() : null,
-    canAudit ? rt.options.db.prepare('SELECT row FROM agent_door_audit ORDER BY sequence DESC LIMIT 20').all<{ row: string }>() : null,
+    canAudit ? rt.options.db.prepare(`SELECT a.row, p.id AS live_approval FROM agent_door_audit a
+      LEFT JOIN agent_door_approvals p ON p.id=json_extract(a.row,'$.approval.id') ORDER BY a.sequence DESC LIMIT 20`).all<{ row: string; live_approval: string | null }>() : null,
   ])
   if (!approvalResponse.ok || !reviewResponse.ok) return shell(rt, 'Agents', '<h1>Agents</h1><p>Agent work could not load. Reload to try again.</p>', 503, true)
   const approvals = await approvalResponse.json() as { approvals: Approval[] }
@@ -144,7 +148,7 @@ async function dashboard(rt: Runtime, request: Request, person: Person): Promise
   if (canAudit && await pendingRetirement(rt.options.db, state.document)) content += `<p data-policy-retirement>${escape(retirementNotice)} <a href="${escape(rt.options.trust ? setupUrl(rt, state) : '#policy-title')}">${rt.options.trust ? 'Manage policy in Business' : 'Edit policy'}</a></p>`
   if (!complete) content += policy
   content += approvalFeed(rt, approvals.approvals) + reviewFeed(rt, reviews.reviews) || '<section aria-label="Waiting for you"><p>Nothing is waiting for you.</p></section>'
-  if (recent) content += activity(rt, recent.results.map(record => JSON.parse(record.row) as AuditRow))
+  if (recent) content += activity(rt, recent.results)
   if (counts) content += countTable(counts.results, weekStart)
   if (complete) content += policy
   return shell(rt, 'Agents', content + zone, 200, true)

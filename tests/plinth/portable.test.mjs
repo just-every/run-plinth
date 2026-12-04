@@ -1,3 +1,4 @@
+import { archiveBusinessHistory, businessFixture, historicalDecision, verifyRecoveredBusiness } from './custody-support.mjs'
 import { captureExtraction, extractionApi, finishExtraction, pageTerms } from './file-extraction-support.mjs'
 import { spreadsheetDocument, threadedRecords } from '../fixtures/spreadsheet-document.mjs'
 import { questionFixture } from './agent-answers-support.mjs'
@@ -41,7 +42,7 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
   let f
   try {
     await checkout(source); await checkout(destination); await checkout(erased)
-    execFileSync(process.execPath,[join(root,'node_modules/wrangler/bin/wrangler.js'),'d1','migrations','apply','DB','--local','--persist-to',join(source,'.wrangler/state'),'--config',join(source,'wrangler.jsonc')],{env,stdio:'pipe'})
+    execFileSync(process.execPath,[join(root,'node_modules/wrangler/bin/wrangler.js'),'d1','migrations','apply','DB','--local','--persist-to',join(source,'.wrangler/state'),'--config',join(source,'wrangler.jsonc')],{env,stdio:['ignore','ignore','pipe']})
     const processor=stripeEdge()
     f=await createFixture({persistTo:source,stripeEdge:processor.handler,webhookReceiver:async()=>new Response(null,{status:202})}); let job=await createActiveJob(f,'Ashgrove kitchen','client@example.com',4_800_000)
     let customer=await f.json('/api/plinth/customers',{method:'POST',cookie:f.owner,body:{name:'Chen household archive',kind:'household',contacts:[{id:'archive-client',name:'Client Chen',email:'client@example.com'}],properties:[{id:'archive-home',label:'Home',address:'148 Maple Street, Portland, OR 97205'}],owner_contact_ids:['archive-client'],billing_contact_ids:['archive-client']}});assert.equal(customer.status,201)
@@ -349,15 +350,7 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     runRecord(await runMcp(f,connectorToken,'plinth.runs.continue',{run_id:archivedRun.run.id,sequence:0}))
     const archivedRunState=(await runApi(f,'/'+archivedRun.run.id)).value.record
     const archivedRunSchedule=await runApi(f,'/schedules',{job_id:job.id,expected_job_version:job.version,starts_at:'2026-10-29T08:00:00.000Z',purpose:'Inert recovery review',confirm:true});assert.equal(archivedRunSchedule.status,201)
-    const archivedDecision = 'synthetic-plinth-relay-decision'
-    const pendingApproval = 'synthetic-plinth-pending-approval'
-    await f.db.batch([
-      f.db.prepare("INSERT INTO agent_door_state(id,envelope) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET envelope=excluded.envelope").bind(JSON.stringify({business:'source-business'})),
-      f.db.prepare("INSERT INTO agent_door_audit(id,at,agent,classes,row) VALUES(?,?,'agent','[]',?)").bind(archivedDecision,new Date().toISOString(),JSON.stringify({id:archivedDecision,door:'mcp',consent:'source-consent'})),
-      f.db.prepare("INSERT INTO agent_door_approvals(id,state,saved) VALUES(?,'pending',?)").bind(pendingApproval,JSON.stringify({decision_id:archivedDecision})),
-      f.db.prepare('UPDATE agent_door_state SET envelope=NULL WHERE id=1'),
-    ])
-    assert.equal(await f.db.prepare('SELECT business FROM agent_door_relay WHERE decision_id=?').bind(archivedDecision).first('business'),'source-business')
+    await archiveBusinessHistory(f)
     const cookie=f.owner; await f.close();f=undefined
     const restarted=await createFixture({persistTo:source,ownerCookie:cookie});try{const api=extractionApi(restarted,archivedExtraction);const work=(await api.read()).value.extraction;assert.equal(work.progress,25);await restarted.scheduled(Date.parse('2026-11-02T12:00:00Z'));assert.equal((await api.read()).value.extraction.progress,50);assert.equal((await api.search(pageTerms[0])).value.results[0].text.split(pageTerms[0]).length-1,1);for(const task of archivedExport.tasks){const r=await restarted.json('/api/plinth/reports/work/'+task.id,{cookie});assert.equal(r.status,200);assert.equal(r.value.task.state,task.state);assert.equal(r.value.task.progress,task.progress)}}finally{await restarted.close()}
     const before=join(folder,'before.rer'), after=join(folder,'after.rer'), roundtrip=join(folder,'roundtrip.rer')
@@ -367,9 +360,9 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     const original=await archive(before), restored=await archive(roundtrip)
     const rows = records => records.filter(r=>r.kind==='part').flatMap(r=>r.items)
     for(const exported of [original,restored]){
-      for(const table of ['agent_door_state','agent_door_agents','agent_door_calls','agent_door_approvals','agent_door_reviews','agent_door_relay'])
+      for(const table of ['bs_settings','bs_team','oa_sessions','oa_credentials','oa_external_identities','oc_idp_grants','oc_owner_claims','agent_door_replay_aliases','agent_door_state','agent_door_agents','agent_door_calls','agent_door_approvals','agent_door_reviews','agent_door_relay'])
         assert.ok(!exported[0].tables.some(t=>t.name===table),table+' stays on the source installation')
-      assert.ok(rows(exported).some(r=>r.table==='agent_door_audit' && r.row.id===archivedDecision))
+      assert.ok(rows(exported).some(r=>r.table==='agent_door_audit' && r.row.id===historicalDecision))
       const bytes=JSON.stringify(exported)
       for(const coordinate of ['44.000123','73.000123','44.123456','73.123456'])assert.ok(!bytes.includes(coordinate),'FIELD-002 worker coordinates are absent from every CLI archive record')
       const field=JSON.parse(rows(exported).find(r=>r.table==='pl_jobs'&&r.row.id===costJobId).row.data).field_time
@@ -383,14 +376,15 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
       assert.deepEqual(recovered.recovery_evidence,[archivedRecovery],'Recovery criteria, exact native evidence, observations and assigned risks survive the private CLI round trip')
       assert.ok(!records[0].tables.some(t=>t.name==='pl_recovery_evidence_grants'),'Owner review never becomes restored standing agent authority')
     }
-    const receiver=await createFixture({persistTo:destination,ownerCookie:cookie})
-    assert.equal(await receiver.db.prepare('SELECT business FROM agent_door_relay WHERE decision_id=?').bind(archivedDecision).first(),null)
-    assert.equal(await receiver.db.prepare('SELECT state FROM agent_door_approvals WHERE id=?').bind(pendingApproval).first(),null)
+    const business = await businessFixture()
+    const receiver=await createFixture({persistTo:destination,ownerCookie:cookie,trustBindings:business.trustBindings})
+    assert.equal(await receiver.db.prepare('SELECT business FROM agent_door_relay WHERE decision_id=?').bind(historicalDecision).first(),null)
     const signIn=await receiver.request('/auth/magic-link',{method:'POST',body:{email:['builder','example.com'].join('@'),returnTo:'/app'}});assert.equal(signIn.status,202)
     const confirmationUrl=receiver.messages.at(-1).text.match(/https?:\/\/[^\s<>]+/g).map(value=>new URL(value)).find(url=>url.pathname==='/auth/confirm')
     const confirmation=await receiver.request('/auth/confirm',{method:'POST',body:{token:confirmationUrl.searchParams.get('token')}});assert.equal(confirmation.status,303)
     const restoredOwner=confirmation.headers.get('set-cookie').split(';')[0];receiver.messages.length=0
     try {
+      await verifyRecoveredBusiness(receiver, restoredOwner, business)
       const restoredTimeline = await receiver.json(timelinePath, { cookie: restoredOwner })
       assert.equal(restoredTimeline.status, 200)
       assert.deepEqual(restoredTimeline.value.entries.find(e => e.kind === 'selection' && e.id === archiveSelection.id)?.replies, [timelineReply.value.reply])
@@ -600,6 +594,9 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     assert.ok(!serialized.includes('test-session-secret-for-plinth-integration-only-2026'))
     await proveConnectorRecovery(destination,cookie,{id:connector.value.subscription.id,receiver_origin:'https://synthetic-plinth.example',job_ids:[job.id],event_types:['job.updated'],revoked_at:null},revokedConnector.value.subscription.id,connectorCredential.id,connector.value.signing_key)
     f=await createFixture({persistTo:source,ownerCookie:cookie})
+    // The archive captured a bound source. Resume this fixture's standalone run
+    // with its original local policy after the transfer assertions.
+    await f.db.prepare('UPDATE agent_door_state SET envelope=NULL WHERE id=1').run()
     const checkpoint=runRecord(await runMcp(f,connectorToken,'plinth.runs.continue',{run_id:archivedRun.run.id,sequence:1})).checkpoint
     await f.close();f=await createFixture({persistTo:source,ownerCookie:cookie})
     const restartedRunCheckpoint=runRecord(await runMcp(f,connectorToken,'plinth.runs.continue',{run_id:archivedRun.run.id,sequence:1}));assert.equal(restartedRunCheckpoint.checkpoint.draft_id,checkpoint.draft_id,'A native process restart retains the actual draft identity')

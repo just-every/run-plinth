@@ -147,10 +147,7 @@ CREATE INDEX IF NOT EXISTS agent_door_replay_aliases_call ON agent_door_replay_a
 <!-- schema-upgrade:0.2.93:end -->
 
 The replay-alias objects above are exactly [schema/replay-aliases.sql](schema/replay-aliases.sql).
-For the relay SQL, append the exact contents of
-[`0040_agent_door_relay.sql`](../../default-seed/migrations/core/0040_agent_door_relay.sql):
-the table, two indexes, four triggers and one-time audit backfill. Do not replay
-the seed's existing migrations. Relay DDL alone does not add the older columns:
+Plinth installations apply their ordered custody migrations, including the subsequent correction to the original 0040 backfill. Keep the Worker stopped until all migrations finish. Relay DDL alone does not add the older columns:
 current tool admission reads `agent_door_calls.expires_at`, so an older schema
 returns 500 before producing decisions and fails `BASE-AGENT-009.relay.count`.
 Append the retirement SQL below for every starting release in the table. It is
@@ -195,10 +192,7 @@ signed policy adoption reach their own checks. Also route
 The relay migration, route and erasure-map declaration must land in the same
 seed commit. For an older applied schema, first follow
 [Refreshing a copy older than 0.2.96](#refreshing-a-copy-older-than-0296).
-Copy the relay DDL from `schema/agent-door.sql` into a new numbered migration and backfill existing MCP audits with consent to the current
-envelope Business, as in `default-seed/migrations/core/0040_agent_door_relay.sql`.
-Do not alter an applied migration. The Business drops pre-join history; this
-backfill cannot reconstruct older pairing authority. Declare
+Plinth admits a new member only in the authenticated audit write. The Business from the verified credential must match the pairing in that transaction. Existing audit rows keep their local history. Declare
 `agent_door_relay(sequence,decision_id,business)` as `unrelated` in each native
 artifact map: it holds only decision ids and the installation Business id.
 Record an external custody store for the Business: per relayed decision it

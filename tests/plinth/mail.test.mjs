@@ -375,7 +375,7 @@ test('Reviewed meeting extracts isolate named audiences, delegated feedback, exp
  const persistTo=await mkdtemp(join(tmpdir(),'synthetic-plinth-'))
  let uncertain=false,deliveryGate,restarted,s,sourceClosed=false
  try {
-  execFileSync(process.execPath,[fileURLToPath(new URL('../../node_modules/wrangler/bin/wrangler.js',import.meta.url)),'d1','migrations','apply','DB','--local','--persist-to',join(persistTo,'.wrangler/state'),'--config',fileURLToPath(new URL('../../wrangler.jsonc',import.meta.url))],{env:{...process.env,WRANGLER_SEND_METRICS:'false'},stdio:'pipe'})
+  execFileSync(process.execPath,[fileURLToPath(new URL('../../node_modules/wrangler/bin/wrangler.js',import.meta.url)),'d1','migrations','apply','DB','--local','--persist-to',join(persistTo,'.wrangler/state'),'--config',fileURLToPath(new URL('../../wrangler.jsonc',import.meta.url))],{env:{...process.env,WRANGLER_SEND_METRICS:'false'},stdio:['ignore','ignore','pipe']})
   s=await setup({persistTo,now:Date.parse('2026-10-26T12:00:00Z'),mailResponse:async message=>{
    if(message.subject.startsWith('Meeting decision:')){if(deliveryGate){deliveryGate.entered.resolve();await deliveryGate.release.promise}if(uncertain)throw Error('Synthetic lost provider response')}
    return new Response(null,{status:202,headers:{'x-message-id':'synthetic-plinth-meeting-delivery'}})

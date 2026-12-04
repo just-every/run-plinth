@@ -17,7 +17,7 @@ export interface AuditRow {
   continuation_item_id?: string
   consent: string | null; tool: string; resource: string | NativeTarget | null; decision_id: string | null; classes: ClassAndFacts[]; revision: number | null; rules: Array<{ class: string; rule: string | null; do: string }>
   decision: string; outcome: 'running' | 'done' | 'refused' | 'pending' | 'failed' | 'replayed'; code: string | null
-  approval: { id: string; by: string[] } | null; review: { id: string; by: string | null } | null
+  approval: { id: string; by: string[]; names?: string[] } | null; review: { id: string; by: string | null; name?: string } | null
   idempotency_key: string | null; trace: string | null; ignored_arguments: string[]; replay_of: string | null
   resources?: string[]; resource_count?: number
   classification_refusal?: string
@@ -36,15 +36,36 @@ export function recordDecision(row: AuditRow, decision: DecisionMeta) {
   row.classes = decision.classes.map(item => ({ class: item.class as ClassId, facts: item.facts as ClassAndFacts['facts'] }))
   row.rules = decision.classes.map(({ class: cls, rule, do: action }) => ({ class: cls, rule, do: action }))
 }
-export async function auditInsert(rt: Runtime, row: AuditRow, evidence?: Evidence, guard?: string) {
-  const [storedRow, storedEvidence] = await Promise.all([retire(rt.options.db, row), evidence ? retire(rt.options.db, evidence) : { sql: '?', value: null }])
-  return rt.options.db.prepare(`INSERT INTO agent_door_audit(id,at,agent,classes,row,evidence) SELECT ?,?,?,?,${storedRow.sql},${storedEvidence.sql} WHERE NOT EXISTS(SELECT 1 FROM agent_door_audit WHERE id IN (?,?) AND json_extract(row,'$.tombstone') IS NOT NULL)${guard ? ' AND EXISTS(SELECT 1 FROM agent_door_usage WHERE decision_id=?)' : ''}`)
-    .bind(row.id, row.at, row.agent.id, JSON.stringify(row.classes.map(item => item.class)), storedRow.value, storedEvidence.value, row.operation_id, row.decision_id, ...(guard ? [guard] : []))
+// Only a newly inserted audit may join the relay. changes() refers to the
+// immediately preceding INSERT in this D1 batch, including a guarded no-op.
+export async function auditWrites(rt: Runtime, row: AuditRow, evidence?: Evidence, business?: string, options: { finish?: boolean; guard?: string } = {}) {
+  const db = rt.options.db
+  const [storedRow, storedEvidence] = await Promise.all([retire(db, row), evidence ? retire(db, evidence) : { sql: '?', value: null }])
+  const fence = `NOT EXISTS(SELECT 1 FROM agent_door_audit WHERE id IN (?,?) AND json_extract(row,'$.tombstone') IS NOT NULL)`
+  const classes = JSON.stringify(row.classes.map(item => item.class))
+  const statements = []
+  if (options.finish) {
+    statements.push(db.prepare(`UPDATE agent_door_audit SET classes=?,row=${storedRow.sql},evidence=${storedEvidence.sql}
+      WHERE id=? AND json_extract(row,'$.tombstone') IS NULL AND ${fence}`)
+      .bind(classes, storedRow.value, storedEvidence.value, row.id, row.operation_id, row.decision_id))
+  }
+  statements.push(db.prepare(`INSERT INTO agent_door_audit(id,at,agent,classes,row,evidence)
+    SELECT ?,?,?,?,${storedRow.sql},${storedEvidence.sql} WHERE ${fence}
+    ${options.guard ? 'AND EXISTS(SELECT 1 FROM agent_door_usage WHERE decision_id=?)' : ''}
+    ${options.finish ? 'ON CONFLICT(id) DO NOTHING' : ''}`)
+    .bind(row.id, row.at, row.agent.id, classes, storedRow.value, storedEvidence.value, row.operation_id, row.decision_id, ...(options.guard ? [options.guard] : [])))
+  if (business && row.door === 'mcp' && row.consent) {
+    statements.push(db.prepare(`INSERT INTO agent_door_relay(decision_id,business)
+      SELECT ?1,?2 WHERE changes()=1
+      AND EXISTS(SELECT 1 FROM agent_door_state WHERE id=1 AND json_extract(envelope,'$.business')=?2)
+      AND (?3 IS NULL OR EXISTS(SELECT 1 FROM agent_door_relay WHERE decision_id=?3 AND business=?2))
+      AND (?4 IS NULL OR EXISTS(SELECT 1 FROM agent_door_relay WHERE decision_id=?4 AND business=?2))`)
+      .bind(row.id, business, row.decision_id, row.replay_of))
+  }
+  return statements
 }
-export async function audit(rt: Runtime, row: AuditRow, evidence?: Evidence) {
-  const [storedRow, storedEvidence] = await Promise.all([retire(rt.options.db, row), evidence ? retire(rt.options.db, evidence) : { sql: '?', value: null }])
-  await rt.options.db.prepare(`INSERT INTO agent_door_audit(id,at,agent,classes,row,evidence) SELECT ?,?,?,?,${storedRow.sql},${storedEvidence.sql} WHERE NOT EXISTS(SELECT 1 FROM agent_door_audit WHERE id IN (?,?) AND json_extract(row,'$.tombstone') IS NOT NULL) ON CONFLICT(id) DO UPDATE SET classes=excluded.classes,row=excluded.row,evidence=excluded.evidence WHERE json_extract(agent_door_audit.row,'$.tombstone') IS NULL`)
-    .bind(row.id, row.at, row.agent.id, JSON.stringify(row.classes.map(item => item.class)), storedRow.value, storedEvidence.value, row.operation_id, row.decision_id).run()
+export async function audit(rt: Runtime, row: AuditRow, evidence?: Evidence, business?: string) {
+  await rt.options.db.batch(await auditWrites(rt, row, evidence, business, { finish: true }))
 }
 export function outcomeRow(row: AuditRow, result: import('./types.ts').CallResult) {
   if (result.decision) recordDecision(row, result.decision)
@@ -94,11 +115,6 @@ export async function auditPage(rt: Runtime, url: URL) {
       const effective = restrictDecision(result, evidence.company_policy)
       if (canonical(row.company_policy ?? null) !== canonical(evidence.company_policy ?? null) || effective.result !== row.decision || effective.result !== evidence.result || JSON.stringify(result.classes) !== JSON.stringify(evidence.rules) || JSON.stringify(result.classes) !== JSON.stringify(row.rules)) differs++
     }
-    if (row.approval) {
-      const item = await rt.options.db.prepare('SELECT approvals FROM agent_door_approvals WHERE id=?').bind(row.approval.id).first<{ approvals: string }>()
-      row.approval.by = item ? [...new Set((JSON.parse(item.approvals) as Array<{ person: string }>).map(item => item.person))] : []
-    }
-    if (row.review) row.review.by = (await rt.options.db.prepare('SELECT marked_by FROM agent_door_reviews WHERE id=?').bind(row.review.id).first<{ marked_by: string | null }>())?.marked_by ?? null
     visible.push(row)
   }
   return { rows: visible, cursor: rows.length ? String(rows.at(-1)!.sequence) : url.searchParams.get('after') ?? null, differs_from_policy: differs }

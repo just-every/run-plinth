@@ -281,6 +281,6 @@ export async function callTool(rt: Runtime, name: string, input: unknown, princi
     }
     if (row.outcome === 'running') row.outcome = result.outcome
     outcomeRow(row, result)
-    if (!privateRefusal) await audit(rt, row, evidence)
+    if (!privateRefusal) await audit(rt, row, evidence, principal.business)
   }
 }

@@ -930,7 +930,61 @@
         "modules/agent-door/transport.ts",
         "modules/agent-door/types.ts",
         "modules/agent-door/wire.ts"
-      ]
+      ],
+      "adapted": {
+        "src/modules/agent-door/ADOPTING.md": "125433419f539aba1f49128403c7529ee4e62c25",
+        "src/modules/agent-door/README.md": "125433419f539aba1f49128403c7529ee4e62c25",
+        "src/modules/agent-door/approval-execution.ts": "125433419f539aba1f49128403c7529ee4e62c25",
+        "src/modules/agent-door/audit.ts": "125433419f539aba1f49128403c7529ee4e62c25",
+        "src/modules/agent-door/counting.ts": "125433419f539aba1f49128403c7529ee4e62c25",
+        "src/modules/agent-door/credentials.ts": "125433419f539aba1f49128403c7529ee4e62c25",
+        "src/modules/agent-door/pages.ts": "125433419f539aba1f49128403c7529ee4e62c25",
+        "src/modules/agent-door/pipeline.ts": "125433419f539aba1f49128403c7529ee4e62c25",
+        "src/modules/agent-door/schema/agent-door.sql": "125433419f539aba1f49128403c7529ee4e62c25",
+        "src/modules/agent-door/types.ts": "125433419f539aba1f49128403c7529ee4e62c25"
+      },
+      "acknowledged": {
+        "src/modules/agent-door/ADOPTING.md": {
+          "sha256": "9862f92b9855fa8fe69adaf640b5f8df524e652e17be2ad77b1a362da986fae7",
+          "mode": "100644"
+        },
+        "src/modules/agent-door/README.md": {
+          "sha256": "b8cd6b28f080480c8362f28106edf4e5ad0fca72992cc117e37c75801ca58ec5",
+          "mode": "100644"
+        },
+        "src/modules/agent-door/approval-execution.ts": {
+          "sha256": "512a9cf29acc0ef1ebc90bd53ec5016705efb5bb056e5c6dc9ac5aa6e39cb04a",
+          "mode": "100644"
+        },
+        "src/modules/agent-door/audit.ts": {
+          "sha256": "7c9be4d02643541f8403e4466c7af9d72144396d3d1b85dba130a3ebfb002c0a",
+          "mode": "100644"
+        },
+        "src/modules/agent-door/counting.ts": {
+          "sha256": "31fecb9583ddb8834afffea114ba1f51b0a48d98f191130caf402e87b21cbc45",
+          "mode": "100644"
+        },
+        "src/modules/agent-door/credentials.ts": {
+          "sha256": "894bbbff94c32f17b4730a7dabbba96ccc7842149d47811482dc839221703e51",
+          "mode": "100644"
+        },
+        "src/modules/agent-door/pages.ts": {
+          "sha256": "248d238d0014defd59b17ae06c88bcfdaeb1375091462ba458ced1ffafe6e02f",
+          "mode": "100644"
+        },
+        "src/modules/agent-door/pipeline.ts": {
+          "sha256": "2e882c43f4070e85e6e5a74e6c3758bd0570d713d6878578939c5d6084b9d862",
+          "mode": "100644"
+        },
+        "src/modules/agent-door/schema/agent-door.sql": {
+          "sha256": "653c15e76b804ba5ce9b9ecc95dafb647e02c7d5a0a9ef0c33ecd0c7f22191a9",
+          "mode": "100644"
+        },
+        "src/modules/agent-door/types.ts": {
+          "sha256": "326f52c7be42fbed325b4f66edff3d9f272f95f02867a2a385751bf6ffadf804",
+          "mode": "100644"
+        }
+      }
     },
     {
       "path": "src/modules/ai",
