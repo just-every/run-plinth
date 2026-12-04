@@ -9,7 +9,8 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Allow for cold Chromium setup and the full archive round trip.
+    timeout-minutes: 20
     env:
       CI: 'true'
       WRANGLER_SEND_METRICS: 'false'
