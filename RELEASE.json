@@ -1,8 +1,14 @@
 {
-  "version": "0.1.1",
-  "publicReleaseNotes": "Use the installation name from src/branding.json in the signed-in rail and top bar, browser titles, agent strip, payment application title and staff email subjects. The header makes room for longer names. Pin rer 0.2.161.",
-  "previousVersion": "0.1.0",
+  "version": "0.1.2",
+  "publicReleaseNotes": "Set up Plinth with a company name, public introduction, and services. The installed client portal shows those details and staff sign in to Jobs. Uses rer 0.2.190, the current Base agent door, and shared setup and update instructions.",
+  "previousVersion": "0.1.1",
   "breaking": false,
-  "agentUpdateInstructions": "Back up the installation, preserve its src/branding.json when updating to the tagged source, and rebuild. No database migrations are required.",
-  "migrations": []
+  "agentUpdateInstructions": "Back up the installation and preserve its branding and first-run content. Rehearse the additive migrations on a restored copy, then use the normal migration and build commands. Existing installations can deploy without company answers.",
+  "migrations": [
+    "migrations/core/202612010100_client_timeline.sql",
+    "migrations/core/202612010100_leads.sql",
+    "migrations/core/202612020100_company_first_run.sql",
+    "migrations/core/202612040100_agent_door_custody.sql",
+    "migrations/core/202612040101_business_retired.sql"
+  ]
 }

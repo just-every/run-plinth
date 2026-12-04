@@ -7,7 +7,7 @@ import { need, type Actor } from '../model'
 
 /** Native packet fences precede the shared door's cached tool and approval replay. */
 export function answerAccess(door:AgentDoor,options:AgentDoorOptions,env:Bindings):AgentDoor {
- async function check(name:string,args:Record<string,unknown>,person:Person){
+ async function check(name:string,args:Record<string,unknown>,person:Pick<Person,'id'>){
   if(!name.startsWith('plinth.answers.'))return
   const row=await env.DB.prepare("SELECT id,email,display_name AS name,version FROM oa_operators WHERE id=? AND role='owner' AND status='active'").bind(person.id).first<{id:string;email:string;name:string;version:number}>()
   need(row,'Current owner sponsorship is required',403,'forbidden')

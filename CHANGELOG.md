@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.2 (4 Dec 2026)
+
+- Set up from company answers to open a branded Jobs workspace and a client portal with your introduction and services.
+- Pin rer 0.2.190 and refresh Base’s agent door and Business settings, including replay custody and Business-scoped audit relay.
+- Inherit Base’s setup, adaptation, and update instructions in AGENTS.md.
+
 ## 0.1.1 (2 Dec 2026)
 
 The signed-in rail and top bar, browser titles, agent strip, payment application title and staff email subjects use the application name saved during setup (`src/branding.json`). The header makes room for longer names.

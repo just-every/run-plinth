@@ -7,7 +7,7 @@ import { displayPhone, usAddress, usPhone, type UsAddress } from './us-conventio
 
 /** Company setup. New business is always USD; the time zone is the default for new jobs. */
 export interface Company {
- version: number; name: string; currency: 'USD'; time_zone: string; address: UsAddress; phone: string; phone_display: string; updated_by: Stamp
+ version: number; name: string; currency: 'USD'; time_zone: string; address: UsAddress | null; phone: string; phone_display: string; updated_by: Stamp
  invoice_prefix?: string
  invoice_logo?: { mime: 'image/png' | 'image/jpeg'; base64: string }
 }

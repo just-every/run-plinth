@@ -1,39 +1,83 @@
-# Working on Plinth
+# Plinth: agent instructions
+
+Plinth is a Run Edit Run seed at just-every/run-plinth with the run site run-plinth.com.
+Run commands from the seed root. Use the exact `@runeditrun/rer` version in
+`package.json` for package-mode seeds. For example, run
+`npx -y --cache .rer-home/npm @runeditrun/rer@PIN dev` with the recorded pin.
 
 ## Launch for review
 
-When asked to launch, run or review the app, start with `rer dev` from this checkout. It installs and sets up a fresh checkout. Give the command at least ten minutes, resume a timed-out call with the same command, and use [local setup troubleshooting](RUN-LOCALLY.md) if it fails. Give the owner the printed `RER_READY` address. Treat the `RER_OPEN` sign-in link as a private credential and keep it out of logs and reports. Stop with `rer dev --stop`; on refusal follow the command it names.
+Run `rer dev` for a local look. It sets up a fresh checkout on its own.
+Share the ready address and keep `RER_OPEN`, a sign-in credential, private to
+the owner. Stop with `rer dev --stop` before building or verifying.
 
-Without `rer`, install it once using `npx -y @runeditrun/rer cli install` and add `$HOME/.local/bin` to PATH.
+## Set up for a company
 
-## Product and commands
+Run `rer install`, then `rer setup --answers PATH --non-interactive` with
+a private mode-0600 JSON file keyed by `rer-setup.json`. Use the company's
+approved details and owner mailbox. Keep answers, credentials and sign-in
+links out of Git and logs. Use `rer dev` to check setup and sign-in locally.
+Follow [bring-it-up](https://github.com/runeditrun/agent-harness/blob/main/skills/bring-it-up/SKILL.md)
+for handover and owner approvals.
 
-Read README.md and ACCEPTANCE.md. This is contractor job management, with human approvals and external bookkeeping. The run site's tokens live in public/site/theme.css (Inter, chalk-line blue, oxblood, sea-glass; the stepladder mark in public/brand/mark.svg). The installed app's tokens live in public/fonts/fonts.css; public/rer-theme.css holds only Base's --rer-* tokens and the faces, which the installer reads with Base's theme grammar.
+## Change, deploy and prove
 
-For a business adaptation, follow [docs/ADAPTING.md](docs/ADAPTING.md). Keep business-specific values in a separate example or business fork.
+Read `CONTRACT.md` and the seed notes below. Change the UI, rules, schema or
+infrastructure to meet the company’s requirements. Run typecheck, the affected
+journeys and `rer build`. Use the owner-approved account and settings for
+`rer deploy`. After an authorized deployment, run `rer smoke` against that
+environment and check the declared job and its cleanup. Use synthetic records
+and local mail sinks during development. The owner handles provider sign-in
+and payments.
 
-For a real owner installation use `rer install`, `rer setup` (enter the owner's email privately), then `rer dev`. Local mail is silently suppressed. `rer dev` opens signed in automatically, including with the legacy `--login` flag; the `client` persona uses `client@dev.localhost`. Never send a dev sign-in link outside the owner's private session.
+## Take an update
 
-Run `rer check` for command contract inspection and `pnpm run verify:adopted` for local integration checks. See `.github/workflows/verify.yml` for the browser journeys. While iterating, test only what you touched. The suite is capped at 200 and tests public HTTP or CLI doors with real D1; no pin tests or mocked application behavior. Build and deploy never run tests. Stop your dev/preview server before verification.
+Follow [take-update](https://github.com/runeditrun/agent-harness/blob/main/skills/take-update/SKILL.md)
+to merge the release tag and rehearse schema changes on restored data.
+For a rer pin move, run `node /path/to/base/foundation/pin-move.mjs --to VERSION`
+from the seed root. Review the reported migrations and run the door tests.
+Regenerate the edition source lock after the last source or documentation change.
 
-`rer export --output exports/installation.rer` makes a private archive. `rer import --input /private/path/installation.rer --yes` restores into an empty destination. Use a later archive as `--journal` when erasures must fence an old backup. `rer reset --yes` destroys local data and private settings; export first if retention is needed. `rer deploy --dry-run` has no provider effects; `rer deploy` requires the account, verified sender and private credentials described in README.md. `rer describe` lists all verbs.
+## Agent door and data
 
-## Change boundaries
+Keep the shared [agent door](https://github.com/runeditrun/base/blob/main/modules/agent-door/ADOPTING.md)
+and its declared conformance journey current with the rer pin. Enforce live
+authority, scoped grants and consent at the server. Require native human
+approval when the door declares it. Preserve audit and erasure guarantees.
 
-- Every server handler authenticates independently. Owner/admin manage; member accounts are clients scoped by job email. A bearer credential always means draft-only agent authority, even when minted by an owner.
-- Keep cents integer, approvals immutable, and optimistic versions checked inside the D1 batch. Never allow an agent to approve, receive, export, import or erase.
-- Import creates inert drafts using Base import-kit. Preserve its exact original bytes, journal, native-edit conflicts and erasure retirement. CLI portability must include jobs, photos, import custody and erasure journals while excluding credentials and sessions.
-- Use small modules, remove superseded paths, and preserve applied migration names. Do not rename project, package, Worker, edition or D1 ids.
-- Pin `@runeditrun/rer` exactly and keep package mode; no local CLI copies. Keep copied Base auth byte-exact to its recorded revision. Source attribution is in docs/REUSE.md.
-- Before a public push, run Base's full publication scan on the exact tree with zero findings and no exclusions. Research and private evidence stay outside this repository. Never print secrets or commit private settings.
+Keep applied migrations byte-for-byte and put schema changes in new numbered
+files. Back up before destructive work and rehearse restore in an empty
+destination. Use the product’s signed-in move-in flow to review and reconcile
+incoming records. Keep exports private and follow
+[backup-and-restore](https://github.com/runeditrun/agent-harness/blob/main/skills/backup-and-restore/SKILL.md).
 
-## Lander-Regenerate
+<!-- The sections above are Base's, regenerated from Base's foundation/template/AGENTS.md. Everything below is this seed's own and is kept as it is. -->
 
-CONTRACT.md is the acceptance and status source. After changing it, run
-`node src/plinth/contract-docs.mjs write`, then
-`node src/plinth/contract-docs.mjs check`. Commit the generated ACCEPTANCE.md
-and docs/CLAIMS.md together.
+## Work on Plinth
 
-After any source or documentation edit, stage the changed files first. Run
-`node scripts/edition-authoring/cli.mjs lock`, stage `sources.lock.json`, and
-run `node scripts/edition-authoring/cli.mjs check` before committing.
+- Read README.md and [the adaptation guide](docs/ADAPTING.md). Plinth manages
+  US contractor jobs, approvals, and external bookkeeping.
+- Set `OWNER_EMAIL` privately. In the `company` object, use approved public
+  values for name, email, phone, website, about, and offers (service names).
+  Give a US office address as street, city, ST ZIP and an IANA timeZone.
+  Setup saves the company object to source. Keep private records out of it.
+- Preserve project `construction/plinth`, edition `plinth`, package
+  `@construction/plinth`, Worker `construction-plinth`, and local D1
+  `foundation`.
+- Authenticate each private handler. Owner and admin manage jobs. Clients see
+  only jobs matching their email or an authorized contact record. Bearer
+  credentials are draft-only, including credentials issued by an owner.
+- Keep money in integer cents, approvals immutable, and authorization and
+  optimistic version checks inside the same D1 batch as the decision. Agents
+  cannot approve, receive, export, import, or erase.
+- Move-in creates inert drafts. Preserve original bytes, import journals,
+  native edits, and erasure fences. Backups carry durable business and
+  retirement records. The receiving installation establishes fresh access.
+- Run `pnpm run verify:adopted` for the local integration and agent checks.
+  The suite is capped at 200. Exercise public HTTP or CLI routes with real D1.
+- Stage source changes, run `node scripts/edition-authoring/cli.mjs lock`,
+  stage `sources.lock.json`, and run the same CLI with `check`.
+- Run Base's full publication scan before a public push. Keep private
+  settings, credentials, and evidence outside Git.
+
+Lander-Regenerate: node src/plinth/contract-docs.mjs write

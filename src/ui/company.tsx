@@ -10,7 +10,7 @@ export function CompanySetup() {
   if (company === undefined) return error ? <p role="alert" className="error">{error}</p> : null
   const a = company?.address
   return <section className="card narrow" aria-labelledby="company-title"><h2 id="company-title">Company setup</h2>
-    <p className="card-lead">New jobs, estimates, costs and billing are in USD. New jobs start in this time zone; each job keeps its own.{company && <> Phone {company.phone_display} · {company.time_zone}</>}</p>
+    <p className="card-lead">New jobs, estimates, costs and billing are in USD. New jobs start in this time zone; each job keeps its own.{company?.phone_display && <> Phone {company.phone_display} · {company.time_zone}</>}</p>
     <Form reset={false} submit="Save company setup" action={async f => {
       const file = f.get('invoice_logo')
       const logo: { invoice_logo?: { base64: string } | null } = {}

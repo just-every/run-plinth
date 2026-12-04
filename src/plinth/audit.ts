@@ -18,14 +18,15 @@ export const source = (actor: Actor) => actor.agent_door || actor.credential_id 
 async function digest(value: string) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].map(b => b.toString(16).padStart(2, '0')).join('') }
 export const jobRef = (data: string) => digest(data)
 /** The audit row for one committed write. It joins the same D1 batch as the write, so a change and its history commit or fail together. */
-export function auditSql(actor: Actor, event: AuditEvent = {}): { sql: string; params: unknown[] } {
+export function auditSql(actor: Actor, event: AuditEvent = {}, changedOnly = false): { sql: string; params: unknown[] } {
  const routed = actor.request ? classify(actor.request.method, actor.request.path) : undefined
  const kind = event.kind ?? routed?.kind ?? 'automation', action = event.action ?? routed?.action ?? 'automation.run'
  return {
-  sql: 'INSERT INTO pl_audit(id,at,kind,action,actor_id,actor_name,actor_role,source,credential_id,subject_kind,subject_id,job_id,version_before,version_after,before_ref,after_ref,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+  sql: 'INSERT INTO pl_audit(id,at,kind,action,actor_id,actor_name,actor_role,source,credential_id,subject_kind,subject_id,job_id,version_before,version_after,before_ref,after_ref,detail) '
+   + (changedOnly ? 'SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE changes()=1' : 'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'),
   params: [crypto.randomUUID(), new Date().toISOString(), kind, action, actor.id, actor.agent_door ? `${actor.agent_door.agent.name} for ${actor.name}` : actor.name, actor.role, source(actor), actor.credential_id ?? null, event.subject_kind ?? routed?.subject_kind ?? null, event.subject_id ?? routed?.subject_id ?? null, event.job_id ?? routed?.job_id ?? null, event.version_before ?? null, event.version_after ?? null, event.before_ref ?? null, event.after_ref ?? null, event.detail || actor.agent_door ? JSON.stringify({...event.detail,...(actor.agent_door?{agent:actor.agent_door.agent,sponsor:{id:actor.id,name:actor.name}}:{})}) : null],
  }
 }
-export function auditStatement(db: D1Database, actor: Actor, event: AuditEvent = {}): D1PreparedStatement { const { sql, params } = auditSql(actor, event); return db.prepare(sql).bind(...params) }
+export function auditStatement(db: D1Database, actor: Actor, event: AuditEvent = {}, changedOnly = false): D1PreparedStatement { const { sql, params } = auditSql(actor, event, changedOnly); return db.prepare(sql).bind(...params) }
 /** Scheduler and other unattended work records itself under a named automation, never a borrowed person. */
 export const automation = (id: string, name: string): Actor => ({ id: `automation:${id}`, email: '', name, role: 'agent', version: 0 })

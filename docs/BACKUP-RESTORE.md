@@ -38,6 +38,8 @@ Replace `/private/path/plinth.rer` with the archive's actual private path. Enter
 
 Check **Jobs**, accepted quotes, approvals and downloaded daily-log photos. Open **Move in → Import journal** to inspect retained imports. Use the destination's new owner session to manage retained imports.
 
+The recovered owner signs in first. Invite staff and clients again from **People & access** to restore access to their existing account and job records. They must accept the new invitation on this installation.
+
 ## Reconnect native receivers
 
 Backups retain an inert checklist of receiver origins, job IDs, event types and

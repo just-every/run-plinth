@@ -4,6 +4,8 @@ import { rejectedResponse } from './base/rejected-response'
 import { createDependencies } from './modules/dependencies/index.mjs'
 import { createIdpOwnerClaimHandler, createOwnerClaimHandler } from './modules/owner-claim/index.mjs'
 import { firstRunResponse } from './base/setup'
+import { admitted } from './base/setup-state'
+import { companyInstallationReady } from './plinth/first-run'
 import { fontDocumentResponse } from './base/font-response'
 import { createOperatorAuth, createAuthHandler, createSignInHandler, type AuthConfig } from './modules/operator-auth/index.mjs'
 import { operatorMail } from './mail.server.mjs'
@@ -96,11 +98,18 @@ async function handleAuthResponse(request: Request, original: Bindings): Promise
  }
  if (peopleRoutes.includes(url.pathname) && await projectManager(request, env)) return Response.json({ error: 'forbidden', message: 'Project managers do not manage people or access' }, { status: 403, headers: privateHeaders })
  if (url.pathname.startsWith('/auth/')) return fontDocumentResponse(await createAuthHandler(operatorAuth(env))(request))
- if (url.pathname === '/setup' || url.pathname === '/app' || url.pathname.startsWith('/app/')) {
-  const setup = await firstRunResponse(request, env, operatorAuth(env), { theme })
-  if (setup) return setup
+ const workspace = url.pathname === '/app' || url.pathname.startsWith('/app/')
+ if (url.pathname === '/setup' || workspace) {
+  const ready = admitted(request, env.AUTH_ORIGIN) && await companyInstallationReady(env.DB)
+  if (ready && !workspace && ['GET', 'HEAD'].includes(request.method)) {
+   return new Response(null, { status: 303, headers: { ...privateHeaders, location: '/app' } })
+  }
+  if (!ready || !workspace) {
+   const setup = await firstRunResponse(request, env, operatorAuth(env), { theme })
+   if (setup) return setup
+  }
  }
- if (url.pathname === '/app' || url.pathname.startsWith('/app/')) {
+ if (workspace) {
   const session = await operatorAuth(env).getSession(request)
   if (!session) return new Response(null, { status: 303, headers: { ...privateHeaders, location: '/signin' } })
  }

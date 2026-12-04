@@ -1195,7 +1195,7 @@ test('Private recovery packets fence MCP evidence, replay, source decisions, rev
   assert.ok(first.value.result.structuredContent,JSON.stringify(first.value));assert.equal(first.value.result.structuredContent.record.comparison.overall_restoration,'unverified');assert.equal(first.value.result.structuredContent.record.by.agent.name,'Scoped draft agent')
   const repeat=await mcp('plinth.recovery.assess',capture);assert.equal(repeat.value.result.structuredContent.record.id,first.value.result.structuredContent.record.id)
   const setPolicy=async action=>{const value=await f.json('/agents/api/policy',{method:'PUT',cookie:f.owner,body:{document:{schema:'rer-agent-policy/1',catalogue:'rer-agent-classes/1',rules:[{id:'all',class:'*',do:action}],spend:{none:true}}}});assert.equal(value.status,200)}
-  await setPolicy('blocked');assert.equal(error(await mcp('plinth.recovery.assess',capture)),'policy_changed','A cached response cannot outlive its policy revision');assert.equal(error(await mcp('plinth.recovery.get',args)),'policy_blocked');await setPolicy('autonomous')
+  await setPolicy('blocked');assert.equal(error(await mcp('plinth.recovery.assess',capture)),'policy_blocked','The current policy blocks replay of the cached response');assert.equal(error(await mcp('plinth.recovery.get',args)),'policy_blocked');await setPolicy('autonomous')
   let stored=(await c.api(`/jobs/${c.job.id}/recovery-evidence/${r.recovery.id}`)).value.case;assert.equal(stored.assessments.length,1)
   await c.read();const sourceBefore=structuredClone(c.job),casePath=`/recovery-evidence/${r.recovery.id}`
   assert.equal((await c.api(`/jobs/${c.job.id}/costs`,undefined,undefined,agent)).status,403,'Explicit packets grant no raw agent cost access')

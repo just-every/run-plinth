@@ -1,7 +1,7 @@
 import { toolResult } from '../../modules/agent-door/wire.ts'
 import { answerAccess } from './answer-access'
 import { forecastResponseGuard, forecastResultRefusal } from '../agent-forecast'
-import { createAgentDoor, ToolRefusal, type AgentDoor, type AgentDoorOptions, type Runtime, type ToolContext, type ResourceDefinition, type Trust } from '../../modules/agent-door/index.ts'
+import { createAgentDoor, ToolRefusal, type AgentDoor, type AgentDoorOptions, type Runtime, type ResourceDefinition, type Trust } from '../../modules/agent-door/index.ts'
 import { authConfig, businessSettings, operatorAuth, runtimeBindings, type Bindings } from '../../auth.server'
 import { nativeCall, safe } from './native'
 import { recordClasses } from './classes'
@@ -51,14 +51,14 @@ export function plinthAgentDoor(original: Bindings):AgentDoor {
     const runtime:Runtime={options,tools:options.tools,now:options.now??Date.now},state=await policyState(runtime)
     if(policyRefusal(runtime,state,['standard','sensitive']))return door.handle(request)
     const principal=await authenticate(options,request,state.business)
-    if(principal){try{await nativeCall(env,principal.person,'agent-runs/'+encodeURIComponent(String(message.params?.arguments?.run_id)),'GET',undefined,{agent:principal.agent} as ToolContext)}catch(error){if(error instanceof ToolRefusal)return Response.json({jsonrpc:'2.0',id:message.id??null,error:{code:-32000,message:'Reviewed run unavailable',data:{code:error.code}}},{headers:{'cache-control':'no-store'}});throw error}}
+    if(principal){try{await nativeCall(env,principal.person,'agent-runs/'+encodeURIComponent(String(message.params?.arguments?.run_id)),'GET',undefined,{agent:principal.agent})}catch(error){if(error instanceof ToolRefusal)return Response.json({jsonrpc:'2.0',id:message.id??null,error:{code:-32000,message:'Reviewed run unavailable',data:{code:error.code}}},{headers:{'cache-control':'no-store'}});throw error}}
    }
    if(message?.method==='tools/call'&&['plinth.learning.read','plinth.learning.prepare'].includes(message.params?.name??'')){
     const runtime:Runtime={options,tools:options.tools,now:options.now??Date.now},state=await policyState(runtime)
     // Shared policy admission precedes argument use, including unresolved source references.
     if(policyRefusal(runtime,state,['standard','sensitive']))return door.handle(request)
     const principal=await authenticate(options,request,state.business)
-    if(principal){try{await nativeCall(env,principal.person,'agent-learning/packets/'+encodeURIComponent(String(message.params?.arguments?.packet_id)),'GET',undefined,{agent:principal.agent} as ToolContext)}catch(error){if(error instanceof ToolRefusal)return Response.json({jsonrpc:'2.0',id:message.id??null,error:{code:-32000,message:'Reviewed learning source unavailable',data:{code:error.code}}},{headers:{'cache-control':'no-store'}});throw error}}
+    if(principal){try{await nativeCall(env,principal.person,'agent-learning/packets/'+encodeURIComponent(String(message.params?.arguments?.packet_id)),'GET',undefined,{agent:principal.agent})}catch(error){if(error instanceof ToolRefusal)return Response.json({jsonrpc:'2.0',id:message.id??null,error:{code:-32000,message:'Reviewed learning source unavailable',data:{code:error.code}}},{headers:{'cache-control':'no-store'}});throw error}}
    }
   }
   const originalResponse=await door.handle(request)
@@ -72,7 +72,7 @@ export function plinthAgentDoor(original: Bindings):AgentDoor {
    const state=await env.DB.prepare('SELECT envelope,local_revision FROM agent_door_state WHERE id=1').first<{envelope:string|null;local_revision:number}>()
    const principal=await authenticate(options,request,state?.envelope?JSON.parse(state.envelope).business:null)
    if(!principal)throw new ToolRefusal('unauthenticated')
-   const ctx:ToolContext={db:env.DB,person:principal.person,agent:principal.agent,actor:{agent:principal.agent,for:{id:principal.person.id,name:principal.person.name},label:principal.agent.name},seed:'plinth',origin:env.AUTH_ORIGIN,now:Date.now,door:'mcp',approvers:[],emit:()=>{}}
+   const ctx={agent:principal.agent}
    const args=rpc.params!.arguments!
    const live=await nativeCall(env,principal.person,`jobs/${encodeURIComponent(String(args.job_id))}/recovery-evidence/${encodeURIComponent(String(args.case_id??'current'))}`,'GET',undefined,ctx)
    const packetId=(live.record as {packet:{id:string}}).packet.id,returned=result.result.structuredContent.record

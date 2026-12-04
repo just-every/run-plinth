@@ -7,7 +7,7 @@ import { roleGate } from '../role-gate'
 import { ToolRefusal, type Person, type ToolContext } from '../../modules/agent-door/index.ts'
 
 /** A door principal is a current native person, never a manufactured session. */
-export async function actor(env: Bindings, person: Person, path: string, method = 'GET', ctx?: ToolContext): Promise<Actor> {
+export async function actor(env: Bindings, person: Person, path: string, method = 'GET', ctx?: Pick<ToolContext, 'agent'>): Promise<Actor> {
  const row = await env.DB.prepare("SELECT id,email,display_name AS displayName,role,version FROM oa_operators WHERE id=? AND status='active'").bind(person.id).first<{id:string;email:string;displayName:string;role:string;version:number}>()
  if (!row) throw new ToolRefusal('unauthenticated')
  const request = new Request(env.AUTH_ORIGIN + '/api/plinth/' + path, { method })
@@ -19,7 +19,7 @@ export async function actor(env: Bindings, person: Person, path: string, method 
  return { ...native, agent_native_role:native.role, role: native.role === 'member' ? 'member' : 'agent', ...(ctx ? { agent_door: { agent:ctx.agent, sponsor_role:native.role, operator_role:row.role, envelope:state?.envelope??null, local_document:state?.local_document??null, business_revision:env.RER_BUSINESS_TRUST ? settings?.rev??0 : null } } : {}) }
 }
 
-export async function nativeCall(env: Bindings, person: Person, path: string, method = 'GET', input?: Record<string,unknown>, ctx?: ToolContext) {
+export async function nativeCall(env: Bindings, person: Person, path: string, method = 'GET', input?: Record<string,unknown>, ctx?: Pick<ToolContext, 'agent'>) {
  try {
   const current = await actor(env,person,path,method,ctx)
   const request = new Request(env.AUTH_ORIGIN + '/api/plinth/' + path, {method,headers:{Origin:env.AUTH_ORIGIN,'Content-Type':'application/json'}, ...(method==='GET'?{}:{body:JSON.stringify(input??{})})})

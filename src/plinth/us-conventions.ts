@@ -10,6 +10,14 @@ export function usAddress(value: unknown): UsAddress {
  need(/^\d{5}(?:-\d{4})?$/.test(zip), 'ZIP code must be 5 digits or ZIP+4 (12345-6789)')
  return { line1: text(input.line1, 'street address', 200), line2: text(input.line2, 'address line 2', 200, true), city: text(input.city, 'city', 100), state, zip }
 }
+/** A shared setup address is free text. Only copy an unambiguous US postal address to native settings. */
+export function usAddressFromText(value: string): UsAddress | null {
+ const match = /^([^,\n]{1,200})[,\n]\s*(?:([^,\n]{1,200})[,\n]\s*)?([^,\n]{1,100}),?\s+([A-Za-z]{2})\s+(\d{5}(?:-\d{4})?)$/.exec(value)
+ if (!match) return null
+ const [, street, unit, locality, region, zip] = match
+ const line1 = street!.trim(), line2 = unit?.trim() ?? '', city = locality!.trim(), state = region!.toUpperCase()
+ return line1 && city && STATES.has(state) ? { line1, line2, city, state, zip: zip! } : null
+}
 /** A North American Numbering Plan number in E.164 (+1NXXNXXXXXX), or null when the text is not one.
  * Spaces, dots, dashes, parentheses and a leading +1 or 1 are ignored. */
 export function nanp(value: string): string | null {

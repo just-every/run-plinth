@@ -30,4 +30,11 @@ PDF rendering for EST-004 uses [Mozilla PDF.js](https://github.com/mozilla/pdf.j
 
 ## Shared company agent door
 
-`src/modules/agent-door`, `src/modules/business-settings`, the refreshed byte-exact `src/modules/operator-auth`, and their theme/icon dependency are recorded from Base `d555e789cffb744a9f83d76ebe42a2e3bdd7a055` in `base-copies.json`. The three new `2026102801xx` migrations add agent-door and Business identity storage without rewriting applied migrations. The native adapters under `src/plinth/agent-door` retain Plinth's draft-only authority, current grants and native persistence. Published CLI `0.2.85` remains a separate package pin; the matching unreleased conformance runner is acquired as an exact source archive in Verify.
+The agent door and Business settings are copied from Base’s `rer-v0.2.190`
+commit `125433419f539aba1f49128403c7529ee4e62c25`. The byte-exact operator auth
+copy and its supporting assets retain their revisions in `base-copies.json`.
+The 4 December migrations add replay custody, Business-scoped decision relay,
+and retired policy and roster references. The native adapters under
+`src/plinth/agent-door` apply current grants and Plinth’s draft-only authority
+before native writes. `pnpm run verify:adopted` runs the pinned rer verifier with
+the checked-in agent-door conformance suite.
