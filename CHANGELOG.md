@@ -3,7 +3,8 @@
 ## 0.1.2 (4 Dec 2026)
 
 - Set up from company answers to open a branded Jobs workspace and a client portal with your introduction and services.
-- Pin rer 0.2.190 and refresh Base’s agent door and Business settings, including replay custody and Business-scoped audit relay.
+- Pin rer 0.2.191, mount its owner-mail smoke check with Plinth’s native sender, and refresh Base’s agent door and Business settings, including replay custody and Business-scoped audit relay.
+- Recover historical reviewer names from matching flag events when upgrading a v0.1.1 archive.
 - Inherit Base’s setup, adaptation, and update instructions in AGENTS.md.
 
 ## 0.1.1 (2 Dec 2026)

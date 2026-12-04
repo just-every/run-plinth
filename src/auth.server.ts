@@ -1,3 +1,4 @@
+import { createOwnerMailProofHandler } from '@runeditrun/rer/modules/operator-auth'
 import { createBusinessSettings } from './modules/business-settings/index.ts'
 import type { BusinessManifest } from './modules/business-settings/types.ts'
 import { rejectedResponse } from './base/rejected-response'
@@ -26,6 +27,7 @@ export interface Bindings {
  RER_OWNER_CLAIM_PUBLIC_KEYS?: string
  RER_OWNER_CLAIM_ISSUER?: string
  RER_OWNER_CLAIM_INSTALLATION_ID?: string
+ RER_DEPLOY_VERSION?: string
  RER_DEPLOY_SOURCE?: string
  RER_DEPLOY_FINGERPRINT?: string
  RER_VERSION?: { id: string }
@@ -63,6 +65,9 @@ export const runtimeBindings = (env: Bindings): Bindings => env.RER_DEV_ORIGIN &
 // MAIL_PROVIDER=none: no sign-in email is offered; the owner signs in with `rer signin`.
 const mailOff = (env: Bindings) => env.MAIL_PROVIDER === 'none' && env.RER_DEMO !== '1'
 export const authConfig = (env: Bindings): AuthConfig => ({ allowList: env.AUTH_ALLOW_LIST?.split(',').map(email=>email.trim().toLowerCase()).filter(Boolean), dependencies: true, origin: env.AUTH_ORIGIN, local: env.AUTH_LOCAL === 'true', OWNER_EMAIL: env.OWNER_EMAIL, SESSION_SECRET: env.SESSION_SECRET, INSTALLATION_KEY: env.INSTALLATION_KEY, INSTALLATION_KEY_PREVIOUS: env.INSTALLATION_KEY_PREVIOUS, SETUP_TOKEN: env.SETUP_TOKEN, MAIL_FROM: env.MAIL_FROM, branding: { productName: branding.name, accentColor: branding.primaryColor, signInPath: '/signin', theme: theme.href } })
+const ownerMailProof = createOwnerMailProofHandler((env: Bindings) => ({
+ db: env.DB, config: authConfig(env), mailSender: operatorMail(env), mailProofDeployment: env,
+}))
 export const business: BusinessManifest = { settings: 1, values: ['display_name'], team: { roles: { admin: 'admin', member: 'member' } } }
 function nativeAuth(env: Bindings) {
  return createOperatorAuth({ db: env.DB, config: authConfig(env), mailSender: mailOff(env) ? undefined : operatorMail(env), clientIp: request => request.headers.get('CF-Connecting-IP') ?? '' })
@@ -97,7 +102,10 @@ async function handleAuthResponse(request: Request, original: Bindings): Promise
   if (page) return fontDocumentResponse(page)
  }
  if (peopleRoutes.includes(url.pathname) && await projectManager(request, env)) return Response.json({ error: 'forbidden', message: 'Project managers do not manage people or access' }, { status: 403, headers: privateHeaders })
- if (url.pathname.startsWith('/auth/')) return fontDocumentResponse(await createAuthHandler(operatorAuth(env))(request))
+ if (url.pathname.startsWith('/auth/')) {
+  const proof = await ownerMailProof(request, env)
+  return proof ?? fontDocumentResponse(await createAuthHandler(operatorAuth(env))(request))
+ }
  const workspace = url.pathname === '/app' || url.pathname.startsWith('/app/')
  if (url.pathname === '/setup' || workspace) {
   const ready = admitted(request, env.AUTH_ORIGIN) && await companyInstallationReady(env.DB)
