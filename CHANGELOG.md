@@ -4,7 +4,7 @@
 
 A paired Business can verify the active Plinth owner before opening the app. Unsigned requests cannot read owner details. Plinth also retains Business access denials in backups and excludes installer grants. After an upgrade or restore, the owner must confirm their email on this installation before the owner mail check can send.
 
-Back up first. Preserve local settings and branding. Install the frozen dependencies with rer 0.2.238 and use the normal update procedure. Rehearse all four migrations on a restored copy, then apply them in order before switching Workers. Follow docs/BACKUP-RESTORE.md to preserve all unexpired access denials, including those issued after a backup. Keep Business access closed if any denial is missing until the affected tokens expire. Leave the new mailbox tables empty until the owner signs in with verified email.
+Back up first. Preserve local settings and branding. Install the frozen dependencies with rer 0.2.239 and use the normal update procedure. Rehearse all four migrations on a restored copy, then apply them in order before switching Workers. Follow docs/BACKUP-RESTORE.md to preserve all unexpired access denials, including those issued after a backup. Keep Business access closed if any denial is missing until the affected tokens expire. Leave the new mailbox tables empty until the owner signs in with verified email.
 
 ## 0.1.2 (4 Dec 2026)
 
