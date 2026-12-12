@@ -325,7 +325,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "3c6dcf4f9a50a8db22322991289c95caeecf90ad98424cd95a5586303e0045da",
+      "sha256": "8d493ac03c358688c43fc640c83b1a0c1d740e2ac2b979ff7eaf31c7ee69a7ad",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
