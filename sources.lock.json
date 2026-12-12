@@ -137,7 +137,7 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "2bb127aab16b8b94211b860c408cf001ef3bd383974eacfa8edfc7b07be8cc57",
+      "sha256": "81c69d76b33d0e60c38fdaa92662138a9fe28cd4bf70bdcafeaac3b21330edd4",
       "executable": false
     },
     "composition.lock.json": {
@@ -185,7 +185,7 @@
       "executable": false
     },
     "docs/BACKUP-RESTORE.md": {
-      "sha256": "8f315661924df4d2a38588a6a0f330c2169e009bccaedd1b1ae798ac36df9cc8",
+      "sha256": "99993b3d8f381d2116cc5d1bd894445817763c59261e6a14a0c72198083d5cfe",
       "executable": false
     },
     "docs/CLAIMS.md": {
@@ -325,7 +325,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "8d493ac03c358688c43fc640c83b1a0c1d740e2ac2b979ff7eaf31c7ee69a7ad",
+      "sha256": "e99ecb7cf606685dba647d24a0c5eb051ab0dcee3659167fdcb91a45d34b0c00",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -606,6 +606,14 @@
     },
     "migrations/core/202612120101_agent_access_revocations.sql": {
       "sha256": "7f2df3cef0a5fe965b88a53c9a89787152f42ae1895d057062c9ef5b939674fe",
+      "executable": false
+    },
+    "migrations/core/202612120102_owner_mailboxes.sql": {
+      "sha256": "5f3c2150c47fe1388a4682a4ad690d4849e86efcaad50e06415558ed3e4da3f9",
+      "executable": false
+    },
+    "migrations/core/202612120103_local_mail_authority.sql": {
+      "sha256": "06c952e8b55cfed24e12ed1bb8f6652e5544dec0c4bc2175ddaa87a94dc68f8f",
       "executable": false
     },
     "ONBOARDING.md": {
@@ -889,7 +897,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "a580abfbfce5eb5eca1e69620859737f912a7183de52efae419bd0dd7604a1bc",
+      "sha256": "f016aff4562dbf1178cffc8c83c152a2a5fdf3fe3b6a64dbb2019bbcac112953",
       "executable": false
     },
     "rer-project.json": {

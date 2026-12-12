@@ -6,7 +6,7 @@ Export a private archive before moving installations or removing local state. It
 
 From 0.1.3, the archive retains Business token denials for the original installation. Installer grants stay out of the archive. Restore into an empty destination. Before reopening Business access for the same installation, preserve every unexpired row of `agent_door_access_revocations` from the current database, including denials recorded after the backup. Keep the later expiry for duplicate entries. If you cannot recover all those rows, keep Business bearer access closed until every outstanding token has expired. Keep the updated Worker in place until then, since an older Worker cannot enforce these denials.
 
-For a 0.1.2 backup, restore at 0.1.2 first. Apply both 0.1.3 migrations to the restored copy before starting the updated Worker. Check the job records and owner sign-in, then export a fresh backup.
+For a 0.1.2 backup, restore at 0.1.2 first. Apply all four 0.1.3 migrations to the restored copy before starting the updated Worker. Check the job records and owner sign-in, then export a fresh backup. Mailbox verification stays local. The owner must verify their address again on this installation to enable owner mail checks.
 
 ## Make a local backup
 

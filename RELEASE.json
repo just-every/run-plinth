@@ -1,11 +1,13 @@
 {
   "version": "0.1.3",
-  "publicReleaseNotes": "A paired Business can verify the active Plinth owner before opening the app. Unsigned requests cannot read owner details. Plinth also retains Business access denials in backups and excludes installer grants.",
+  "publicReleaseNotes": "A paired Business can verify the active Plinth owner before opening the app. Unsigned requests cannot read owner details. Plinth also retains Business access denials in backups and excludes installer grants. After an upgrade or restore, the owner must confirm their email on this installation before the owner mail check can send.",
   "previousVersion": "0.1.2",
   "breaking": false,
-  "agentUpdateInstructions": "Back up first. Preserve local settings and branding. Install the frozen dependencies with rer 0.2.238 and use the normal update procedure. Rehearse both migrations on a restored copy, then apply them in order before switching Workers. Follow docs/BACKUP-RESTORE.md to preserve all unexpired access denials, including those issued after a backup. Keep Business access closed if any denial is missing until the affected tokens expire.",
+  "agentUpdateInstructions": "Back up first. Preserve local settings and branding. Install the frozen dependencies with rer 0.2.238 and use the normal update procedure. Rehearse all four migrations on a restored copy, then apply them in order before switching Workers. Follow docs/BACKUP-RESTORE.md to preserve all unexpired access denials, including those issued after a backup. Keep Business access closed if any denial is missing until the affected tokens expire. Leave the new mailbox tables empty until the owner signs in with verified email.",
   "migrations": [
     "migrations/core/202612120100_agent_installer_grants.sql",
-    "migrations/core/202612120101_agent_access_revocations.sql"
+    "migrations/core/202612120101_agent_access_revocations.sql",
+    "migrations/core/202612120102_owner_mailboxes.sql",
+    "migrations/core/202612120103_local_mail_authority.sql"
   ]
 }
