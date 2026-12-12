@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.3 (12 Dec 2026)
+
+A paired Business can verify the active Plinth owner before opening the app. Unsigned requests cannot read owner details. Plinth also retains Business access denials in backups and excludes installer grants.
+
+Back up first. Preserve local settings and branding. Install the frozen dependencies with rer 0.2.238 and use the normal update procedure. Rehearse both migrations on a restored copy, then apply them in order before switching Workers. Follow docs/BACKUP-RESTORE.md to preserve all unexpired access denials, including those issued after a backup. Keep Business access closed if any denial is missing until the affected tokens expire.
+
 ## 0.1.2 (4 Dec 2026)
 
 - Set up from company answers to open a branded Jobs workspace and a client portal with your introduction and services.

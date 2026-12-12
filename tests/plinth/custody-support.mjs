@@ -57,7 +57,12 @@ export async function archiveBusinessHistory(f) {
     door: 'mcp', consent: 'source-consent', agent: { id: 'agent', name: 'Archive agent' },
     sponsor: { id: operator, name: 'Builder' }, classes: [], approval: { id: pendingApproval, by: [] }, review: null }
   const reviewed = { ...row, id: reviewedDecision, decision: 'review', outcome: 'done', approval: null, review: { id: review, by: null } }
+  const now = Math.floor(Date.now() / 1000)
   await f.db.batch([
+    f.db.prepare(`INSERT INTO agent_door_installer_grants(id,token_hash,request_jti,kid,agent,agent_name,job,scopes,sponsor,issued_at,expires_at)
+      VALUES('grant','source-only-digest','request','fixture','agent','Installer','jobs','["jobs:read"]',?,?,?)`).bind(operator,now,now+3600),
+    f.db.prepare(`INSERT INTO agent_door_access_revocations(issuer,origin,business,installation_id,token_id,token_exp)
+      VALUES('https://business.example.test',?,'source-business','source-installation','retired-access',?)`).bind(f.origin,now+900),
     f.db.prepare("INSERT INTO bs_settings(singleton,rev,document,owner_id,stopped,token) VALUES(1,57,?,'source-owner',1,'fixture-source-nonce')")
       .bind(JSON.stringify({ business: 'source-business', team: [] })),
     f.db.prepare("INSERT INTO bs_team(email,operator_id,invite,state,business_id,business_role) VALUES('fixture@example.test',?,2,'active','source-member','admin')").bind(operator),

@@ -360,10 +360,13 @@ test('CLI archive round trip carries jobs, approvals, photos and import custody;
     const original=await archive(before), restored=await archive(roundtrip)
     const rows = records => records.filter(r=>r.kind==='part').flatMap(r=>r.items)
     for(const exported of [original,restored]){
-      for(const table of ['bs_settings','bs_team','oa_sessions','oa_credentials','oa_external_identities','oc_idp_grants','oc_owner_claims','agent_door_replay_aliases','agent_door_state','agent_door_agents','agent_door_calls','agent_door_approvals','agent_door_reviews','agent_door_relay'])
+      for(const table of ['bs_settings','bs_team','oa_sessions','oa_credentials','oa_external_identities','oc_idp_grants','oc_owner_claims','agent_door_installer_grants','agent_door_replay_aliases','agent_door_state','agent_door_agents','agent_door_calls','agent_door_approvals','agent_door_reviews','agent_door_relay'])
         assert.ok(!exported[0].tables.some(t=>t.name===table),table+' stays on the source installation')
       assert.ok(rows(exported).some(r=>r.table==='agent_door_audit' && r.row.id===historicalDecision))
+      const denial=rows(exported).find(r=>r.table==='agent_door_access_revocations' && r.row.token_id==='retired-access')
+      assert.ok(denial && denial.row.token_exp>Date.now()/1000,'An unexpired access denial survives restore and re-export')
       const bytes=JSON.stringify(exported)
+      assert.ok(!bytes.includes('source-only-digest'))
       for(const coordinate of ['44.000123','73.000123','44.123456','73.123456'])assert.ok(!bytes.includes(coordinate),'FIELD-002 worker coordinates are absent from every CLI archive record')
       const field=JSON.parse(rows(exported).find(r=>r.table==='pl_jobs'&&r.row.id===costJobId).row.data).field_time
       assert.deepEqual(field.location_choices,[archivedField.location_choice],'FIELD-002 retains only explicit consent and the latest inside state and reminder')

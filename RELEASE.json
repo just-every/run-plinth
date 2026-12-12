@@ -1,17 +1,11 @@
 {
-  "version": "0.1.2",
-  "publicReleaseNotes": "Set up Plinth with a company name, public introduction, and services. The installed client portal shows those details and staff sign in to Jobs. Uses rer 0.2.192 to check deployed owner mail through the configured sender. Restored audits keep reviewer names when a retained action identifies them.",
-  "previousVersion": "0.1.1",
+  "version": "0.1.3",
+  "publicReleaseNotes": "A paired Business can verify the active Plinth owner before opening the app. Unsigned requests cannot read owner details. Plinth also retains Business access denials in backups and excludes installer grants.",
+  "previousVersion": "0.1.2",
   "breaking": false,
-  "agentUpdateInstructions": "Back up the installation and preserve its branding and first-run content. Rehearse the ordered migrations on a restored copy, then use the normal migration and build commands. Existing installations can deploy without company answers. Apply all listed migrations before starting the updated Worker. The custody migrations retain local audit history and available human attribution, clear unverified relay memberships, and preserve the feed cursor. Pair a restored installation with its own Business. See docs/BACKUP-RESTORE.md for released v0.1.1 archives.",
+  "agentUpdateInstructions": "Back up first. Preserve local settings and branding. Install the frozen dependencies with rer 0.2.238 and use the normal update procedure. Rehearse both migrations on a restored copy, then apply them in order before switching Workers. Follow docs/BACKUP-RESTORE.md to preserve all unexpired access denials, including those issued after a backup. Keep Business access closed if any denial is missing until the affected tokens expire.",
   "migrations": [
-    "migrations/core/202612010100_client_timeline.sql",
-    "migrations/core/202612010100_leads.sql",
-    "migrations/core/202612020100_company_first_run.sql",
-    "migrations/core/202612040100_agent_door_custody.sql",
-    "migrations/core/202612040101_business_retired.sql",
-    "migrations/core/202612040102_local_relay_history.sql",
-    "migrations/core/202612040103_business_audit_custody.sql",
-    "migrations/core/202612040104_review_mark_name.sql"
+    "migrations/core/202612120100_agent_installer_grants.sql",
+    "migrations/core/202612120101_agent_access_revocations.sql"
   ]
 }
