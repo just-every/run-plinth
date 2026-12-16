@@ -8,7 +8,7 @@
   .workspace { background: linear-gradient(90deg, var(--paper) 207px, var(--line) 207px 208px, transparent 208px); }
   .workspace .rail { border-right-color: transparent; background: none; }
 }
-.workspace .rail-top { display: flex; align-items: center; justify-content: space-between; margin: 0 16px 26px; }
+.workspace .rail-top { display: flex; align-items: center; justify-content: space-between; margin: 0 14px 0; }
 .workspace .lockup { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.045em; }
 .workspace .lockup img { width: 30px; height: 34px; }
 .workspace .lockup { min-width: 0; max-width: 100%; }
@@ -17,20 +17,21 @@
 .workspace .rail-top .lockup { font-size: 26px; align-items: flex-start; gap: 8px; }
 .workspace .rail-top .lockup img { margin-top: 2px; }
 .workspace .rail-close { display: none; }
-.workspace .rail-nav { display: grid; gap: 3px; }
-.workspace .rail-nav :is(button, a) { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius); background: none; color: var(--body); font-size: 15.5px; font-weight: 500; text-align: left; text-decoration: none; }
+.workspace .rail-label, .workspace .recent p { margin: 19px 12px 5px; color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.workspace .rail-nav { display: grid; gap: 2px; }
+.workspace .rail-nav :is(button, a) { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 37px; padding: 0 12px; border: 0; border-radius: var(--radius); background: none; color: var(--body); font-size: 14px; font-weight: 500; text-align: left; text-decoration: none; }
 .workspace .rail-nav :is(button, a):hover { background: var(--line-soft); color: var(--ink); }
 .workspace .rail-nav .is-active { background: var(--blue-tint); color: var(--blue); font-weight: 650; }
 .workspace .rail-count { margin-left: auto; min-width: 26px; padding: 1px 8px; border-radius: 999px; background: var(--blue-tint); color: var(--blue); font-size: 13px; font-weight: 650; text-align: center; }
 .workspace .rail-nav .is-active .rail-count { background: var(--paper); }
-.workspace .recent { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
-.workspace .recent p { margin: 0 14px 8px; color: var(--muted); font-size: 13.5px; }
+.workspace .recent { margin-bottom: 14px; }
+
 .workspace .recent ul { display: grid; gap: 1px; }
-.workspace .recent button { width: 100%; min-height: 34px; padding: 4px 14px; border: 0; border-radius: var(--radius); background: none; color: var(--text); font-size: 14.5px; text-align: left; line-height: 1.3; }
+.workspace .recent button { width: 100%; min-height: 31px; padding: 4px 12px; border: 0; border-radius: var(--radius); background: none; color: var(--text); font-size: 13.5px; text-align: left; line-height: 1.3; }
 .workspace .recent button:hover { background: var(--line-soft); }
 .workspace .recent button[aria-current] { background: var(--blue-tint); color: var(--blue); font-weight: 600; }
 .workspace .lockup [data-rer-name]::after { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
-.workspace .profile { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 12px; margin-top: auto; padding: 18px 6px 0; }
+.workspace .profile { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 12px; margin-top: auto; padding: 14px 6px 0; border-top: 1px solid var(--line); }
 .workspace .signout { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; min-height: 36px; padding: 0 8px; border: 0; border-radius: var(--radius); background: none; color: var(--muted); font-size: 14px; }
 .workspace .signout .icon { width: 18px; height: 18px; }
 .workspace .signout:hover { background: var(--line-soft); color: var(--ink); }
@@ -43,7 +44,7 @@
 .workspace .menu-button, .workspace .topbar-lockup { display: none; }
 .workspace .search { position: relative; flex: 0 1 515px; display: flex; align-items: center; }
 .workspace .search .icon { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
-.workspace .search input { min-height: 38px; padding-left: 40px; padding-right: 44px; background: var(--line-soft); border-color: var(--line); }
+.workspace .search input { min-height: 38px; padding-left: 40px; padding-right: 44px; background: color-mix(in srgb, var(--blue-tint) 35%, var(--paper)); border-color: var(--line); }
 .workspace .search .search-clear { position: absolute; right: 2px; width: 34px; height: 34px; }
 .workspace .search .search-clear:hover { border-color: transparent; }
 .workspace .search .search-clear .icon { position: static; pointer-events: auto; }
@@ -94,3 +95,12 @@
 .workspace :is(input,select,textarea,button,summary,[tabindex]) { scroll-margin-top: 150px; }
 .workspace .invoice-table-scroll:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .workspace .invoice-table { min-width: 700px; }
+
+.workspace .main-col:has(.job, .job-grid, .job-reports) { background: color-mix(in srgb, var(--blue-tint) 26%, var(--paper)); }
+.workspace :is(.job-head, .page-head:has(.currency-totals)) h1 { width: fit-content; font-size: clamp(28px, 3vw, 34px); }
+.workspace .rail-nav .icon { width: 18px; height: 18px; }
+@media (max-width: 899px), (pointer: coarse) {
+  .workspace :is(.rail-nav, .recent) :is(button, a) { min-height: 44px; }
+}
+.workspace .rail-top:has([data-rer-demo-exit]) { min-height: 75px; align-items: flex-start; }
+.workspace :is(.job-head, .page-head) h1:focus-visible { outline-offset: 4px; border-radius: 3px; }

@@ -5209,7 +5209,7 @@
       "executable": false
     },
     "src/ui/company.tsx": {
-      "sha256": "bd3f92c4f3dde4fb85d5983cbd952d6d13f42680c24d2664915c1a2a997ded93",
+      "sha256": "bcf9029c29204a666b6281842514c57574bc45409360f3e57bd06f531b6c13b6",
       "executable": false
     },
     "src/ui/connection-detail.tsx": {
@@ -5365,11 +5365,11 @@
       "executable": false
     },
     "src/ui/job.tsx": {
-      "sha256": "b2ab2cdb316db480b5bbd1c88a94ae5e35205eb94e761225e15a701ee2fe9c8b",
+      "sha256": "f2a7fcbcd09077fa0336f55d1416da69bca494398e59c3a5f6affe6954d927b5",
       "executable": false
     },
     "src/ui/jobs.tsx": {
-      "sha256": "58aa2c136b55bf617f8dc157baad57075ecd97acdd3f5cd9488d24c64b3a0cc8",
+      "sha256": "3af6926ca4127b6420c504e95b0915c55cde850638ced41a0b7d966a61bb1419",
       "executable": false
     },
     "src/ui/leads.tsx": {
@@ -5537,11 +5537,11 @@
       "executable": false
     },
     "src/ui/schedule-views.tsx": {
-      "sha256": "cb80dbd0a38a09d41ba3c81a777ca2c1f5ef2a714666dca6e5e68387d39a8e18",
+      "sha256": "ca26cc7292578b83d095c7f2ae0a58513ef0d8f261d78cf2374ea2247a6cb665",
       "executable": false
     },
     "src/ui/schedule.tsx": {
-      "sha256": "52aae0dce5595e0deb3df78e7632ea1c6fb768ac57f3529e66ad83ec567a2233",
+      "sha256": "3d0dd1c95afd9a4ac93748e531a779930d9178572f02737e4a8015dda6367eb4",
       "executable": false
     },
     "src/ui/scope.tsx": {
@@ -5561,7 +5561,7 @@
       "executable": false
     },
     "src/ui/shell.tsx": {
-      "sha256": "b50b69e9152460b8159ba0ce5ad47409d6d869206b577a5c6d92554994b8b29b",
+      "sha256": "fa4ff3f541c5bc70c284333debdce53f3f4d14caf946e062cf9fc523b8f75e4e",
       "executable": false
     },
     "src/ui/signed-changes.tsx": {
@@ -5645,23 +5645,23 @@
       "executable": false
     },
     "src/ui/workspace-base.css": {
-      "sha256": "c7c2624fbbb48075049efa4bc7601f4171f7c17a267e061e400602ce6d09598d",
+      "sha256": "2d3a06c2b9666423c006fd9c9146318627085de18757f168d4e3fe48dafce42f",
       "executable": false
     },
     "src/ui/workspace-gantt.css": {
-      "sha256": "ec21cb3a9f4e9140d5da9019bb2d9bd797ea6a363a89e79e0c2289e6a8066bb4",
+      "sha256": "9fe16061652ddfc0dc1788c202bcc53ab0985cb55bc853965fe54fa29c735153",
       "executable": false
     },
     "src/ui/workspace-job.css": {
-      "sha256": "da69e525857441d94c382d74de3b173762353acfa0cd541da015d324adec10b5",
+      "sha256": "951ccdb5162f0907a31048457d30bec8d65ed052b361f4834d0899fd3c2a67df",
       "executable": false
     },
     "src/ui/workspace-records.css": {
-      "sha256": "fa745b3835316201bd73e76d79d5e565931a1ae572b6e7acb6279a1690ad456b",
+      "sha256": "65fe6fc49955b4e3b5c5f808dd8b809552b67757993abe74ac6753f83b34edb2",
       "executable": false
     },
     "src/ui/workspace-shell.css": {
-      "sha256": "a5f07c9cb2ea1cdf03cf26a0e2674dd39fb0228a1002eb5ad4866eac2e55ba00",
+      "sha256": "a6762e6eaae87f2207a9efc920e5bedd0474546d2aa2508728848277caaa865c",
       "executable": false
     },
     "src/ui/workspace.css": {
@@ -5669,7 +5669,7 @@
       "executable": false
     },
     "src/ui/workspace.tsx": {
-      "sha256": "c6df1f4f4422d5f19e7393b7d51200783dcd0322bdb7c69eb8f06576fbfbc9fd",
+      "sha256": "ebbb9c712443f3e63ccc742baf4eff7704c37af2ad438491f6ba95cd77881702",
       "executable": false
     },
     "test-budget.json": {

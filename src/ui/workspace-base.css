@@ -3,7 +3,7 @@
 body:has(.workspace) { margin: 0; padding: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.5 var(--font); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
 .workspace { min-height: 100vh; min-height: 100dvh; }
 /* Tabular figures only where numbers line up: Inter's tnum also widens hyphens. */
-.workspace :is(.g-date, .amount, .reconciliation dd, .lines td, .facts dd, time, .rail-count, .count, .job-facts dd) { font-variant-numeric: tabular-nums; }
+.workspace :is(.g-date, .amount, .reconciliation dd, .lines td, .facts dd, time, .rail-count, .count) { font-variant-numeric: tabular-nums; }
 .workspace.is-loading { display: grid; place-items: center; color: var(--muted); }
 .workspace :where(h1, h2, h3, p, ol, ul, dl, dd, figure) { margin: 0; }
 .workspace :where(ol, ul) { padding: 0; list-style: none; }

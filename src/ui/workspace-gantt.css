@@ -4,20 +4,19 @@
    lane above the week headers. Below 760px every row stacks with its own
    track and today tick. */
 .workspace .schedule-card { padding: 0; overflow: hidden; }
-.workspace .schedule-card > .card-head { align-items: baseline; margin: 0; padding: 10px 16px; }
+.workspace .schedule-card > .card-head { align-items: center; justify-content: space-between; margin: 0; padding: 16px 18px 8px; }
 .workspace .schedule-card h2 { font-size: 22px; letter-spacing: -.035em; }
-.workspace .schedule-card .range { color: var(--body); font-size: 12px; }
-.workspace .schedule-card .card-meta { margin-left: auto; color: var(--muted); font-size: 12px; }
+.workspace .schedule-card .range { color: var(--body); font-size: 14px; margin-top: 5px; }
 .workspace .schedule-card > .empty { padding: 24px 18px 30px; border-top: 1px solid var(--line); }
 .workspace .gantt { --table: 364px; container-type: inline-size; border-top: 1px solid var(--line); }
 /* As in the pick ("Mon 19, 26, Mon 2"): the first week and each month's first week name the weekday when the columns have room. */
 .workspace .gantt:not(.has-room) .g-mon { display: none; }
 .workspace .g-head, .workspace .g-row { display: grid; grid-template-columns: 172px 96px 96px minmax(0, 1fr); }
-.workspace .g-head { border-bottom: 1px solid var(--line); color: var(--text); font-size: 13px; }
+.workspace .g-head { background: color-mix(in srgb, var(--blue-tint) 35%, var(--paper)); font-weight: 600; border-bottom: 1px solid var(--line); color: var(--text); font-size: 13px; }
 .workspace .g-col { align-self: end; padding: 0 12px 9px; border-right: 1px solid var(--line-soft); }
 .workspace .g-head .g-task { padding-left: 18px; }
 .workspace .g-scale { position: relative; display: grid; grid-template-rows: 26px 24px 24px; }
-.workspace .g-today-badge { position: absolute; top: 28px; left: calc(var(--now) * 100%); transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; background: var(--ox); color: var(--paper); font-size: 11.5px; font-weight: 650; line-height: 1.3; white-space: nowrap; }
+.workspace .g-today-badge { position: absolute; top: 28px; left: clamp(42px, calc(var(--now) * 100%), 100% - 42px); transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; background: var(--ox); color: var(--paper); font-size: 11.5px; font-weight: 650; line-height: 1.3; white-space: nowrap; }
 .workspace .g-months, .workspace .g-weeks { grid-row: 1; display: grid; grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); }
 .workspace .g-weeks { grid-row: 3; }
 .workspace .g-months span { padding: 4px 8px; border-left: 1px solid var(--line-soft); color: var(--text); font-size: 12px; font-weight: 600; letter-spacing: .04em; white-space: nowrap; overflow: hidden; }
@@ -28,8 +27,8 @@
 .workspace .g-row.is-selected { background: var(--blue-tint); }
 .workspace .g-row.is-draft { background: color-mix(in srgb, var(--ox-tint) 70%, var(--paper)); box-shadow: inset 3px 0 0 var(--ox); }
 .workspace .g-row.is-draft.is-selected { background: var(--ox-tint); }
-.workspace .g-row > span:not(.g-track) { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 5px 10px; border-right: 1px solid var(--line-soft); min-width: 0; overflow-wrap: anywhere; }
-.workspace .g-row > .g-task { padding-left: 18px; }
+.workspace .g-row > span:not(.g-track) { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 9px 10px; border-right: 1px solid var(--line-soft); min-width: 0; overflow-wrap: anywhere; }
+.workspace .g-row > .g-task:not(.g-track) { padding-left: 16px; }
 .workspace .g-task strong { font-size: 13px; font-weight: 650; color: var(--ink); line-height: 1.3; }
 .workspace .g-task span { color: var(--muted); font-size: 12.5px; }
 .workspace .g-date { color: var(--body); font-size: 12px; }
@@ -53,11 +52,10 @@
 
 @media (max-width: 760px) {
   .workspace .schedule-card > .card-head { padding: 14px; }
-  .workspace .schedule-card .card-meta { margin-left: 0; flex-basis: 100%; }
   .workspace .g-head, .workspace .g-today { display: none; }
   .workspace .g-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'task task' 'start finish' 'track track'; gap: 4px 12px; padding: 12px 14px 14px; }
   .workspace .g-row > span:not(.g-track) { padding: 0; border: 0; }
-  .workspace .g-row > .g-task { grid-area: task; padding: 0; }
+  .workspace .g-row > .g-task:not(.g-track) { grid-area: task; padding: 0; }
   .workspace .g-row.is-draft { box-shadow: inset 4px 0 0 var(--ox); }
   .workspace .g-task strong { font-size: 15px; }
   .workspace .g-task span { font-size: 13.5px; }
@@ -68,3 +66,47 @@
   .workspace .g-tick { display: block; position: absolute; top: -4px; bottom: -4px; left: calc(var(--now) * 100%); border-left: 1.5px dashed var(--ox); }
   .workspace .legend { gap: 8px 16px; padding: 12px 14px; font-size: 12.5px; }
 }
+
+.workspace .schedule-layout { gap: 16px; }
+.workspace .schedule-card.card { padding: 0; }
+.workspace .schedule-card .tabs { margin: 0; padding: 3px; gap: 2px; background: var(--line-soft); border-radius: 9px; }
+.workspace .schedule-card .tabs button { min-height: 35px; border: 0; border-radius: var(--radius); font-size: 14px; }
+.workspace .schedule-card .tabs button[aria-current] { background: var(--paper); color: var(--blue); box-shadow: 0 1px 3px #06132020; }
+.workspace .schedule-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 13px; padding: 0 18px 12px; }
+.workspace .schedule-meta button { min-height: 32px; font-size: 14px; }
+.workspace .schedule-card > .rows { padding-inline: 18px; }
+.workspace .schedule-card > .card { border-width: 1px 0 0; border-radius: 0; }
+.workspace .g-row:focus-visible { outline-offset: -3px; }
+.workspace .g-task .booking-kind { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.workspace .g-task .row-main { gap: 0; }
+.workspace .booking-panel { padding: 18px; }
+.workspace .booking-label { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; color: var(--muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.workspace .booking-panel h2 { overflow-wrap: anywhere; }
+.workspace .booking-panel .facts > div { grid-template-columns: 66px minmax(0, 1fr); border: 0; padding: 4px 0; }
+.workspace .booking-panel .side-status { border-radius: var(--radius); background: var(--line-soft); padding: 12px; gap: 8px; }
+.workspace .booking-panel .side-status.is-late { background: var(--ox-tint); border: 0; border-left: 3px solid var(--ox); }
+.workspace .booking-panel .side-status .icon { width: 21px; height: 21px; }
+.workspace .booking-panel .secondary { margin-top: 10px; }
+.workspace .booking-panel .side-section { margin-top: 16px; padding-top: 16px; }
+.workspace .plan-tasks > p { color: var(--body); font-size: 14px; }
+.workspace .plan-tasks .button-row { margin: 14px 0; }
+.workspace .schedule-tools { gap: 16px; }
+@media (min-width: 1240px) {
+  .workspace .schedule-layout:not(:has(.booking-panel)) { grid-template-columns: minmax(0, 1fr); }
+  .workspace .schedule-layout .booking-panel { grid-column: 2; grid-row: 1 / span 2; max-height: calc(100dvh - 100px); overflow: auto; }
+  .workspace .schedule-tools { grid-column: 1; }
+  .workspace .plan-tasks .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+}
+@media (max-width: 760px) {
+  .workspace .schedule-meta { padding: 0 14px 10px; }
+  .workspace .schedule-card .tabs button { min-height: 42px; }
+  .workspace .trades button { min-height: 44px; }
+}
+
+.workspace .booking-label button { font-size: 14px; min-height: 36px; }
+@media (min-width: 1240px) {
+  .workspace .booking-label button { display: none; }
+}
+.workspace .schedule-tools > .card > :is(h2, h3) { font-size: 18px; margin-bottom: 8px; }
+.workspace .schedule-tools > .card > p:not([role]) { font-size: 14px; color: var(--body); max-width: 74ch; }
+.workspace .schedule-tools .plan-tasks h3 { font-size: 18px; }

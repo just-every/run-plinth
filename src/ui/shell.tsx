@@ -15,10 +15,11 @@ export function Rail({ view, role, roleName, me, jobs, selected, open, onView, o
   const item = (to: View, icon: IconName, label: string, badge?: number) => <li><button aria-current={view === to && (to !== 'jobs' || !selected) ? 'page' : undefined} className={view === to ? 'is-active' : undefined} onClick={() => onView(to)}><Icon name={icon} />{label}{badge !== undefined && <span className="rail-count">{badge}</span>}</button></li>
   return <aside className={`rail${open ? ' is-open' : ''}`} aria-label="Workspace" role={open ? 'dialog' : undefined} aria-modal={open ? true : undefined}>
     <div className="rail-top"><a className="lockup" href="/app"><img src="/brand/mark.svg" alt="" /><span data-rer-name>{appearance.name}</span></a><button className="icon-button rail-close" aria-label="Close menu" data-tip="Close menu" onClick={onClose}><Icon name="close" /></button></div>
+    <p className="rail-label">Workspace</p>
     <ul className="rail-nav">
       {item('jobs', 'folder', 'Jobs', jobs.length)}
-      {item('todos','folder','My to-dos')}
-      {item('meetings','calendar','Meeting inbox')}
+      {item('todos','check','My to-dos')}
+      {item('meetings','mail','Meeting inbox')}
       {!['bookkeeper','reader'].includes(role)&&item('plans','folder','Plan inbox')}
       {role === 'client' && item('documents','folder','Shared documents')}
       {role === 'client' && item('subcontractor-records','folder','Subcontractor records')}
@@ -26,10 +27,16 @@ export function Rail({ view, role, roleName, me, jobs, selected, open, onView, o
       {role === 'client' && item('punch','folder','Punch inbox')}
       {role === 'client' && item('rfis','folder','RFI inbox')}
       {role === 'client' && item('trade','calendar','Trade inbox')}
-      {role === 'owner' && item('imports', 'upload', 'Move in')}
-      {(manager || role === 'estimator') && item('leads', 'people', 'Leads')}
+    </ul>
+    {(manager || role === 'estimator') && <><p className="rail-label">Directory</p>
+    <ul className="rail-nav">
+      {item('leads', 'account', 'Leads')}
       {manager && item('customers', 'people', 'Customers')}
-      {manager && item('vendors', 'people', 'Subcontractors')}
+      {manager && item('vendors', 'hammer', 'Subcontractors')}
+    </ul></>}
+    <p className="rail-label">{manager ? 'Administration' : 'Settings'}</p>
+    <ul className="rail-nav">
+      {role === 'owner' && item('imports', 'upload', 'Move in')}
       {manager && item('people', 'people', 'People & access')}
       {manager && item('audit', 'clock', 'Audit history')}
       <li><a href="/auth/settings/identity"><Icon name="account" />Account</a></li>

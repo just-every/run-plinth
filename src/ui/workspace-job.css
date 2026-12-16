@@ -7,7 +7,7 @@
 .workspace .tabs button:hover { color: var(--ink); }
 .workspace .tabs button[aria-current] { border-bottom-color: var(--blue); color: var(--ink); font-weight: 700; }
 .workspace .count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--ox-tint); color: var(--ox); font-size: 12.5px; font-weight: 700; text-align: center; }
-.workspace .job-body { padding-top: 16px; display: grid; gap: 12px; }
+.workspace .job-body { padding-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
 /* The agent strip: not a chat. What the agent prepared and what waits on whom. */
 .workspace .agent-strip { display: flex; align-items: center; gap: 16px; min-height: 66px; padding: 10px 16px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--blue-tint); color: var(--blue); }
@@ -79,12 +79,6 @@
   .workspace .tabs { gap: 0 4px; }
   .workspace .tabs button { min-height: 42px; padding: 0 8px; font-size: 14.5px; }
 }
-/* Phones: the strip, then the decision, then the chart and the rest. */
-@media (max-width: 760px) {
-  .workspace .split:has(> .booking-panel) > .stack { display: contents; }
-  .workspace .split > .stack > .agent-strip { order: -2; }
-  .workspace .split > .booking-panel { order: -1; }
-}
 @media (max-width: 600px) {
   .workspace .agent-strip { align-items: flex-start; gap: 12px; padding: 12px 14px; }
   .workspace .agent-strip p { font-size: 14.5px; }
@@ -92,4 +86,46 @@
   .workspace .log li { grid-template-columns: 10px minmax(0, 1fr); }
   .workspace .log li span { grid-column: 2; }
   .workspace .chips li { font-size: 14px; min-height: 34px; padding: 5px 11px; }
+}
+
+/* Keep a single row for quick switching. Expand the same controls in place
+   for a labelled directory, with no second copy in the keyboard order. */
+.workspace .job-context { display: flex; align-items: start; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 6px; }
+.workspace .job-context > button { display: flex; align-items: center; min-height: 34px; gap: 4px; background: none; border: 0; padding: 0; color: var(--blue); font-size: 14px; font-weight: 600; }
+.workspace .job-context .icon { width: 16px; transform: rotate(180deg); }
+.workspace .job-context details:not([open]) { border: none; padding: 6px 0; box-shadow: none; }
+.workspace .job-context details[open] { flex-basis: 100%; }
+.workspace .job-context summary { color: var(--muted); }
+.workspace .job-head .chips { gap: 4px 20px; }
+.workspace .job-head .chips li { min-height: 24px; padding: 0; gap: 6px; border: 0; font-size: 14px; color: var(--body); }
+.workspace .job-head .chips .icon { width: 16px; height: 16px; }
+.workspace .section-picker { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+.workspace .section-toggle { flex: none; display: inline-flex; gap: 7px; align-items: center; min-height: 36px; padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--line); color: var(--blue); font-size: 14px; font-weight: 600; background: var(--paper); }
+.workspace .section-toggle .icon { width: 17px; }
+.workspace .section-picker .tabs { flex: 1; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; gap: 3px; }
+.workspace .section-picker .tabs > div { display: flex; gap: 3px; }
+.workspace .section-picker .tabs > div + div { border-left: 1px solid var(--line-soft); padding-left: 6px; margin-left: 6px; }
+.workspace .section-picker .tabs strong { display: none; }
+.workspace .section-picker .tabs button { white-space: nowrap; padding: 0 11px; min-height: 44px; font-size: 14px; outline-offset: -3px; }
+.workspace .section-toggle:hover, .workspace .section-picker .tabs button:is(:hover, [aria-current]) { background: var(--blue-tint); color: var(--blue); }
+.workspace .section-picker.expanded { display: block; padding-bottom: 14px; }
+.workspace .expanded .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); margin-top: 10px; gap: 12px; }
+.workspace .expanded .tabs > div { flex-direction: column; }
+.workspace .expanded .tabs > div + div { border: 0; margin: 0; padding: 0; }
+.workspace .expanded .tabs strong { display: block; padding: 6px 11px; font-size: 13px; }
+.workspace .expanded .tabs button { border: 0; border-radius: var(--radius); white-space: normal; text-align: left; }
+@media (max-width: 760px) {
+  .workspace .section-picker { gap: 6px; }
+  .workspace .section-toggle { min-height: 44px; padding: 0 8px; }
+  .workspace .expanded .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace .expanded .tabs button { overflow-wrap: anywhere; }
+}
+
+.workspace .section-arrow { display: grid; place-items: center; flex: none; width: 32px; height: 42px; padding: 0; border: 0; background: transparent; color: var(--blue); }
+.workspace .section-arrow:hover { background: var(--blue-tint); }
+.workspace .section-arrow.back .icon { transform: rotate(180deg); }
+@media (max-width: 760px) {
+  .workspace .section-arrow { display: none; }
+  .workspace .section-picker:not(.expanded) .tabs { scroll-snap-type: x proximity; }
+  .workspace .section-picker:not(.expanded) .tabs button { scroll-snap-align: start; }
 }

@@ -83,7 +83,7 @@ export function Workspace() {
     {menu && <div className="scrim" onClick={() => setMenu(false)} />}
     <a className="skip-link" href="#workspace-content">Skip to workspace content</a>
     <div className="main-col" inert={menu}>
-      <TopBar query={query} manager={manager} onMenu={() => setMenu(true)} onQuery={value => { setQuery(value); if (value) { setView('jobs'); setSelected('') } }} onNew={() => { go('jobs'); setTimeout(() => { create.current?.scrollIntoView({ block: 'center' }); create.current?.querySelector('input')?.focus() }) }} />
+      <TopBar query={query} manager={manager} onMenu={() => setMenu(true)} onQuery={value => { setQuery(value); if (value) { setView('jobs'); setSelected('') } }} onNew={() => { setQuery(''); go('jobs'); setTimeout(() => { create.current?.scrollIntoView({ block: 'center' }); create.current?.querySelector('input')?.focus() }) }} />
       <main className="content" id="workspace-content" tabIndex={-1}>
         {(error || loading) && <ReadState label="Refreshing jobs" loading={loading} error={error} retry={refresh}/>}
         {words && <ReadState label="Searching jobs" loading={searching} error={searchError} retry={async () => { setSearchAttempt(value => value + 1) }}/>}
@@ -102,9 +102,13 @@ export function Workspace() {
         {view === 'imports' && <Imports onChange={refresh} />}
         {view === 'audit' && manager && <Audit />}
         {view === 'people' && <Page title="People & access" lead="Invite a client using the email on their job. Clients see only their jobs and approve their own change orders. Administrators manage company records and every job; the owner can narrow one to a project manager for assigned jobs."><section className="card narrow"><h2>Send an invitation</h2><Form submit="Send invitation" action={async f => { await api('/auth/invite', {email:f.get('email'),displayName:f.get('displayName'),role:f.get('role'),returnTo:'/app'}) }}><div className="fields"><Field name="displayName" label="Full name" /><Field name="email" type="email" label="Email" /><label>Access<select name="role"><option value="member">Client</option>{role === 'owner' && <option value="admin">Administrator</option>}</select></label></div></Form></section>{role === 'owner' && <TeamRoles jobs={jobs} />}{manager && <CompanySetup />}{role === 'owner' && <><Connections jobs={jobs} /><ReportSettings jobs={jobs}/><section className="card"><details><summary>Settings</summary><FollowupSettings jobs={jobs}/></details></section></>}</Page>}
-        {view === 'jobs' && !selected && ['owner','admin','project_manager','reader','client'].includes(role) && <ReportDownloads/>}
-        {view === 'jobs' && !selected && ['owner','admin','project_manager'].includes(role) && <><Reports role={role} onJobFieldsChanged={async () => { await refresh(); setSearchAttempt(value => value + 1) }} /><SatisfactionReport/></>}
         {view === 'jobs' && (selected ? <JobWorkspace id={selected} role={role} customRole={!!roleName} onBack={() => go('jobs')} onChange={refresh} /> : words && (words !== matchedQuery || searching || searchError) ? null : <Jobs jobs={shown} fields={jobFields} editFields={editJobFields} totals={totals} all={jobs.length} query={query} manager={manager} role={role} create={create} onOpen={open} onCreated={refresh} />)}
+        {view === 'jobs' && !selected && ['owner','admin','project_manager','reader','client'].includes(role) &&
+          <section className="job-reports" aria-labelledby="reports-title">
+            <h2 id="reports-title">Reports &amp; settings</h2>
+            <ReportDownloads/>
+            {['owner','admin','project_manager'].includes(role) && <><Reports role={role} onJobFieldsChanged={async () => { await refresh(); setSearchAttempt(value => value + 1) }} /><SatisfactionReport/></>}
+          </section>}
       </main>
     </div>
   </div>

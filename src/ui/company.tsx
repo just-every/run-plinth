@@ -46,5 +46,13 @@ export function CompanySetup() {
 /** One line per currency: historical AUD jobs are reported apart from USD, never added in. */
 export function CurrencyTotals({ totals }: { totals: CurrencyTotal[] }) {
   if (!totals.length) return null
-  return <section className="card" aria-labelledby="currency-totals"><h2 id="currency-totals">Totals by currency</h2><ul className="rows">{totals.map(t => <li className="row" key={t.currency}><div className="row-main"><h3>{t.currency}{t.historical ? ' · historical' : ''}</h3><p className="muted">{t.jobs} job{t.jobs === 1 ? '' : 's'} · contracts {money(t.contract_cents, t.currency)} · open quotes {money(t.quoted_cents, t.currency)} · billed {money(t.billed_cents, t.currency)}</p></div></li>)}</ul></section>
+  return <section className="currency-totals" aria-labelledby="currency-totals">
+    <h2 className="visually-hidden" id="currency-totals">Totals by currency</h2>
+    {totals.map(t => <dl key={t.currency}>
+      <div><dt>{t.currency}{t.historical ? ' · historical' : ''}</dt><dd>{t.jobs} job{t.jobs === 1 ? '' : 's'}</dd></div>
+      <div><dt>Contracts</dt><dd>{money(t.contract_cents, t.currency)}</dd></div>
+      <div><dt>Open quotes</dt><dd>{money(t.quoted_cents, t.currency)}</dd></div>
+      <div><dt>Billed</dt><dd>{money(t.billed_cents, t.currency)}</dd></div>
+    </dl>)}
+  </section>
 }

@@ -14,7 +14,7 @@ export const fromLocalInput = (value: string, zone: string) => { const [date, cl
 
 export function TaskDetails({ task, tasks, critical }: { task: Schedule; tasks: Schedule[]; critical: boolean }) {
   return <span className="row-main"><span>{task.owner && `${task.owner} · `}{task.trade}{task.status === 'cancelled' && ' · Cancelled'}</span>
-    <span>{task.milestone ? 'Milestone' : task.duration_minutes === undefined ? 'Trade booking' : `${task.duration_minutes} working minutes`}{critical && ' · Critical path'}</span>
+    <span>{task.milestone ? 'Milestone' : task.duration_minutes === undefined ? <span className="booking-kind">Trade booking</span> : `${task.duration_minutes} working minutes`}{critical && ' · Critical path'}</span>
     {!!task.predecessors?.length && <span>After {task.predecessors.map(p => `${tasks.find(t => t.id === p.id)?.description ?? p.id}${p.lag_minutes ? ` + ${p.lag_minutes} working minutes` : ''}`).join('; ')}</span>}
   </span>
 }
