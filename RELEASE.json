@@ -1,13 +1,8 @@
 {
-  "version": "0.1.3",
-  "publicReleaseNotes": "A paired Business can verify the active Plinth owner before opening the app. Unsigned requests cannot read owner details. Plinth also retains Business access denials in backups and excludes installer grants. After an upgrade or restore, the owner must confirm their email on this installation before the owner mail check can send.",
-  "previousVersion": "0.1.2",
+  "version": "0.1.4",
+  "publicReleaseNotes": "Jobs now shows job status, contract value and the next booking together, with filters for active work, quotes and decisions waiting on you. Inside a job, use All sections to find a tool or switch between Gantt, Calendar and List in Schedule. Selecting a task brings its booking into focus on a phone.",
+  "previousVersion": "0.1.3",
   "breaking": false,
-  "agentUpdateInstructions": "Back up first. Preserve local settings and branding. Install the frozen dependencies with rer 0.2.239 and use the normal update procedure. Rehearse all four migrations on a restored copy, then apply them in order before switching Workers. Follow docs/BACKUP-RESTORE.md to preserve all unexpired access denials, including those issued after a backup. Keep Business access closed if any denial is missing until the affected tokens expire. Leave the new mailbox tables empty until the owner signs in with verified email.",
-  "migrations": [
-    "migrations/core/202612120100_agent_installer_grants.sql",
-    "migrations/core/202612120101_agent_access_revocations.sql",
-    "migrations/core/202612120102_owner_mailboxes.sql",
-    "migrations/core/202612120103_local_mail_authority.sql"
-  ]
+  "agentUpdateInstructions": "Back up before updating from 0.1.3. Preserve local settings and branding, install the frozen dependencies with rer 0.2.239 and follow the normal update procedure. No new migrations are required. Follow docs/BACKUP-RESTORE.md to retain all unexpired Business access denials and keep access closed if any are missing until the affected tokens expire. Mailbox verification remains local to the installation. Check Jobs and Schedule with each existing role before switching traffic.",
+  "migrations": []
 }

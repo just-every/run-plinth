@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.4 (16 Dec 2026)
+
+Jobs now shows job status, contract value and the next booking together, with filters for active work, quotes and decisions waiting on you. Inside a job, use All sections to find a tool or switch between Gantt, Calendar and List in Schedule. Selecting a task brings its booking into focus on a phone.
+
+Back up before updating from 0.1.3. Preserve local settings and branding, install the frozen dependencies with rer 0.2.239 and follow the normal update procedure. No new migrations are required. Follow docs/BACKUP-RESTORE.md to retain all unexpired Business access denials and keep access closed if any are missing until the affected tokens expire. Mailbox verification remains local to the installation. Check Jobs and Schedule with each existing role before switching traffic.
+
 ## 0.1.3 (12 Dec 2026)
 
 A paired Business can verify the active Plinth owner before opening the app. Unsigned requests cannot read owner details. Plinth also retains Business access denials in backups and excludes installer grants. After an upgrade or restore, the owner must confirm their email on this installation before the owner mail check can send.
