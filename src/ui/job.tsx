@@ -92,7 +92,7 @@ function JobSections({ available, open, changes, select }: {
       <Icon name={expanded ? 'close' : 'menu'} />{expanded ? 'Collapse' : 'All sections'}
     </button>}
     <a href="#job-content" className="skip-link">Skip job sections</a>
-    {!expanded && canScroll.back && <button type="button" className="section-arrow back" aria-label="Previous sections" onClick={() => scroll(-1)}><Icon name="chevron" /></button>}
+    {!expanded && canScroll.back && <button type="button" className="section-arrow back" aria-label="Previous sections" data-tip="Previous sections" onClick={() => scroll(-1)}><Icon name="chevron" /></button>}
     <nav className="tabs" id="job-sections" ref={list} aria-label="Job sections">
       {available.length <= 7 ? available.map(button) : Object.entries(sectionGroups).map(([label, items]) => {
         const visible = items.filter(s => available.includes(s))
@@ -101,7 +101,7 @@ function JobSections({ available, open, changes, select }: {
         </div>
       })}
     </nav>
-    {!expanded && canScroll.forward && <button type="button" className="section-arrow" aria-label="More sections" onClick={() => scroll(1)}><Icon name="chevron" /></button>}
+    {!expanded && canScroll.forward && <button type="button" className="section-arrow" aria-label="More sections" data-tip="More sections" onClick={() => scroll(1)}><Icon name="chevron" /></button>}
   </div>
 }
 

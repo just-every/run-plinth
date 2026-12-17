@@ -123,6 +123,7 @@
 
 .workspace .section-arrow { display: grid; place-items: center; flex: none; width: 32px; height: 42px; padding: 0; border: 0; background: transparent; color: var(--blue); }
 .workspace .section-arrow:hover { background: var(--blue-tint); }
+.workspace .section-arrow:not(.back)[data-tip]::after { left: auto; right: 0; }
 .workspace .section-arrow.back .icon { transform: rotate(180deg); }
 @media (max-width: 760px) {
   .workspace .section-arrow { display: none; }

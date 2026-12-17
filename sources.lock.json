@@ -5365,7 +5365,7 @@
       "executable": false
     },
     "src/ui/job.tsx": {
-      "sha256": "f2a7fcbcd09077fa0336f55d1416da69bca494398e59c3a5f6affe6954d927b5",
+      "sha256": "770873119a1a3fc5b89646386eea1eb67703d0940dd1f634b5b4fafead60b387",
       "executable": false
     },
     "src/ui/jobs.tsx": {
@@ -5653,7 +5653,7 @@
       "executable": false
     },
     "src/ui/workspace-job.css": {
-      "sha256": "951ccdb5162f0907a31048457d30bec8d65ed052b361f4834d0899fd3c2a67df",
+      "sha256": "e21e2c0536b0935f273679be671d76c0e6ffe759f06880ee8f93e90672ed3248",
       "executable": false
     },
     "src/ui/workspace-records.css": {
