@@ -34,10 +34,16 @@ try {
 
    // Tab can scroll the section row and unmount an arrow. Snapshot icons before moving focus.
    const buttons=p.locator('button:visible')
-   const {icons,left}=await buttons.evaluateAll(elements=>({
-    icons:elements.filter(el=>!el.innerText.trim()).map(el=>({label:el.getAttribute('aria-label'),tip:el.getAttribute('data-tip')})),
-    left:document.getElementById('job-sections')?.scrollLeft
-   }))
+   const snapshot=()=>buttons.evaluateAll(elements=>{
+    const row=document.getElementById('job-sections')
+    return {
+     icons:elements.filter(el=>!el.innerText.trim()).map(el=>({label:el.getAttribute('aria-label'),tip:el.getAttribute('data-tip')})),
+     arrows:elements.filter(el=>el.matches('.section-arrow')).length,
+     left:row?.scrollLeft,width:row?.clientWidth
+    }
+   })
+   const initial=await snapshot()
+   const {icons,left}=initial
    for(const {label,tip} of icons){
     assert.ok(label?.trim(),'Icon control has a name')
     assert.equal(icons.filter(icon=>icon.label===label).length,1,label)
@@ -48,11 +54,19 @@ try {
     await p.waitForTimeout(350)
     await expect.poll(()=>control.evaluate(el=>getComputedStyle(el,'::after').visibility)).toBe('visible')
     await p.keyboard.press('Tab')
-    if(left!==undefined)await p.locator('#job-sections').evaluate((row,x)=>{
-     if(row.scrollLeft===x)return
-     row.scrollTo({left:x,behavior:'instant'})
-     return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-    },left)
+    if(left!==undefined)await p.locator('#job-sections').evaluate(async(row,{left,arrows})=>{
+     const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+     await settle()
+     if(row.scrollLeft===left)return
+     // With one arrow missing the wider row can clamp the saved offset. Remount both first.
+     if(arrows===2){
+      row.scrollTo({left:(row.scrollWidth-row.clientWidth)/2,behavior:'instant'})
+      await settle()
+     }
+     row.scrollTo({left,behavior:'instant'})
+     await settle()
+    },initial)
+    assert.deepEqual(await snapshot(),initial,name+' restores section scroll and visible icons before focus')
     await control.focus()
     await expect(control).toBeFocused()
     assert.equal(await control.getAttribute('data-tip'),tip)

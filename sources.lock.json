@@ -5941,7 +5941,7 @@
       "executable": false
     },
     "tests/journeys/meetings.mjs": {
-      "sha256": "779fdb3255c72fc3a3fa3c9c91619c112ab4444e3537a05f7f186edf3f0c41eb",
+      "sha256": "88e1517b9662c1fc807d06ea2707f83cb5224538f1eae1889a8599e20279242e",
       "executable": false
     },
     "tests/journeys/office-attachment-search.mjs": {
