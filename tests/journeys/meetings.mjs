@@ -25,7 +25,44 @@ try {
  const act=async(path,data={})=>{const r=await post(`/jobs/${job.id}${path}`,{expected_version:job.version,...data});job=(await(await owner.request.get(base+'/api/plinth/jobs/'+job.id)).json()).job;return r.record}
  await act('/quotes',{lines:[{description:'Kitchen cabinetry, plumbing and residential remodel',quantity:1,unit_cents:48000000}]});await act(`/quotes/${job.quotes[0].id}/accept`,{method:'email',evidence:'Synthetic reviewed client acceptance',schedule_choice:{kind:'none',reason:'Schedule planned separately'}})
  const selection=await act('/selections',{room:'Kitchen',category:'Cabinet finish',allowance_cents:750000,cost_code:'06-400',decision_on:'2026-11-04',lead_days:14,options:[{name:'Natural oak',supplier:'Synthetic cabinet supply',specifications:'Matte clear finish',price_cents:640000}]})
- const capture=async(p,name)=>{for(const width of [1440,390]){await p.setViewportSize({width,height:1000});await p.waitForTimeout(400);await p.evaluate(()=>scrollTo(0,0));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' fits '+width);for(const control of await p.locator('button:visible').all()){const label=(await control.innerText()).trim();if(!label){const tip=await control.getAttribute('data-tip');assert.ok(tip&&tip.split(' ').length>=2&&tip.split(' ').length<=4,'Icon control has a short tooltip');await control.hover();await p.waitForTimeout(350);await expect.poll(()=>control.evaluate(el=>getComputedStyle(el,'::after').visibility)).toBe('visible');await p.keyboard.press('Tab');await control.focus();await expect.poll(()=>control.evaluate(el=>getComputedStyle(el,'::after').visibility)).toBe('visible')}}await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await p.screenshot({path:`${shots}/DOC-005-${name}-${width}.png`,fullPage:true,animations:'disabled'})}}
+ const capture=async(p,name)=>{
+  for(const width of [1440,390]){
+   await p.setViewportSize({width,height:1000})
+   await p.waitForTimeout(400)
+   await p.evaluate(()=>scrollTo(0,0))
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' fits '+width)
+
+   // Tab can scroll the section row and unmount an arrow. Snapshot icons before moving focus.
+   const buttons=p.locator('button:visible')
+   const {icons,left}=await buttons.evaluateAll(elements=>({
+    icons:elements.filter(el=>!el.innerText.trim()).map(el=>({label:el.getAttribute('aria-label'),tip:el.getAttribute('data-tip')})),
+    left:document.getElementById('job-sections')?.scrollLeft
+   }))
+   for(const {label,tip} of icons){
+    assert.ok(label?.trim(),'Icon control has a name')
+    assert.equal(icons.filter(icon=>icon.label===label).length,1,label)
+    assert.ok(tip&&tip.split(' ').length>=2&&tip.split(' ').length<=4,'Icon control has a short tooltip')
+    const control=buttons.and(p.getByRole('button',{name:label,exact:true}))
+    assert.equal(await control.getAttribute('data-tip'),tip)
+    await control.hover()
+    await p.waitForTimeout(350)
+    await expect.poll(()=>control.evaluate(el=>getComputedStyle(el,'::after').visibility)).toBe('visible')
+    await p.keyboard.press('Tab')
+    if(left!==undefined)await p.locator('#job-sections').evaluate((row,x)=>{
+     if(row.scrollLeft===x)return
+     row.scrollTo({left:x,behavior:'instant'})
+     return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    },left)
+    await control.focus()
+    await expect(control).toBeFocused()
+    assert.equal(await control.getAttribute('data-tip'),tip)
+    await expect.poll(()=>control.evaluate(el=>getComputedStyle(el,'::after').visibility)).toBe('visible')
+   }
+   await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
+   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+   await p.screenshot({path:`${shots}/DOC-005-${name}-${width}.png`,fullPage:true,animations:'disabled'})
+  }
+ }
  const searchTerm='synthetic-plinth-combined-9401'
  const {inbound,captured}=await meetingCorrespondence({base,page,owner,job,email,post,capture,searchTerm})
  await page.goto(base+`/app?job=${job.id}&tab=Meetings`)
