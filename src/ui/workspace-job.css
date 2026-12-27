@@ -12,13 +12,14 @@
 /* The agent strip: not a chat. What the agent prepared and what waits on whom. */
 .workspace .agent-strip { display: flex; align-items: center; gap: 16px; min-height: 66px; padding: 10px 16px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--blue-tint); color: var(--blue); }
 .workspace .spark { width: 30px; height: 30px; flex: none; fill: currentColor; stroke: none; color: var(--bar); }
+.workspace .agent-strip > div { min-width: 0; overflow-wrap: anywhere; }
 .workspace .agent-strip p { color: var(--text); font-size: 15px; line-height: 1.4; }
 .workspace .agent-strip strong { color: var(--ink); font-weight: 700; }
 .workspace .agent-strip .agent-sub { margin-top: 2px; color: var(--body); font-size: 14px; }
 .workspace .agent-sub .strip-link:has(+ .strip-link)::after { content: '·'; display: inline-block; margin: 0 8px; color: var(--muted); text-decoration: none; }
 .workspace .agent-sub > span { display: inline; }
 .workspace .agent-sub > .strip-link ~ span::before { content: ''; display: block; }
-.workspace .strip-link { text-align: left; }
+.workspace .strip-link { text-align: left; overflow-wrap: anywhere; }
 
 .workspace .split { display: grid; grid-template-columns: minmax(0, 1fr) 302px; align-items: start; gap: 12px; }
 .workspace .split > :only-child { grid-column: 1 / -1; }
@@ -66,6 +67,7 @@
 .workspace .log li { display: grid; grid-template-columns: 10px 98px minmax(0, 1fr); gap: 4px 10px; font-size: 13.5px; color: var(--body); }
 .workspace .log li::before { content: ''; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--bar); }
 .workspace .log li + li::before { background: var(--soft); }
+.workspace .job-reference, .workspace .log li span { overflow-wrap: anywhere; }
 .workspace .log time { color: var(--muted); }
 .workspace .book h3 { margin-bottom: 12px; }
 

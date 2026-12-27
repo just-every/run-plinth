@@ -7,7 +7,7 @@ import { ScheduleTemplates, type TemplatePreviewInput } from './schedule-templat
 import { ScheduleBaselines } from './schedule-baselines'
 import { CalendarSubscription } from './calendar'
 import { BookingChanges } from './booking-changes'
-import { Action, Badge, clientName, dateTime, money } from './shared'
+import { Action, Badge, clientName, money } from './shared'
 import { Icon } from './icons'
 import { Gantt, weeks } from './gantt'
 import { JobLog } from './history'
@@ -111,9 +111,11 @@ export function Schedule(props: JobProps) {
       </>}
       {planning && <ScheduleConstraints job={job} mutate={mutate} />}
       <ScheduleCapacity {...props}/>
-      <ScheduleBaselines job={job} mutate={mutate} manager={manager} forecast={preview?.tasks} />
+      <ScheduleBaselines job={job} mutate={mutate} manager={manager} role={props.role} forecast={preview?.tasks} />
       {props.role === 'owner' && job.status === 'active' && <ScheduleRecovery key={job.id} {...props} />}
-      <JobLog job={job} go={go} limit={4} />
+      {limited(props.role)
+        ? <p>Give the office the task, work dates and latest evidence reference when checking progress. Use <button className="link-button" onClick={() => go('Daily logs')}>Daily logs</button> for site notes.</p>
+        : <JobLog job={job} go={go} limit={4} />}
       {!limited(props.role) && <CalendarSubscription mutate={mutate} />}
     </div>
   </div>
@@ -129,7 +131,7 @@ function BookingPanel({ job, manager, role, go, booking, tasks, critical, onPick
     <div className="booking-label">Selected booking<button className="link-button" onClick={() => jump('schedule-title')}>Back to schedule</button></div>
     <h2>{booking.description}</h2>
     <div className={`side-status${draft ? ' is-late' : ''}`}><Icon name={draft ? 'spark' : 'hammer'} /><div><p><strong>{draft ? `Draft from ${booking.prepared_by.name}` : cancelled ? 'Cancelled' : booking.milestone ? 'Milestone' : `Booked with ${booking.trade}`}</strong></p><TaskDetails task={booking} tasks={tasks} critical={critical} /></div></div>
-    <dl className="facts"><div><dt>Starts</dt><dd>{scheduleInstant(booking.start, zone)}</dd></div><div><dt>Ends</dt><dd>{scheduleInstant(booking.end, zone)}</dd></div><div><dt>Prepared</dt><dd>{booking.prepared_by.name} · {dateTime(booking.prepared_by.at)}</dd></div>{approval && <div><dt>Approved</dt><dd>{approval.approved_by.name} · {dateTime(approval.approved_by.at)}</dd></div>}</dl>
+    <dl className="facts"><div><dt>Starts</dt><dd>{scheduleInstant(booking.start, zone)}</dd></div><div><dt>Ends</dt><dd>{scheduleInstant(booking.end, zone)}</dd></div><div><dt>Prepared</dt><dd>{booking.prepared_by.name} · {scheduleInstant(booking.prepared_by.at, zone)}</dd></div>{approval && <div><dt>Approved</dt><dd>{approval.approved_by.name} · {scheduleInstant(approval.approved_by.at, zone)}</dd></div>}</dl>
     {manager && !cancelled && <BookingChanges booking={booking} edit={edit} />}
     <section className="side-section"><h3>Trades on this job</h3><ul className="trades">{trades.map(s => { const all = tasks.filter(x => x.trade.toLowerCase() === s.trade.toLowerCase()), open = all.some(x => x.status === 'draft'); return <li key={s.id}><button type="button" onClick={() => onPick((all.find(x => x.status === 'draft') ?? all[0]!).id)}><Icon name={open ? 'clock' : 'check'} className={`state-icon${open ? ' is-open' : ''}`} /><span>{s.trade}</span><Badge status={open ? 'draft' : 'booked'}>{open ? 'Draft' : all.every(x => x.status === 'cancelled') ? 'Cancelled' : `${all.filter(x => x.status === 'booked').length} booked`}</Badge><Icon name="chevron" className="chev" /></button></li> })}</ul></section>
     {!limited(role) && <section className="side-section"><h3>{manager ? `Waiting on ${clientName(job)}` : 'Waiting on you'}</h3>{changes.length === 0 ? <p className="muted">No change orders waiting on the client.</p> : <ul className="waiting">{changes.map(v => <li key={v.id}><button type="button" onClick={() => go('Changes')}><span>{v.description}</span><strong>{money(v.amount_cents, job.currency)}</strong></button></li>)}</ul>}</section>}

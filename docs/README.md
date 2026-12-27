@@ -6,6 +6,7 @@ Take a building job from an accepted quote to a reconciled pay app. Your jobs, p
 
 - [Getting started](GETTING-STARTED.md): run Plinth, finish setup and invite your team and clients.
 - [Run a job](MAIN-FLOWS.md): quotes, the trade schedule, daily logs, change orders, purchasing and pay apps.
+- [Pick up a job mid-claim](MAIN-FLOWS.md#pick-up-a-job-mid-claim) to check field evidence and reconcile a saved draft. Owners can also [review a saved actuals preview](ACTUALS-REFRESH.md).
 - [Move in](MOVE-IN.md): review an Accepted jobs CSV and bring the jobs in as drafts.
 - [Backup and restore](BACKUP-RESTORE.md): keep a private archive, restore it and carry forward erasures.
 

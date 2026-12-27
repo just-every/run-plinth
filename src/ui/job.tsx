@@ -22,6 +22,7 @@ import { ClientTimeline, Correspondence } from './correspondence'
 import { Selections } from './selections'
 import { useEffect, useRef, useState, type Ref } from 'react'
 import type { Job } from '../plinth/model'
+import { claimPosition } from '../plinth/claim-position'
 import { api, money, ReadState } from './shared'
 import { limited, office } from './authority'
 import { Icon } from './icons'
@@ -37,7 +38,7 @@ import { Subcontracts } from './job-subcontracts'
 export const sections = ['Timeline', 'Quote', 'Room boards', 'Plans', 'Documents', 'Schedule', 'Daily logs', 'Changes', 'Selections', 'Purchasing', 'Receipts', 'Billing', 'Customer', 'Warranty', 'RFIs', 'Punch', 'Bids', 'Today', 'To-dos', 'Handover', 'Messages', 'Meetings', 'Decision search', 'Financial review', 'History'] as const
 export type Section = typeof sections[number]
 export type JobProps = { job: Job; manager: boolean; role: string; refresh: () => Promise<void>; mutate: (path: string, body?: Record<string, unknown>) => Promise<any>; go: (section: Section) => void }
-export const contractTotal = (job: Job) => (job.quotes.find(q => q.status === 'accepted')?.total_cents || 0) + job.variations.filter(v => v.status === 'approved').reduce((sum, v) => sum + v.amount_cents, 0)
+export const contractTotal = (job: Job) => claimPosition(job)?.contract_cents ?? 0
 
 const sectionGroups: Record<string, Section[]> = {
   'Daily work': ['Timeline', 'Schedule', 'Daily logs', 'Today', 'To-dos'],

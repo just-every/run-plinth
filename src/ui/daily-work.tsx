@@ -8,7 +8,7 @@ import { FieldTime } from './field-time'
 import { logging } from './authority'
 
 /** SCH-005: today's assigned work and a rolling look-ahead with the site, contacts, current sheet, prerequisites, materials due and the worker's own checklist items. */
-export function DailyWork({ job, role, mutate, refresh }: JobProps) {
+export function DailyWork({ job, role, mutate, refresh, go }: JobProps) {
  const [rows, setRows] = useState<TodoView[]>([]), [email, setEmail] = useState(''), [error, setError] = useState(''), [forecast, setForecast] = useState<Forecast | null>(), [tick, setTick] = useState(0)
  useEffect(() => {
   Promise.all([api(`/jobs/${job.id}/todos?mine=true`), api('/auth/session'), api(`/jobs/${job.id}/forecast`)]).then(([r, session, planned]) => { setRows(r.todos); setEmail(session.operator.email); setForecast(planned.forecast); setError('') }).catch(e => setError(e.message))
@@ -36,6 +36,7 @@ export function DailyWork({ job, role, mutate, refresh }: JobProps) {
   <h3>My open and overdue checklist items</h3>{error && <p role="alert">{error}</p>}{!assigned.length && !error && <p>No open checklist items assigned to you on this job.</p>}
   {assigned.map(t => <article className="record" key={t.id}><h4><a href={`/app?job=${job.id}&tab=To-dos#todo-${t.id}`}>{t.title}</a></h4><p>{t.due_at && <>Due {localTime(t.due_at)} · {Date.parse(t.due_at) < Date.now() ? 'Overdue' : 'Open'}</>}</p>
    <ul className="rows">{t.items.map(i => <li className="row" key={i.id}><div className="row-main"><span>{i.title}</span><Action className="secondary" action={async () => { await mutate(`/todos/${t.id}/complete`, { expected_revision: t.revision, operation_id: crypto.randomUUID(), item_id: i.id }); setTick(n => n + 1) }}>Mark “{i.title}” done</Action></div></li>)}</ul></article>)}
+  {!!job.schedule_actuals?.length && <p>For earlier work, open <button className="link-button" onClick={() => go('Schedule')}>Schedule</button> and compare recorded work with the original dates. Use the latest evidence reference for each task.</p>}
   <h3>Today’s work</h3>{now.length ? now.map(s => task(s, true)) : <p>No unfinished work is booked today.</p>}
   {forecast && <p className="notice" role="status">Office forecast: project finish {forecast.completion_after ? localTime(forecast.completion_after) : 'not set'}{forecast.completion_before && forecast.completion_before !== forecast.completion_after ? ` (was ${localTime(forecast.completion_before)})` : ' (unchanged)'}.</p>}
   <h3>Tomorrow</h3>{next.length ? next.map(s => task(s, false)) : <p>Nothing starts tomorrow.</p>}

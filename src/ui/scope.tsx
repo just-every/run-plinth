@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { SignedChanges } from './signed-changes'
 import { Continuity } from './continuity'
+import { claimPosition } from '../plinth/claim-position'
+import { ChangeInDraft, ScopeSummary } from './claim-review'
+import { jobZone, scheduleInstant } from './schedule-views'
 import { Takeoff } from './takeoff'
 import { Products, ProductSource } from './products'
 import { AllowanceChangeSummary } from './allowance-changes'
@@ -8,7 +11,7 @@ import { QuoteAcceptance, QuoteProposals, BudgetComparison, type ProposalInbox }
 import { PricingBreakdown } from './pricing-snapshot'
 import { EstimatePricing } from './estimate-pricing'
 import { EstimateCatalog } from './estimate-catalog'
-import { api, Badge, Action, cents, dateTime, day, Field, Form, money } from './shared'
+import { api, Badge, Action, cents, dateTime, Field, Form, money } from './shared'
 import type { JobProps } from './job'
 import { estimating } from './authority'
 import { EstimateEditor } from './estimate-editor'
@@ -56,10 +59,16 @@ export function Quotes({job,manager,role,mutate}: JobProps) {
 
 export function Changes(props: JobProps) {
   const {job,manager,mutate} = props
-  const approved = job.variations.filter(v => v.status === 'approved').reduce((sum, v) => sum + v.amount_cents, 0)
-  return <><SignedChanges {...props}/><div className="split"><section className="card"><div className="card-head"><h2>Change orders</h2><span className="muted">{money(approved, job.currency)} approved</span></div><p className="card-lead">Only an authorized client contact can approve a change order. The original client is {job.client_email}. The contract changes only when they do.</p>
+  const position = claimPosition(job), zone = jobZone(job)
+  const latest = job.claims.findLast(c => c.status === 'draft')
+  const approved = job.variations.filter(v => v.status === 'approved')
+  return <><SignedChanges {...props}/><div className="split"><section className="card"><div className="card-head"><h2>Change orders</h2><span className="muted">{money(approved.reduce((sum, v) => sum + v.amount_cents, 0), job.currency)} approved</span></div><p className="card-lead">Only an authorized client contact can approve a change order. {job.client_email && <>The original client is {job.client_email}. </>}The contract changes only when they do.</p>
+    {manager && position && <ScopeSummary job={job} position={position}/>}
+    {manager && latest && <p className="job-reference"><button className="link-button" onClick={() => props.go('Billing')}>Check the latest pay app draft</button> · {latest.description}</p>}
     {manager && <Continuity {...props} />}
     {job.variations.length === 0 && <p className="empty">No change orders yet.</p>}
-    <ol className="rows">{job.variations.map(v => <li className={`row${v.status === 'draft' ? ' is-waiting' : ''}`} key={v.id}><div className="row-main"><strong>{v.description}</strong><>{v.rfi_change&&<p className="notice">RFI change: {v.rfi_change.date_impact_days} calendar days · {v.rfi_change.task_ids.map(id=>job.schedules.find(t=>t.id===id)?.description??id).join(", ")}. Approval records the change; a builder must separately review and publish revised dates.</p>}</><AllowanceChangeSummary variation={v} currency={job.currency} canApprove={false} mutate={mutate}/><span className="muted">Prepared by {v.prepared_by.name} · {dateTime(v.prepared_by.at)}</span>{v.approved_by && <span className="muted">{v.carried_over ? <>Carried over {day(v.approved_by.at)} · {v.carried_over}</> : <>Approved by {v.approved_by.name} · {dateTime(v.approved_by.at)}</>}</span>}{!manager && v.status === 'draft' && !v.signed_document_id && <Action className="primary" action={() => mutate('/variations/'+v.id+'/approve')}>Approve this change order for {money(v.amount_cents, job.currency)}</Action>}</div><div className="row-end"><strong className="amount">{money(v.amount_cents, job.currency)}</strong><Badge status={v.status}>{v.status === 'draft' ? (v.signed_document_id ? 'See signed document' : manager ? 'Waiting on client' : 'Needs your approval') : v.status}</Badge></div></li>)}</ol></section>
+    <ol className="rows">{job.variations.map(v => <li className={`row${v.status === 'draft' ? ' is-waiting' : ''}`} key={v.id}><div className="row-main"><strong>{v.description}</strong>
+      {manager && <ChangeInDraft change={v} previous={position?.previous} draft={latest}/>}
+      <>{v.rfi_change&&<p className="notice">RFI change: {v.rfi_change.date_impact_days} calendar days · {v.rfi_change.task_ids.map(id=>job.schedules.find(t=>t.id===id)?.description??id).join(", ")}. Approval records the change; a builder must separately review and publish revised dates.</p>}</><AllowanceChangeSummary variation={v} currency={job.currency} canApprove={false} mutate={mutate}/><span className="muted">Prepared by {v.prepared_by.name} · {scheduleInstant(v.prepared_by.at, zone)}</span>{v.approved_by && <span className="muted">{v.carried_over ? <>Carried over {scheduleInstant(v.approved_by.at, zone)} · {v.carried_over}</> : <>Approved by {v.approved_by.name} · {scheduleInstant(v.approved_by.at, zone)}</>}</span>}{!manager && v.status === 'draft' && !v.signed_document_id && <Action className="primary" action={() => mutate('/variations/'+v.id+'/approve')}>Approve this change order for {money(v.amount_cents, job.currency)}</Action>}</div><div className="row-end"><strong className="amount">{money(v.amount_cents, job.currency)}</strong><Badge status={v.status}>{v.status === 'draft' ? (v.signed_document_id ? 'See signed document' : manager ? 'Waiting on client' : 'Needs your approval') : v.status}</Badge></div></li>)}</ol></section>
     {manager && <aside className="card side"><h2>Prepare a change order</h2><p className="card-lead">The agreed contract changes only after the client approves these exact terms.</p><Form submit="Prepare change order for client" action={async f => mutate('/variations',{description:f.get('description'),amount_cents:cents(f.get('amount'), 'amount')})}><label>Change and agreed scope<textarea name="description" required rows={4} /></label><Field label="Additional amount" name="amount" inputMode="decimal" /></Form></aside>}</div></>
 }
