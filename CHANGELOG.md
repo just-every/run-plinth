@@ -1,5 +1,13 @@
 # Changes
 
+## 0.1.5 (27 Dec 2026)
+
+Show how approved scope, earlier recorded totals and overlapping drafts affect the current pay-application preview. Keep source evidence and purchasing references visible.
+
+No new migrations. Keep rer 0.2.239 and existing installation settings.
+
+To go back, serve v0.1.4 again on the same data and settings. Pay apps, approvals and purchase orders stay. A pay app drafted on either version can be approved on the other, and an overlapping draft is still refused. The explanation of earlier recorded and overlapping amounts goes away until you return.
+
 ## 0.1.4 (16 Dec 2026)
 
 Jobs now shows job status, contract value and the next booking together, with filters for active work, quotes and decisions waiting on you. Inside a job, use All sections to find a tool or switch between Gantt, Calendar and List in Schedule. Selecting a task brings its booking into focus on a phone.
