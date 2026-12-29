@@ -93,32 +93,147 @@ test('FIELD-002 — corrected crew time split by job and code posts exact approv
 })
 
 test('FIELD-002 — explicit worker consent gates geofence reminders; arrival and departure never create time or retain worker coordinates',async()=>{
- const f=await createFixture();try{
-  const c=await costFixture(f),worker=await f.invite('synthetic-plinth-location-1@example.com','Synthetic field worker','admin'),other=await f.invite('synthetic-plinth-location-2@example.com','Synthetic nonconsenting worker','admin')
-  const team=(await f.json('/api/plinth/team',{cookie:f.owner})).value.team
-  for(const p of team.filter(p=>p.email.startsWith('synthetic-plinth-location-'))){assert.equal((await f.json('/api/plinth/team/'+p.id,{method:'PUT',cookie:f.owner,body:{expected_version:0,role:'crew',job_ids:[c.job.id],po_limit_cents:0}})).status,200)}
-  const api=async(path,body,cookie=worker)=>{const current=(await f.json('/api/plinth/jobs/'+c.job.id,{cookie:f.owner})).value.job;return f.json(`/api/plinth/jobs/${c.job.id}/time`+path,{cookie,...(body===undefined?{}:{method:'POST',body:{expected_version:current.version,...body}})})}
-  assert.equal((await api('/site',{latitude:44,longitude:-73,radius_meters:100,label:'Synthetic job site'},f.owner)).status,200)
-  const before=(await api('')).value.version
-  assert.equal((await api('/location',{latitude:44.0001,longitude:-73.0001},other)).status,403)
-  assert.equal((await api('')).value.version,before,'A refused nonconsenting event writes nothing')
-  assert.equal((await api('/consent',{consent:true})).status,200)
-  let r=await api('/location',{latitude:44.0001,longitude:-73.0001});assert.equal(r.status,200);assert.equal(r.value.record.reminder.kind,'clock_in')
-  r=await api('/location',{latitude:44.0001,longitude:-73.0001});assert.equal(r.value.record.reminder,null,'No repeated arrival while still inside')
-  r=await api('/location',{latitude:44.1,longitude:-73.1});assert.equal(r.value.record.reminder.kind,'clock_out')
-  const own=(await api('')).value;assert.deepEqual(own.entries,[]);assert.ok(!JSON.stringify(own).includes('44.0001'));assert.ok(!JSON.stringify(own).includes('latitude'))
-  // Private archive custody contains only the site coordinates, consent and last reminder, never worker positions.
-  const stored=await f.db.prepare('SELECT data FROM pl_jobs WHERE id=?').bind(c.job.id).first();assert.ok(!stored.data.includes('44.0001'));assert.ok(!stored.data.includes('44.1'));assert.equal(JSON.parse(stored.data).cost_records.sources.length,0)
-  assert.equal((await api('/consent',{consent:false})).status,200)
-  r=await api('');assert.equal(r.value.location_choice.consent,false);assert.ok(!r.value.location_choice.reminder)
-  const revokedVersion=r.value.version
-  const refused=await f.request(`/api/plinth/jobs/${c.job.id}/time/location`,{method:'POST',cookie:worker,body:{latitude:44.987654,longitude:-73.987654},headers:{'content-type':['text','plain'].join('/')}})
-  assert.equal(refused.status,403,'Revoked consent refuses location before body parsing or coordinate validation')
-  assert.equal((await api('')).value.version,revokedVersion)
-  const revoked=JSON.parse((await f.db.prepare('SELECT data FROM pl_jobs WHERE id=?').bind(c.job.id).first()).data).field_time.location_choices[0]
-  assert.equal(revoked.consent,false);assert.ok(!('inside' in revoked));assert.ok(!('reminder' in revoked))
-  const consentEvents=(await f.json('/api/plinth/audit?action=time.location_consent',{cookie:f.owner})).value.events
-  assert.deepEqual(consentEvents.map(e=>e.detail.consent),[false,true],'The same committed audit records distinguish explicit opt-in and revocation')
-  assert.ok(consentEvents.every(e=>!JSON.stringify(e).includes('latitude')))
- }finally{await f.close()}
+ // The opt-in timestamp contains "44.1", just like the departure latitude.
+ const consentAt = '2026-10-27T15:00:44.123Z'
+ const f = await createFixture({now: Date.parse(consentAt) - 1000})
+ try {
+  const c = await costFixture(f)
+  const worker = await f.invite('synthetic-plinth-location-1@example.com','Synthetic field worker','admin')
+  const other = await f.invite('synthetic-plinth-location-2@example.com','Synthetic nonconsenting worker','admin')
+  const team = (await f.json('/api/plinth/team',{cookie:f.owner})).value.team
+  const crew = team.filter(p => p.email.startsWith('synthetic-plinth-location-'))
+  assert.equal(crew.length, 2)
+  for (const p of crew) {
+   const grant = await f.json('/api/plinth/team/'+p.id,{method:'PUT',cookie:f.owner,body:{expected_version:0,role:'crew',job_ids:[c.job.id],po_limit_cents:0}})
+   assert.equal(grant.status, 200)
+  }
+  const {id, name} = crew.find(p => p.email === 'synthetic-plinth-location-1@example.com')
+  const messageCount = f.messages.length
+  const site = {latitude:44, longitude:-73, radius_meters:100, label:'Synthetic job site'}
+  const arrival = {latitude:44.0001, longitude:-73.0001}
+  const departure = {latitude:44.1, longitude:-73.1}
+  const refused = {latitude:44.987654, longitude:-73.987654}
+  const workerCoordinates = new Set([arrival, departure, refused].flatMap(Object.values))
+
+  function assertNoWorkerPosition(value, path) {
+   if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+     if (path !== 'pl_jobs.data.field_time.site') {
+      assert.doesNotMatch(key, /latitude|longitude|^(lat|lng|lon)$/i, `Unexpected coordinate field at ${path}.${key}`)
+     }
+     assertNoWorkerPosition(child, `${path}.${key}`)
+    }
+   } else if (typeof value === 'number' || typeof value === 'string') {
+    // Check complete numbers, including in text such as a serialized coordinate pair.
+    if (typeof value === 'string') assert.doesNotMatch(value, /latitude|longitude/i, `Coordinate text at ${path}`)
+    const numbers = typeof value === 'number' ? [value] : value.match(/[+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?\b/gi) ?? []
+    for (const number of numbers) assert.ok(!workerCoordinates.has(Number(number)), `Worker coordinate at ${path}`)
+   }
+  }
+
+  const jobPath = '/api/plinth/jobs/' + c.job.id
+  const storedJob = async () => JSON.parse(await f.db.prepare('SELECT data FROM pl_jobs WHERE id=?').bind(c.job.id).first('data'))
+  const initial = await storedJob()
+  assert.deepEqual(initial.cost_records.sources, [])
+  let version = initial.version
+  async function get(path, cookie = f.owner) {
+   const {status, value} = await f.json(path, {cookie})
+   assert.equal(status, 200, path)
+   assertNoWorkerPosition(value, path)
+   return value
+  }
+  async function post(action, body, {cookie = worker, status = 200, headers} = {}) {
+   const path = jobPath + '/time/' + action
+   const response = await f.json(path, {method:'POST', cookie, headers, body:{expected_version:version, ...body}})
+   assert.equal(response.status, status, path)
+   assertNoWorkerPosition(response.value, path)
+   if (status === 200) {
+    version++
+    assert.equal(response.value.version, version)
+   }
+   return response.value
+  }
+  async function checkState(choice = null) {
+   const stored = await storedJob()
+   assertNoWorkerPosition(stored, 'pl_jobs.data')
+   // Only the site, the current choice and the job version may change. No shift or cost source.
+   const field_time = {site:{...site, by:initial.created_by}, entries:[], rates:[], location_choices:choice ? [choice] : []}
+   assert.deepEqual(stored, {...initial, version, field_time})
+   for (const cookie of [worker, other, f.owner]) {
+    const sheet = await get(jobPath + '/time', cookie)
+    assert.equal(sheet.version, version)
+    assert.deepEqual(sheet.entries, [])
+    assert.deepEqual(sheet.site, {label:site.label, radius_meters:site.radius_meters})
+    assert.deepEqual(sheet.location_choice, cookie === worker ? choice : null, 'Only the worker sees their consent and latest reminder')
+    const {job} = await get(jobPath, cookie)
+    assert.ok(!('field_time' in job))
+   }
+   assert.equal(f.messages.length, messageCount, 'Site reminders never send messages')
+  }
+  async function setConsent(consent, at) {
+   f.setNow(Date.parse(at))
+   const {record} = await post('consent', {consent})
+   const {label, ...acknowledged} = record
+   const choice = {employee_id:id, consent, by:{id, name, role:'crew', at}}
+   assert.ok(label.trim())
+   assert.deepEqual(acknowledged, choice)
+   await checkState(choice)
+   return choice
+  }
+
+  await post('site', site, {cookie:f.owner})
+  await checkState()
+  await post('consent', {consent:'true'}, {status:400})
+  assert.equal((await post('location', arrival, {status:403})).error, 'location_consent')
+  assert.equal((await post('location', arrival, {cookie:other, status:403})).error, 'location_consent')
+  await checkState()
+
+  const consent = await setConsent(true, consentAt)
+  f.setNow(f.now() + 1000)
+  assert.equal((await post('location', refused, {cookie:other, status:403})).error, 'location_consent')
+  await checkState(consent)
+
+  const events = [
+   [arrival, true, 'clock_in'],
+   [arrival, true, null],
+   [departure, false, 'clock_out'],
+   [departure, false, null],
+  ]
+  let latest
+  for (const [point, inside, kind] of events) {
+   const {record} = await post('location', point)
+   assert.equal(record.inside, inside)
+   if (kind) {
+    assert.ok(record.reminder, `Expected a ${kind} reminder`)
+    const {message, at} = record.reminder
+    assert.ok(message.trim())
+    assert.equal(new Date(at).toISOString(), at)
+    latest = {kind, message, at}
+    assert.deepEqual(record.reminder, latest)
+   } else {
+    assert.equal(record.reminder, null, 'No reminder without a crossing')
+   }
+   await checkState({...consent, inside, reminder:latest})
+  }
+
+  // A leak under an unrelated key must fail even if only one axis was retained.
+  const copy = await storedJob()
+  for (const coordinate of workerCoordinates) {
+   for (const sample of [coordinate, String(coordinate), `position=${coordinate}`]) {
+    copy.field_time.location_choices[0].history = [{sample}]
+    assert.throws(() => assertNoWorkerPosition(copy, 'pl_jobs.data'), /Worker coordinate at .*\.history\.0\.sample/)
+   }
+  }
+
+  const withdrawn = await setConsent(false, '2026-10-27T15:01:44.100Z')
+  const denied = await post('location', refused, {status:403, headers:{'content-type':'text/plain'}})
+  assert.equal(denied.error, 'location_consent', 'Revocation must be checked before parsing the body')
+  await checkState(withdrawn)
+  const audit = await get('/api/plinth/audit?action=time.location_consent')
+  assert.deepEqual(audit.events.map(e => e.detail), [{consent:false}, {consent:true}])
+  assert.ok(audit.events.every(e => e.actor_id === id && e.subject_id === id && e.job_id === c.job.id))
+  const locations = await get('/api/plinth/audit?action=time.location')
+  assert.equal(locations.events.length, events.length, 'Only consented events were committed')
+  assert.ok(locations.events.every(e => e.actor_id === id && e.job_id === c.job.id && e.detail === null))
+ } finally { await f.close() }
 })

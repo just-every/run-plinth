@@ -6165,7 +6165,7 @@
       "executable": false
     },
     "tests/plinth/cost-labor.test.mjs": {
-      "sha256": "f9b677ac1aeda1fbe7ae766c87a55fd140f2d11f1a586a9a1abc6f4b200d3731",
+      "sha256": "96aa8ba960b1d41905ed271f8f2a605bcd48f14dd4172cef97223593163ce10b",
       "executable": false
     },
     "tests/plinth/cost-ledger.test.mjs": {
