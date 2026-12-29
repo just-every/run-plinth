@@ -6,16 +6,15 @@ import type { TodoTemplate } from '../plinth/todo-model'
 import { due } from '../plinth/todo-model'
 import { api, Field, Form } from './shared'
 
-export function TodoJobTemplate({job, version, changed}: {job: Job; version?: number; changed: () => Promise<void>}) {
+export function TodoJobTemplate({job, version, changed, templates}: {job: Job; templates: TodoTemplate[]; version?: number; changed: () => Promise<void>}) {
  const [sources, setSources] = useState<ScheduleTemplate[]>([])
- const [templates, setTemplates] = useState<TodoTemplate[]>([])
  const [bindings, setBindings] = useState<Binding[]>([])
  const [selected, setSelected] = useState(''), [error, setError] = useState('')
  const [preview, setPreview] = useState<{digest: string; start: string; template_id: string; tasks: {id: string; description: string; start: string; end: string}[]}>()
  async function refresh() {
-  const [schedule, todo, binding] = await Promise.all([api('/schedule-templates'), api('/todos/templates'), api('/todos/job-templates')])
+  const [schedule, binding] = await Promise.all([api('/schedule-templates'), api('/todos/job-templates')])
   const active = schedule.templates.filter((t: ScheduleTemplate) => !t.archived)
-  setSources(active); setTemplates(todo.templates); setBindings(binding.bindings)
+  setSources(active); setBindings(binding.bindings)
   setSelected(current => active.some((t: ScheduleTemplate) => t.id === current) ? current : active[0]?.id ?? '')
  }
  useEffect(() => { refresh().catch(e => setError(e.message)) }, [version])

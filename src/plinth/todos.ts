@@ -27,7 +27,25 @@ export async function todosResponse(request:Request,original:Bindings):Promise<R
  if(!jobId&&parts[0]==='job-templates'){requireManager(actor);if(parts.length===1&&method==='GET')return json({bindings:await jobTemplateBindings(db)});need(parts.length===2&&method==='POST','Unknown job-template binding route',404,'not_found');return json({binding:await bindJobTemplate(db,actor,parts[1]!,await todoBody(request),clock)})}
  if(!jobId&&parts[0]==='templates'){
   requireManager(actor);if(parts.length===1&&method==='GET')return json({templates:(await library<TodoTemplate>(db,'template')).map(r=>r.data)})
-  need(parts.length===1&&method==='POST','Unknown template route',404,'not_found');const input=await todoBody(request),specs=input.specs;need(Array.isArray(specs)&&specs.length>0&&specs.length<=30,'A template holds 1–30 to-dos');const template:TodoTemplate={id:crypto.randomUUID(),version:1,name:text(input.name,'Template name',240),specs:specs.map(object),created_by:stamp(actor)};await saveLibrary(db,actor,{id:template.id,kind:'template',version:1,data:template},clock);return json({template},201)
+  need(parts.length===1&&method==='POST','Unknown template route',404,'not_found')
+  const input=await todoBody(request)
+  need(Array.isArray(input.specs)&&input.specs.length>0&&input.specs.length<=30,'A template holds 1–30 to-dos')
+  const name=text(input.name,'Template name',240), specs=input.specs.map(object)
+  const operation=input.operation_id===undefined?undefined:text(input.operation_id,'Operation id',100)
+  // A lost response can be retried by the same author. The clock read above
+  // fences concurrent inserts in saveLibrary, just as for other to-do writes.
+  if(operation){
+   const row=await db.prepare(`SELECT data FROM pl_todo_library WHERE kind='template'
+    AND json_extract(data,'$.created_by.id')=? AND json_extract(data,'$.operation_id')=?`).bind(actor.id,operation).first<{data:string}>()
+   if(row){
+    const template:TodoTemplate=JSON.parse(row.data)
+    need(template.name===name&&JSON.stringify(template.specs)===JSON.stringify(specs),'This save already created a different template. Review your reusable templates before starting another.',409,'operation_conflict')
+    return json({template,deduplicated:true})
+   }
+  }
+  const template:TodoTemplate={id:crypto.randomUUID(),version:1,name,specs,created_by:stamp(actor),operation_id:operation}
+  await saveLibrary(db,actor,{id:template.id,kind:'template',version:1,data:template},clock)
+  return json({template},201)
  }
  if(parts.length===0){if(method==='GET'){const todos=await list(db,actor,url,job);if(job&&!todoManager(actor,job))need(todos.length,'Job to-dos not found',404,'not_found');return json({todos,actor_id:actor.id,role:actor.role,manager:todoManager(actor,job),...(job?{version:job.version}:{}),available_channels:['email']})}
   need(method==='POST','Method not allowed',405,'method_not_allowed');const input=await todoBody(request);need(todoManager(actor,job),'Manager access required',403,'forbidden');if(job)need(input.expected_version===job.version,'Job changed; reload',409,'stale_version');const todo=await prepareTodo(db,input,actor,job);await insertTodos(db,actor,[todo],clock,job);return json({todo:await todoProjection(db,job,todo,actor)},201)

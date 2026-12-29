@@ -4681,7 +4681,7 @@
       "executable": false
     },
     "src/plinth/todo-model.ts": {
-      "sha256": "b10ba5831508e823a0504578538b4e9366a786e9851c39f4a1f2ce6b0694d360",
+      "sha256": "36f99f44931a9263f2d09c7747e8e987b1db35b1a5733fdb4b1e5d04cc62cfb6",
       "executable": false
     },
     "src/plinth/todo-notices.ts": {
@@ -4693,7 +4693,7 @@
       "executable": false
     },
     "src/plinth/todos.ts": {
-      "sha256": "8c34decf947969dc755d7be0e096422ef58833f0ef04a8b25563c7a9727fbfb5",
+      "sha256": "ab60f1a55ef04a58ea07567b2b48989e505e8434adb396dbe00ea6fffb319818",
       "executable": false
     },
     "src/plinth/trade-confirmations.ts": {
@@ -5613,11 +5613,11 @@
       "executable": false
     },
     "src/ui/todo-compose.tsx": {
-      "sha256": "53054a3b4f508cd3e01edb7ff096d96486db9bea8429ee2073eb5c0197fb2c6c",
+      "sha256": "a59071a6d3e3c061a09a773ef2f5724abeb07d20b74d178babae2c613c130544",
       "executable": false
     },
     "src/ui/todo-job-template.tsx": {
-      "sha256": "4d915dfe101a9ff9982e416b0882127005581d7e1baa53d4d0c575f20ca79246",
+      "sha256": "e7215aac87098338c509ff39dc7c7aa9d018d1e0653e940054b43a27ab5657d0",
       "executable": false
     },
     "src/ui/todo-queue.tsx": {
@@ -5629,11 +5629,11 @@
       "executable": false
     },
     "src/ui/todo-settings.tsx": {
-      "sha256": "c35b913044a465e1abc7ddc8d9cd884fec2fdf635d24621dbd9cb2bd504b66d1",
+      "sha256": "c5d3b3f3249f4070b644a6d777cb2f152cf466b98cee0ef82cccaffdcadb0111",
       "executable": false
     },
     "src/ui/todos.tsx": {
-      "sha256": "1bf1d9de2aa685ee36e22b4d259d71a9576b10f161f5829761a6085025e9ec4e",
+      "sha256": "60c5ad4ac986b8535df2ab686ee11cf3fbb5b029208b14accf018244f33097e4",
       "executable": false
     },
     "src/ui/trade-inbox.tsx": {
@@ -5669,7 +5669,7 @@
       "executable": false
     },
     "src/ui/workspace-records.css": {
-      "sha256": "65fe6fc49955b4e3b5c5f808dd8b809552b67757993abe74ac6753f83b34edb2",
+      "sha256": "b6c49a83102b4e669c8fb4699ee4dee5e9bffe868c068bfd4f9da021a689c27b",
       "executable": false
     },
     "src/ui/workspace-shell.css": {
@@ -5681,7 +5681,7 @@
       "executable": false
     },
     "src/ui/workspace.tsx": {
-      "sha256": "ebbb9c712443f3e63ccc742baf4eff7704c37af2ad438491f6ba95cd77881702",
+      "sha256": "394f3bfc0fcee6c0690828bbb64f7e6e389061447716a6dd6512794a7129e683",
       "executable": false
     },
     "test-budget.json": {
@@ -6080,8 +6080,12 @@
       "sha256": "a19051994d74cbc0921cc017601879d79b818bbee536b7901c855b0769b99e92",
       "executable": false
     },
+    "tests/journeys/todo-templates.mjs": {
+      "sha256": "7dc911a6ecfabf7c8cf5ffd35ae4efabb325e959e8a1abd26dd334c5a96f252c",
+      "executable": false
+    },
     "tests/journeys/todos.mjs": {
-      "sha256": "86d5b47a3934db45789bfb1c94cdfc0be7a4343c057cdffa4d163ee89257f306",
+      "sha256": "2c05718146dc3b2e7489cab6340218ce2944a89ef460500dbadfa26c69eea9b9",
       "executable": false
     },
     "tests/journeys/workbook-import.mjs": {
@@ -6346,6 +6350,10 @@
     },
     "tests/plinth/submittal-support.mjs": {
       "sha256": "1551fee75bc29856f087bee9c051b6b2094849d08b9cf0aae95ca8aa63b40e68",
+      "executable": false
+    },
+    "tests/plinth/todo-templates.test.mjs": {
+      "sha256": "bfe57277b2a1d55dee6beec14534374bf84e06a59445c3033a2918dbd4f976f5",
       "executable": false
     },
     "tests/plinth/us-conventions.test.mjs": {

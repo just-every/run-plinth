@@ -42,11 +42,11 @@ export function Workspace() {
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not read jobs.'); throw cause }
     finally { setLoading(false) }
   }
-  useEffect(() => { const params=new URLSearchParams(window.location.search), page = params.get('view');if(page==='plans'||page==='meetings'||page==='leads')setView(page); const job = params.get('job'); if (job) setSelected(job); refresh().catch(e => setError(e.message)); api('/auth/session').then(s => setMe(s.operator)).catch(() => {}) }, [])
+  useEffect(() => { const params=new URLSearchParams(window.location.search), page = params.get('view');if(page==='plans'||page==='meetings'||page==='leads'||page==='todos')setView(page); const job = params.get('job'); if (job) setSelected(job); refresh().catch(e => setError(e.message)); api('/auth/session').then(s => setMe(s.operator)).catch(() => {}) }, [])
   // The open job is in the address (?job=…&tab=…), so a reload or a shared link reopens it.
   useEffect(() => { if (!ready) return; const url = new URL(window.location.href); if (selected) url.searchParams.set('job', selected); else { url.searchParams.delete('job'); url.searchParams.delete('tab') } window.history.replaceState(null, '', url) }, [selected, ready])
   const manager = role === 'owner' || role === 'admin' || role === 'manager'
-  const go = (to: View) => { const url=new URL(window.location.href);for(const key of ['plan_job','plan_set','plan_sheet'])url.searchParams.delete(key);if(to==='plans'||to==='meetings'||to==='leads')url.searchParams.set('view',to);else url.searchParams.delete('view');window.history.replaceState(null,'',url);setView(to); setSelected(''); setMenu(false); if (to === 'jobs') void refresh().catch(() => {}) }
+  const go = (to: View) => { const url=new URL(window.location.href);for(const key of ['plan_job','plan_set','plan_sheet'])url.searchParams.delete(key);if(to==='plans'||to==='meetings'||to==='leads'||to==='todos')url.searchParams.set('view',to);else url.searchParams.delete('view');window.history.replaceState(null,'',url);setView(to); setSelected(''); setMenu(false); if (to === 'jobs') void refresh().catch(() => {}) }
   const open = (id: string) => { const url = new URL(window.location.href);for(const key of ['view','plan_job','plan_set','plan_sheet'])url.searchParams.delete(key); url.searchParams.delete('tab'); window.history.replaceState(null, '', url); setView('jobs'); setSelected(id); setMenu(false); setQuery('') }
   const words = query.trim()
   useEffect(() => {
@@ -83,7 +83,7 @@ export function Workspace() {
     {menu && <div className="scrim" onClick={() => setMenu(false)} />}
     <a className="skip-link" href="#workspace-content">Skip to workspace content</a>
     <div className="main-col" inert={menu}>
-      <TopBar query={query} manager={manager} onMenu={() => setMenu(true)} onQuery={value => { setQuery(value); if (value) { setView('jobs'); setSelected('') } }} onNew={() => { setQuery(''); go('jobs'); setTimeout(() => { create.current?.scrollIntoView({ block: 'center' }); create.current?.querySelector('input')?.focus() }) }} />
+      <TopBar query={query} manager={manager} onMenu={() => setMenu(true)} onQuery={value => { setQuery(value); if (value && view === 'todos') go('jobs'); else if (value) { setView('jobs'); setSelected('') } }} onNew={() => { setQuery(''); go('jobs'); setTimeout(() => { create.current?.scrollIntoView({ block: 'center' }); create.current?.querySelector('input')?.focus() }) }} />
       <main className="content" id="workspace-content" tabIndex={-1}>
         {(error || loading) && <ReadState label="Refreshing jobs" loading={loading} error={error} retry={refresh}/>}
         {words && <ReadState label="Searching jobs" loading={searching} error={searchError} retry={async () => { setSearchAttempt(value => value + 1) }}/>}

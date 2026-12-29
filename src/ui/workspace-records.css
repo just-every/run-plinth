@@ -27,6 +27,21 @@
 .workspace .meter span { display: block; height: 100%; background: var(--teal); }
 .workspace .receipt { font-size: 13px; }
 .workspace details summary { cursor: pointer; color: var(--blue); font-size: 13.5px; font-weight: 550; }
+.workspace .todo-list { overflow-wrap: anywhere; }
+.workspace .todo-tools { margin-top: 14px; border-bottom: 1px solid var(--line); }
+.workspace .todo-tools > details { border-top: 1px solid var(--line); padding: 0; }
+.workspace .todo-tools > details[open] { padding-bottom: 16px; }
+.workspace .todo-tools > details > summary { padding: 12px 0; font-size: 15px; }
+.workspace .todo-templates > .hint { margin: 0 0 12px; }
+.workspace .todo-templates > label { margin-bottom: 12px; }
+.workspace .todo-templates .preview { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; }
+.workspace .todo-templates .preview > p { margin: 0; }
+.workspace .todo-templates li + li { margin-top: 4px; }
+.workspace .todo-tools .todo-template-choice { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.workspace .todo-template-choice input { width: 18px; height: 18px; margin: 0; }
+.workspace .todo-list > .button-row .action { margin-top: 0; }
+.workspace .todo-filters { margin: 14px 0; }
+.workspace .todo-filters .fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
 .workspace pre { max-width: 100%; overflow-x: auto; margin: 8px 0 0; padding: 12px; border-radius: var(--radius); background: var(--sea); color: var(--text); font: 12.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .workspace .csv-header { display: block; margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--sea); font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
 .workspace .preview { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }

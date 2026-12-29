@@ -1,3 +1,4 @@
+import {saveTodoTemplate, useTodoTemplate} from './todo-templates.mjs'
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 import {chromium,expect} from '@playwright/test'
@@ -81,6 +82,13 @@ try{
  assert.equal((await (await owner.request.get(base+'/api/plinth'+path)).json()).todo.items.filter(i=>!i.completed).length,1);await capture(page,'overdue-client-item')
  const {todo:companyTodo}=await post('/todos',{title:'Annual company insurance renewal',due_at:'2026-12-01T09:00:00Z',items:[{title:'Review company insurance',assignee:{kind:'office',email:me.email}}]})
  await myTodos(page);await expect(page.locator('#todo-'+companyTodo.id)).toBeVisible();await capture(page,'company-my-list')
+ const run = Date.now(), templateName = 'Porch inspection ' + run
+ for (const width of [1440, 390]) {
+  await page.setViewportSize({width, height: 1000})
+  const entry = {page, base, name: templateName, title: (width === 1440 ? 'Review the west sill ' : 'Review the east sill ') + run, item: 'Check the jamb clearance', jobId: job.id}
+  await saveTodoTemplate(entry)
+  await useTodoTemplate(entry)
+ }
  console.log('TODO-001 native web subset PASS: real schedule-template checklist binding/application, task/photo, queued web completion/reconnect, private sub/client items, overdue and company lists at 1440/390. Native apps/channels and Buildertrend export import remain unavailable.')
  for(const context of [owner,trade,client])await context.close()
 }finally{await browser.close()}
