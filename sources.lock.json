@@ -5357,7 +5357,7 @@
       "executable": false
     },
     "src/ui/invoices.tsx": {
-      "sha256": "5b8ddfb409b96a4cc6d70b1d5930e0bece357ba7ec40cb19f276a4929128e592",
+      "sha256": "ab8b9ef1d41ecb0f1e0b878f049b1be271dfb9c2a22fafc0e483d1831c3f29de",
       "executable": false
     },
     "src/ui/job-customer.tsx": {
@@ -5405,7 +5405,7 @@
       "executable": false
     },
     "src/ui/money.tsx": {
-      "sha256": "01291865e618d953362738bdde1d85c31c667cd2adf2e0e0be6142101d0ce6ce",
+      "sha256": "946e40a9edfd8d3af8b46a943c00fcfdde074334fea5308dd6479b02f78db44d",
       "executable": false
     },
     "src/ui/new-job.tsx": {
@@ -6069,7 +6069,7 @@
       "executable": false
     },
     "tests/journeys/signed-changes.mjs": {
-      "sha256": "31af1419509fadc26d116c3e2df8cc6d9907167f24e3c582658519187ef7b3ac",
+      "sha256": "160fa08cd6a429f83e6b101175860f59b6512663376f4a89c6e1938479829865",
       "executable": false
     },
     "tests/journeys/submittals.mjs": {

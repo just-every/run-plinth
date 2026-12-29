@@ -76,9 +76,8 @@ export function Billing({job,manager,mutate,role,refresh,go}: JobProps) {
       <section className="card" id="pay-applications" tabIndex={-1}>
         <div className="card-head"><h2>Pay applications</h2><span className="muted">{job.claims.length} {job.claims.length === 1 ? 'pay app' : 'pay apps'}</span></div>
         {position && <ClaimReview job={job} position={position} go={go}/>}
-        {last && <p role="status" className="notice">Export recorded. Download the reconciled file below.</p>}
         {job.claims.length === 0 && <p className="empty">No pay apps prepared yet.</p>}
-        {[...job.claims].reverse().map(c => <article className="record" key={c.id}>
+        {[...job.claims].reverse().map(c => <article className="record" key={c.id} id={'pay-app-'+c.id} tabIndex={-1}>
           <div className="record-head"><h3>{c.description}</h3><Badge>{c.status}</Badge></div>
           {manager && <SavedClaim job={job} claim={c} latest={latest} position={position}/>}
           <dl className="reconciliation">{shown.map(([key,label]) => <div className={key === 'current_cents' ? 'is-key' : undefined} key={key}>
@@ -88,6 +87,7 @@ export function Billing({job,manager,mutate,role,refresh,go}: JobProps) {
           {c.approved_by && <p className="muted">Approved by {c.approved_by.name} · {scheduleInstant(c.approved_by.at, jobZone(job))}</p>}
           {manager && c.status === 'draft' && <Action className="primary" action={() => mutate('/claims/'+c.id+'/approve')}>Approve pay app</Action>}
           {manager && c.status === 'approved' && <Action className="primary" action={async () => { await mutate('/claims/'+c.id+(c.sov?'/issue':'/export')); setLast(c.id) }}>{c.sov?'Issue payment application':'Record export to your books'}</Action>}
+          {last === c.id && <p role="status" className="notice">Export recorded. Download the reconciled pay application below.</p>}
           {manager && c.status === 'exported' && <div className="button-row">{c.sov&&<><a href={`/api/plinth/jobs/${job.id}/claims/${c.id}/application.html`} target="_blank" rel="noreferrer">Open printable application</a><a href={`/api/plinth/jobs/${job.id}/claims/${c.id}/application.csv`} download>Download SOV CSV</a><a href={`/api/plinth/jobs/${job.id}/claims/${c.id}/application.json`} download>Download application sources</a></>}<Download filename={'pay-app-'+c.id+'.csv'} data={csv(c)} label="Download pay app CSV" /><Download filename={'pay-app-'+c.id+'.json'} data={JSON.stringify(c.export,null,2)} label="Download full reconciliation" /></div>}
         </article>)}
       </section>
