@@ -1,5 +1,19 @@
 # Changes
 
+## 0.1.6 (29 Dec 2026)
+
+Open My to-dos → Reusable to-do templates to find a saved checklist after a restart. Search by name, title or checklist item, then review it on the intended job. Saving a template leaves the job unchanged until you create the to-dos.
+
+For a signed change, Plinth waits for the linked payment application to be issued before offering invoice approval. Each invoice JSON download uses its invoice number as the filename. To recover an earlier draw, open Changes → Review linked billing drafts, choose the original invoice number and download its JSON.
+
+Use distinct names when attaching checklists to a schedule because the schedule picker still shows only the template name.
+
+“Export recorded” refers to the pay application. An earlier conflict may have left the invoice in Draft. Before acting on a draft, match the job, signed change, application, tax and total against issued invoice numbers and your books. If an invoice exists, use that number. If the result is unclear, stop and reconcile it. Never repeat an issue, send or charge to find out what happened.
+
+Back up v0.1.5 and rehearse on an isolated copy. Keep rer 0.2.239, local settings, branding and all existing migrations. No new migrations are required. Follow docs/BACKUP-RESTORE.md to preserve access denials. Check saved templates and numbered invoices before resuming work.
+
+To check a return, stop writes and background work. Use signed v0.1.5 on an isolated copy of the current records with the same settings. Keep later approvals, invoices, checklists and history. Do not restore an older database. In v0.1.5, find templates under Job to-dos → Apply a standalone to-do template. The invoice timing issue can recur there. Keep billing stopped and return to v0.1.6 before resuming it.
+
 ## 0.1.5 (27 Dec 2026)
 
 Show how approved scope, earlier recorded totals and overlapping drafts affect the current pay-application preview. Keep source evidence and purchasing references visible.
