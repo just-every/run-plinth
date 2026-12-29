@@ -1,4 +1,4 @@
-import {saveTodoTemplate, useTodoTemplate} from './todo-templates.mjs'
+import {saveTodoTemplate, tellTodoTemplatesApart, useTodoTemplate} from './todo-templates.mjs'
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 import {chromium,expect} from '@playwright/test'
@@ -42,8 +42,8 @@ try{
  const configuration=page.locator('details').filter({has:page.locator('summary').filter({hasText:/^Job-template schedule and to-dos$/})})
  await configuration.getByLabel('Schedule template for to-dos',{exact:true}).selectOption(scheduleTemplate.id)
  const row=configuration.locator(`[data-todo-template-id="${template.id}"]`)
- await row.getByRole('checkbox',{name:'Include to-do template Pre-drywall walk checklist',exact:true}).check()
- await row.getByLabel('Date anchor for Pre-drywall walk checklist',{exact:true}).selectOption('drywall')
+ await row.getByRole('checkbox',{name:'Include to-do template Pre-drywall walk checklist · Pre-drywall walk',exact:true}).check()
+ await row.getByLabel('Date anchor for Pre-drywall walk checklist · Pre-drywall walk',{exact:true}).selectOption('drywall')
  await configuration.getByRole('button',{name:'Save job-template checklist binding',exact:true}).click()
  await expect(configuration.getByText('1 checklist template(s) bound to schedule revision 1.',{exact:true})).toBeVisible()
  await configuration.getByLabel(`Job-template start (${job.time_zone??'UTC'})`,{exact:true}).fill(start)
@@ -88,6 +88,7 @@ try{
   const entry = {page, base, name: templateName, title: (width === 1440 ? 'Review the west sill ' : 'Review the east sill ') + run, item: 'Check the jamb clearance', jobId: job.id}
   await saveTodoTemplate(entry)
   await useTodoTemplate(entry)
+  await tellTodoTemplatesApart({page, base, jobId: job.id, name: `Window inspection ${run} ${width}`, email: me.email})
  }
  console.log('TODO-001 native web subset PASS: real schedule-template checklist binding/application, task/photo, queued web completion/reconnect, private sub/client items, overdue and company lists at 1440/390. Native apps/channels and Buildertrend export import remain unavailable.')
  for(const context of [owner,trade,client])await context.close()

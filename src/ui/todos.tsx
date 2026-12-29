@@ -6,29 +6,31 @@ import { TodoCompose, type TodoPerson } from './todo-compose'
 import { TodoRecords } from './todo-records'
 import { useTodoQueue } from './todo-queue'
 import { TodoPreferences, TodoTemplates } from './todo-settings'
+import { useTemplateLibrary } from './todo-template-library'
 export function Todos({job,record,changed,jobs=[]}:{job?:Job;record?:TodoLink;changed?:()=>Promise<void>;jobs?:Pick<Job,'id'|'name'>[]}){
  const [todos,setTodos]=useState<TodoView[]>([]),[manager,setManager]=useState(false),[role,setRole]=useState(''),[actor,setActor]=useState(''),[version,setVersion]=useState<number>(),[people,setPeople]=useState<TodoPerson[]>([]),[error,setError]=useState(''),[mine,setMine]=useState(!job),[overdue,setOverdue]=useState(false),[filters,setFilters]=useState<Record<string,string>>({}),base=job?`/jobs/${job.id}/todos`:'/todos'
  const refresh=useCallback(async()=>{const params=new URLSearchParams({...filters,...(mine?{mine:'true'}:{}),...(overdue?{overdue:'true'}:{}),...(record?{record_id:record.id,record_kind:record.kind}:{})}),result=await api(base+'?'+params);setTodos(result.todos);setManager(result.manager);setRole(result.role);setActor(result.actor_id);setVersion(result.version);setError('');if(result.manager){const available=await api(base+'/people');setPeople(available.people)}},[base,mine,overdue,filters,record?.id,record?.kind])
  useEffect(()=>{void refresh().catch(e=>setError(e.message))},[refresh,job?.version])
  const update=useCallback(async()=>{await refresh();await changed?.()},[refresh,changed]),sync=useTodoQueue(actor,update),root=(todo:TodoView)=>todo.job_id?`/jobs/${todo.job_id}/todos/${todo.id}`:`/todos/${todo.id}`
- const allowTemplates=manager&&['owner','admin'].includes(role)
+ const allowTemplates=manager&&['owner','admin'].includes(role),library=useTemplateLibrary(allowTemplates,job?.version)
  return <section className="card todo-list">
   <h2>{job?'Job to-dos':'My to-dos'}</h2>
   <p>Assigned checklists, comments and completion history. Offline web completions stay visible until the server confirms them.</p>
   {error&&<p role="alert">{error}</p>}
   {manager&&<div className="todo-tools">{allowTemplates
-   ? <TodoTemplates job={job} jobs={jobs} version={version} people={people} changed={update} query={filters.q}/>
+   ? <TodoTemplates job={job} jobs={jobs} version={version} people={people} changed={update} library={library} filters={filters}/>
    : <TodoCompose job={job} version={version} people={people} changed={update}/>}
   </div>}
   <div className="button-row">
    <button className="secondary" aria-pressed={mine} onClick={()=>setMine(x=>!x)}>My assigned items</button>
    <button className="secondary" aria-pressed={overdue} onClick={()=>setOverdue(x=>!x)}>Overdue to-dos</button>
-   <Action className="secondary" action={refresh}>Refresh to-dos</Action>
+   <Action className="secondary" action={()=>Promise.all([refresh(),library.read()])}>Refresh to-dos</Action>
   </div>
   <form aria-label="Filter to-dos" className="todo-filters" onSubmit={event=>{
    event.preventDefault()
    const f=new FormData(event.currentTarget)
    setFilters(Object.fromEntries(['q',...(manager?['assignee','tag','priority','job_id']:[])].map(k=>[k,String(f.get(k)??'')]).filter(([,v])=>v)))
+   void library.read()
   }}>
    <fieldset>
     <Field label={allowTemplates?'Search to-dos and reusable templates':'Search to-do title or my checklist'} name="q" required={false}/>

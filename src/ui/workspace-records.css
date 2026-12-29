@@ -37,8 +37,11 @@
 .workspace .todo-templates .preview { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; }
 .workspace .todo-templates .preview > p { margin: 0; }
 .workspace .todo-templates li + li { margin-top: 4px; }
+.workspace .todo-templates .row { align-items: center; }
 .workspace .todo-tools .todo-template-choice { display: flex; align-items: center; gap: 10px; min-height: 40px; }
-.workspace .todo-template-choice input { width: 18px; height: 18px; margin: 0; }
+.workspace .todo-template-choice input { flex: none; width: 18px; height: 18px; margin: 0; }
+.workspace .todo-template-row { padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.workspace .todo-template-row .row-main > .muted, .workspace .todo-template-row .row-main > details { margin-left: 28px; }
 .workspace .todo-list > .button-row .action { margin-top: 0; }
 .workspace .todo-filters { margin: 14px 0; }
 .workspace .todo-filters .fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }

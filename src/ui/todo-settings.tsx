@@ -1,24 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Input, Job } from '../plinth/model'
+import type { Job } from '../plinth/model'
 import type { TodoTemplate } from '../plinth/todo-model'
 import { api, dateTime, Field, Form, ReadState } from './shared'
 import { TodoCompose, type TodoPerson } from './todo-compose'
 import { TodoJobTemplate } from './todo-job-template'
+import { checklist, checklistSummary, matches, titles, type TemplateLibrary } from './todo-template-library'
 
 export function TodoPreferences(){const [value,setValue]=useState<{revision:number;assignment:string;comment:string;reminder:string}>(),[error,setError]=useState('');useEffect(()=>{api('/todos/preferences').then(r=>setValue(r.preferences)).catch(e=>setError(e.message))},[]);return <details><summary>My to-do email preferences</summary>{error&&<p role="alert">{error}</p>}{value&&<Form submit="Save my to-do preferences" action={async f=>{const result=await api('/todos/preferences',{expected_revision:value.revision,assignment:f.get('assignment'),comment:f.get('comment'),reminder:f.get('reminder'),...(f.get('quiet_start')&&f.get('quiet_end')?{quiet:{start:f.get('quiet_start'),end:f.get('quiet_end'),time_zone:f.get('quiet_zone')}}:{})});setValue(result.preferences)}}><div className="fields">{(['assignment','comment','reminder'] as const).map(k=><label key={k}>To-do {k} notices<select aria-label={'To-do '+k+' notices'} name={k} defaultValue={value[k]}><option value="off">Off</option><option value="email">Email</option></select></label>)}<Field label="Quiet hours start (optional)" name="quiet_start" type="time" required={false}/><Field label="Quiet hours end (optional)" name="quiet_end" type="time" required={false}/><Field label="Quiet hours time zone" name="quiet_zone" defaultValue="UTC"/></div><p>Email requires a separate explicit owner approval. SMS, native mobile push and digest remain unavailable.</p></Form>}</details>}
-
-function checklist(spec: Input) {
- return Array.isArray(spec.items) ? spec.items : []
-}
-
-function titles(template: TodoTemplate) {
- return template.specs.map(spec => spec.title).join(', ')
-}
-
-function matches(template: TodoTemplate, query: string) {
- const fields = [template.name, ...template.specs.flatMap(spec => [spec.title, ...checklist(spec).map(item => item?.title)])]
- return fields.some(value => typeof value === 'string' && value.toLowerCase().includes(query))
-}
 
 function TemplatePreview({template}: {template: TodoTemplate}) {
  return <section className="notice" aria-label="Template preview">
@@ -82,28 +70,17 @@ function ApplyTemplate({job, version, changed, template}: ApplyProps) {
 
 type TemplateProps = {
  job?: Job; jobs: JobOption[]; version?: number; people: TodoPerson[]
- changed: () => Promise<void>; query?: string
+ changed: () => Promise<void>; library: TemplateLibrary
+ /** A new object for every submitted filter, so submitting the same words again applies them again. */
+ filters: Record<string, string>
 }
-export function TodoTemplates({job, jobs, version, people, changed, query = ''}: TemplateProps) {
- const [templates, setTemplates] = useState<TodoTemplate[]>()
- const [error, setError] = useState(''), [attempt, setAttempt] = useState(0)
+export function TodoTemplates({job, jobs, version, people, changed, library, filters}: TemplateProps) {
+ const {templates, error} = library
  const [search, setSearch] = useState(''), [selected, setSelected] = useState('')
- const panel = useRef<HTMLDetailsElement>(null)
- useEffect(() => {
-  let current = true
-  api('/todos/templates').then(result => {
-   if (!Array.isArray(result.templates)) throw new Error('Could not read the template list.')
-   if (current) { setTemplates(result.templates); setError('') }
-  }).catch(e => { if (current) setError(e.message) })
-  return () => { current = false }
- }, [attempt])
- function reload() {
-  setError(''); setTemplates(undefined); setAttempt(n => n + 1)
- }
+ const panel = useRef<HTMLDetailsElement>(null), reveal = useRef(false)
  function saveConfirmed(template: TodoTemplate) {
   setSearch(''); setSelected(template.id)
-  if (templates && !error) setTemplates([template, ...templates.filter(t => t.id !== template.id)])
-  else reload()
+  library.saved(template)
  }
  function open(id: string) {
   setSelected(id)
@@ -122,36 +99,39 @@ export function TodoTemplates({job, jobs, version, people, changed, query = ''}:
    history.replaceState(history.state, '', location.pathname + location.search)
   }
  }, [job?.id])
+ const query = filters.q ?? ''
  useEffect(() => {
   setSearch(query)
   if (query) setSelected('')
- }, [query])
+  reveal.current = !!query
+ }, [filters])
  const term = search.trim().toLowerCase()
  const results = templates?.filter(t => matches(t, term)) ?? []
  useEffect(() => {
-  if (query && query === search && (results.length || error) && panel.current) {
+  if (reveal.current && query === search && (results.length || error) && panel.current) {
+   reveal.current = false
    panel.current.open = true
    panel.current.querySelector('summary')?.scrollIntoView({block: 'start'})
   }
- }, [query, search, results.length, error])
+ }, [filters, search, results.length, error])
  const chosen = results.find(t => t.id === selected)
  return <>
   <details ref={panel} className="record todo-templates">
-   <summary>{job ? 'Apply a standalone to-do template' : 'Reusable to-do templates'}{error ? ' · unavailable' : templates && ` (${results.length})`}</summary>
+   <summary>{job ? 'Apply a standalone to-do template' : 'Reusable to-do templates'}{templates && ` (${results.length})`}{error && (templates ? ' · not up to date' : ' · unavailable')}</summary>
    <p className="hint">Templates become to-dos when you apply them to a job. Only the search text filters templates.</p>
-   {!templates || error ? <ReadState label="Loading to-do templates" loading={!error} error={error} retry={async () => reload()}/>
-    : !templates.length ? <p>No reusable templates yet. Choose “Save reusable template instead” when creating a to-do.</p>
+   {(!templates || error) && <ReadState label="Loading to-do templates" loading={!error} error={error} retry={library.read}/>}
+   {templates && (!templates.length ? <p>No reusable templates yet. Choose “Save reusable template instead” when creating a to-do.</p>
     : <>
-     <label>Search templates by name, title or checklist item<input type="search" value={search} onChange={e => {setSearch(e.target.value); setSelected('')}}/></label>
+     <label>Search templates by name, title or checklist item<input type="search" value={search} onChange={e => {reveal.current = false; setSearch(e.target.value); setSelected('')}}/></label>
      {selected && !chosen && <p role="alert">The selected template is unavailable. Choose another template.</p>}
      {!results.length ? <p>No matching templates.</p> : job ?
       <label>To-do template<select aria-label="To-do template" value={chosen?.id ?? ''} onChange={e => setSelected(e.target.value)}>
        <option value="">Choose a template</option>
-       {results.map(t => <option key={t.id} value={t.id}>{t.name} · {titles(t)}</option>)}
+       {results.map(t => <option key={t.id} value={t.id}>{t.name} · {titles(t)} · {checklistSummary(t, term).text}</option>)}
       </select></label> :
       chosen ? <button type="button" className="link-button" onClick={() => setSelected('')}>Back to templates</button> :
       <ul className="rows">{results.map(t => <li className="row" key={t.id}>
-       <div className="row-main"><strong>{t.name}</strong><span className="muted">{titles(t)}</span></div>
+       <div className="row-main"><strong>{t.name}</strong><span>{titles(t)}</span><span className="muted">Checklist: {checklistSummary(t, term).text}</span></div>
        <button type="button" className="secondary" onClick={() => open(t.id)}>Open template<span className="visually-hidden"> {t.name} · {titles(t)}</span></button>
       </li>)}</ul>}
      {chosen && <>
@@ -159,10 +139,10 @@ export function TodoTemplates({job, jobs, version, people, changed, query = ''}:
       {job ? <ApplyTemplate key={chosen.id} template={chosen} job={job} version={version} changed={changed}/> :
        <ChooseJob key={chosen.id} template={chosen} jobs={jobs}/>}
      </>}
-    </>}
+    </>)}
   </details>
   <TodoCompose job={job} version={version} people={people} changed={changed}
    templates={{saved: saveConfirmed, open: id => {setSearch(''); open(id)}}}/>
-  {job && templates && !error && <TodoJobTemplate job={job} version={version} changed={changed} templates={templates}/>}
+  {job && templates && <TodoJobTemplate job={job} version={version} changed={changed} templates={templates} reads={library.reads} term={term}/>}
  </>
 }

@@ -5617,7 +5617,7 @@
       "executable": false
     },
     "src/ui/todo-job-template.tsx": {
-      "sha256": "e7215aac87098338c509ff39dc7c7aa9d018d1e0653e940054b43a27ab5657d0",
+      "sha256": "a1e23eb87ce58d750e849a073d53b787f4611798491a0204d13525e9f79489c7",
       "executable": false
     },
     "src/ui/todo-queue.tsx": {
@@ -5629,11 +5629,15 @@
       "executable": false
     },
     "src/ui/todo-settings.tsx": {
-      "sha256": "c5d3b3f3249f4070b644a6d777cb2f152cf466b98cee0ef82cccaffdcadb0111",
+      "sha256": "0225f3f3c1d645b3d8d6919de370d16eb5bd81b7c52adf8f887f967b029a1fd7",
+      "executable": false
+    },
+    "src/ui/todo-template-library.ts": {
+      "sha256": "2bb04e95333794aa430db2b843a1accd10c86cd90d6246f323cbee4805a08666",
       "executable": false
     },
     "src/ui/todos.tsx": {
-      "sha256": "60c5ad4ac986b8535df2ab686ee11cf3fbb5b029208b14accf018244f33097e4",
+      "sha256": "ae03daac7a8649cb8285e6c598d34adf542f14955dcdab31f2334a15e548b23e",
       "executable": false
     },
     "src/ui/trade-inbox.tsx": {
@@ -5669,7 +5673,7 @@
       "executable": false
     },
     "src/ui/workspace-records.css": {
-      "sha256": "b6c49a83102b4e669c8fb4699ee4dee5e9bffe868c068bfd4f9da021a689c27b",
+      "sha256": "e35c8b35548f013c8fd31a7b4085955368845182f8ac3c05a6420fa33f316643",
       "executable": false
     },
     "src/ui/workspace-shell.css": {
@@ -6081,11 +6085,11 @@
       "executable": false
     },
     "tests/journeys/todo-templates.mjs": {
-      "sha256": "7dc911a6ecfabf7c8cf5ffd35ae4efabb325e959e8a1abd26dd334c5a96f252c",
+      "sha256": "333ca9de7cda465b9f14a8420a89b798bf99a79c6d023b4f213d759bc0c49214",
       "executable": false
     },
     "tests/journeys/todos.mjs": {
-      "sha256": "2c05718146dc3b2e7489cab6340218ce2944a89ef460500dbadfa26c69eea9b9",
+      "sha256": "f54c7054f28d548194142ce24ddbbace1f66c9bb809ff8b0edf9d39ddec1f244",
       "executable": false
     },
     "tests/journeys/workbook-import.mjs": {

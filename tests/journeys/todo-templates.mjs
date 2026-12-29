@@ -98,3 +98,43 @@ export async function useTodoTemplate({page, base, name, title, item, jobId}) {
  await expect(button(card(page, title), 'Complete ' + item)).toBeVisible()
  await fits(page)
 }
+
+// Two checklists share a name and a title. This page was already open when another screen saved them.
+export async function tellTodoTemplatesApart({page, base, jobId, name, email}) {
+ await myTodos(page, base)
+ const library = page.locator('details.todo-templates')
+ await expect(library.locator('summary').first()).toContainText(/\(\d+\)/)
+ await library.locator('summary').first().click()
+ const row = words => library.getByRole('listitem').filter({hasText: name}).filter({hasText: words})
+ const pairs = [['Align amber peg', 'Fold cobalt tab'], ['Place jade ring', 'Clip violet fin']]
+ for (const items of pairs) {
+  const saved = await page.request.post(base + '/api/plinth/todos/templates', {headers: {origin: base}, data: {name, specs: [{
+   title: 'Check the openings', items: items.map(title => ({title, assignee: {kind: 'office', email}})),
+  }]}})
+  assert.equal(saved.status(), 201)
+ }
+ await expect(row('Check the openings')).toHaveCount(0)
+ await button(page, 'Refresh to-dos').click()
+ for (const items of pairs) await expect(row(items.join('; '))).toHaveCount(1)
+
+ const filter = label(page, 'Search to-dos and reusable templates')
+ const search = label(page, 'Search templates by name, title or checklist item')
+ await filter.fill('cobalt')
+ await button(page, 'Filter to-dos').click()
+ await expect(row('Fold cobalt tab')).toBeVisible()
+ await search.fill('violet')
+ await expect(row('Clip violet fin')).toBeVisible()
+ await expect(row('Fold cobalt tab')).toHaveCount(0)
+ await button(page, 'Filter to-dos').click()
+ await expect(row('Fold cobalt tab')).toBeVisible()
+ await expect(row('Clip violet fin')).toHaveCount(0)
+ await expect(search).toHaveValue('cobalt')
+ await fits(page)
+
+ await page.goto(`${base}/app?job=${jobId}&tab=To-dos`)
+ await page.locator('summary').filter({hasText: /^Job-template schedule and to-dos$/}).click()
+ for (const items of pairs) {
+  await expect(page.getByRole('checkbox', {name: `Include to-do template ${name} · Check the openings`, exact: true, description: `Checklist: ${items.join('; ')}`})).toBeVisible()
+ }
+ await fits(page)
+}
